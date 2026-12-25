@@ -1465,6 +1465,13 @@ class Seguranca(unittest.TestCase):
         self.assertEqual(corre(["5", *solto], copia=False), (1, 0))  # never tries again on its own
         self.assertEqual(corre(["5", *solto], modificador=True), (0, 0))
 
+    def test_no_key_of_the_game(self):
+        """F8 is the game's screenshot key: not offered, and a saved one moves to F9."""
+        self.assertNotIn(0x77, A.TECLAS.values())
+        (Path(TMP) / "config.json").write_text(json.dumps({"esconder": "F8", "apanhar": "F8"}), encoding="utf-8")
+        a = A.App()
+        self.assertEqual((a.cfg["esconder"], a.cfg["apanhar"]), ("F9", "F9"))
+
     def test_um_so_sitio_envia(self):
         fontes = "".join((A.AQUI / f).read_text(encoding="utf-8") for f in ("app.py", "server.py", "overlay.py", "core.py"))
         self.assertEqual(len(re.findall(r"(?<![\w.])copiar_item\(", fontes)), 1)

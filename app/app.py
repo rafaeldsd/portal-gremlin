@@ -53,11 +53,14 @@ class App:
         self.cfg = {"apanhar": "Mouse 5", "mudar": "Mouse 4", "ativo": True, "modo": "loot", "personagens": {}, "build": "", "lingua": "", "pob": {"visto": 0, "msg": ""},
                     "atualizar": True, "procurou": 0, "precos": True, "imagens": True, "liga": "",
                     "principal": "", "dono": "", "builds": {},  # who owns the files in the main folder, who played last, and each character's build
-                    "ajuda": "", "explicar": True, "so_agora": False, "curtos": False, "bosses": "todos", "duracao": "normal", "perigos": n.PERIGOS, "lembrete": "sempre", "lugar": "esquerda", "esconder": "F8", "avisos": dict.fromkeys(AVISOS, True)}
+                    "ajuda": "", "explicar": True, "so_agora": False, "curtos": False, "bosses": "todos", "duracao": "normal", "perigos": n.PERIGOS, "lembrete": "sempre", "lugar": "esquerda", "esconder": "F9", "avisos": dict.fromkeys(AVISOS, True)}
         ja_usava = self.f_cfg.exists()
         self.repor_cfg()
         self.copiar_dados()
         self.ler_json(self.f_cfg, self.cfg)
+        for k in ("apanhar", "mudar", "esconder"):  # saved by earlier versions: F8 took a screenshot in the game
+            if self.cfg[k] == "F8":
+                self.cfg[k] = "F9"
         self.cfg["avisos"] = {**AJUDA.get(self.cfg["ajuda"], AJUDA["novo"])["avisos"], **self.cfg["avisos"]}  # the kinds that didn't exist yet when it was saved
         if not self.cfg["lingua"]:  # earlier users had the app in Portuguese; everyone else gets the Windows language
             self.cfg["lingua"] = "pt" if ja_usava or k32.GetUserDefaultUILanguage() & 0x3ff == 0x16 else "en"

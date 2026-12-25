@@ -37,7 +37,7 @@ Made for people who are new to the game. You play; it only keeps track.
 - Search the official trade site for similar items: the app writes the search and opens the page in your browser.
 - Waystones: it points out the modifiers that make a map dangerous.
 - Mouse 4: switches between judging what you pick up, checking what to buy and recording what you wear.
-- F8: hides and shows the reminder, a small card over the game with what to do in the zone, its bonuses and how to fight its boss. In town it lists what to sort out. Choose its place, or turn it off, in Options.
+- F9: hides and shows the reminder, a small card over the game with what to do in the zone, its bonuses and how to fight its boss. In town it lists what to sort out. Choose its place, or turn it off, in Options.
 
 **By hand, for now**
 
