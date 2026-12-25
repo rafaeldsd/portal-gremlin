@@ -185,7 +185,7 @@ class Captura(unittest.TestCase):
         unico = item("Two Hand Maces", "Unique", "Hoghunt\nFelled Greatclub", "Physical Damage: 5-6", "Attacks per Second: 1.0", "--------", "Requires: Level 1")
         self.a.listas["equipado"] = [MACA]
         self.assertIn("Vê por quanto", " ".join(self.a.avaliar(unico)[2]))  # no price: says to check
-        self.a.precos = {"liga": "Liga & Cia", "divine": 300.0, "quando": 1, "itens": {"Hoghunt": 1, "Exalted Orb": 1, "Iron Verdict": 9}}
+        self.a.precos = {"liga": "Liga & Cia", "divine": 300.0, "quando": time.time(), "itens": {"Hoghunt": 1, "Exalted Orb": 1, "Iron Verdict": 9}}
         self.assertEqual(self.a.avaliar(unico)[1], "TALVEZ")
         self.a.precos["itens"]["Hoghunt"] = 450
         _, v, r = self.a.avaliar(unico)
@@ -295,7 +295,7 @@ class Captura(unittest.TestCase):
         self.assertEqual(self.a.cfg["modo"], "loot")
 
     def test_unico_caro_diz_sempre_o_preco(self):
-        self.a.precos = {"liga": "L", "divine": 300.0, "quando": 1, "itens": {"Headhunter": 90000}}
+        self.a.precos = {"liga": "L", "divine": 300.0, "quando": time.time(), "itens": {"Headhunter": 90000}}
         hh = item("Belts", "Unique", "Headhunter\nHeavy Belt", "+50 to maximum Life")
         v, r = self.a.avaliar(hh)[1:]
         self.assertEqual((v, "300.0 Divine Orb" in " ".join(r)), ("EQUIPAR", True))
@@ -767,10 +767,10 @@ class Captura(unittest.TestCase):
         azul = n.ler_item(item("Boots", "Magic", "Runner's Padded Leggings of the Flatworm", "Armour: 20"))
         self.assertEqual(self.a.imagem(azul), "Padded Leggings")
         self.assertEqual(self.a.imagem_em("Cria Boneshatter com a tua gem."), "skill:Boneshatter")
-        pedidos, certo = [], network.pedir
-        network.pedir = lambda url, maximo: pedidos.append(url) or b"RIFF0000WEBP" if "Briskwrap" in url else b"<html>"
+        pedidos, certo, CERTA = [], network.pedir, b"RIFF\x04\x00\x00\x00WEBP"
+        network.pedir = lambda url, maximo, **k: pedidos.append(url) or CERTA if "Briskwrap" in url else b"<html>"
         try:
-            self.assertEqual([network.imagem("Briskwrap") for _ in range(2)], [b"RIFF0000WEBP"] * 2)
+            self.assertEqual([network.imagem("Briskwrap") for _ in range(2)], [CERTA] * 2)
             self.assertEqual(len(pedidos), 1)  # the second comes from disk
             self.assertIsNone(network.imagem("Ruby Ring"))  # not a picture
             self.assertIsNone(network.imagem("../config.json"))
@@ -1410,18 +1410,253 @@ class Atualizar(unittest.TestCase):
             U.gerar(self.Fonte())
 
 
+class Seguranca(unittest.TestCase):
+    """What the reviews found: one test for each."""
+
+    def setUp(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+
+    def test_um_clique_uma_acao(self):
+        """The most important rule: runs the button loop with fake Windows calls and counts the shortcuts sent."""
+        class Fim(BaseException):
+            pass
+
+        def corre(quadros, frente=True, copia=True, modificador=False):
+            quadros = ["", *quadros]  # the loop sleeps before the first read
+            a = A.App()
+            a.cfg["ativo"] = True
+            vk5, vk4 = A.TECLAS["Mouse 5"], A.TECLAS["Mouse 4"]
+            estado, enviados, lidos = {"n": 0, "seq": 1}, [], []
+
+            def dormir(s):
+                if s >= .01 and s != .02:
+                    estado["n"] += 1
+                if estado["n"] >= len(quadros):
+                    raise Fim
+
+            def copiar():
+                enviados.append(1)
+                estado["seq"] += copia
+            guardado = {k: getattr(A, k) for k in ("premida", "copiar_item", "jogo_a_frente", "ler_clipboard", "time", "a_usar_modificadores")}
+            numero = A.u32.GetClipboardSequenceNumber
+            A.premida = lambda vk: estado["n"] < len(quadros) and {vk5: "5", vk4: "4"}.get(vk, "-") in quadros[estado["n"]]
+            A.copiar_item, A.jogo_a_frente = copiar, lambda: frente
+            A.ler_clipboard = lambda: lidos.append(1) or GEM
+            A.a_usar_modificadores = lambda: modificador
+            A.time = type("T", (), {"sleep": staticmethod(dormir), "time": staticmethod(lambda: estado["n"] * .1 + len(lidos)), "strftime": time.strftime, "localtime": time.localtime})
+            A.u32.GetClipboardSequenceNumber = lambda: estado["seq"]
+            try:
+                with self.assertRaises(Fim):
+                    a.ciclo_teclas()
+            finally:
+                A.u32.GetClipboardSequenceNumber = numero
+                for k, v in guardado.items():
+                    setattr(A, k, v)
+            return len(enviados), len(lidos)
+
+        solto = [""] * 80
+        self.assertEqual(corre(["5", *solto]), (1, 1))
+        self.assertEqual(corre(["5"] * 60 + solto), (1, 1))  # held down
+        self.assertEqual(corre((["5"] + solto) * 3), (3, 3))
+        self.assertEqual(corre(["54", *solto]), (1, 1))  # both buttons at once
+        self.assertEqual(corre(["4", *solto]), (0, 0))  # changing mode sends nothing
+        self.assertEqual(corre(["5", *solto], frente=False), (0, 0))
+        self.assertEqual(corre(["5", *solto], copia=False), (1, 0))  # never tries again on its own
+        self.assertEqual(corre(["5", *solto], modificador=True), (0, 0))
+
+    def test_um_so_sitio_envia(self):
+        fontes = "".join((A.AQUI / f).read_text(encoding="utf-8") for f in ("app.py", "server.py", "overlay.py", "core.py"))
+        self.assertEqual(len(re.findall(r"(?<![\w.])copiar_item\(", fontes)), 1)
+        self.assertFalse(re.search(r"(?<![\w.])tecla\(|SendInput", fontes))
+
+    def test_so_o_path_of_exile_2(self):
+        self.assertTrue(W.e_o_jogo(Path(r"C:\Steam\steamapps\common\Path of Exile 2\PathOfExileSteam.exe")))
+        self.assertFalse(W.e_o_jogo(Path(r"C:\Steam\steamapps\common\Path of Exile\PathOfExileSteam.exe")))
+        self.assertFalse(W.e_o_jogo(Path(r"C:\x\notepad.exe")))
+
+    def test_build_pesada_nao_bloqueia(self):
+        a = A.App()
+        muitos = [{"id": G + "SkillGemBoneshatter", "level_interval": [1, 100]}] * (n.MAX_SKILLS + 1)
+        for mau in ({"skills": muitos}, {"passives": ["x"] * (n.MAX_PASSOS + 1)}, {"skills": [{"id": "a", "support_skills": ["b"] * (n.MAX_SUPPORTS + 1)}]}):
+            self.assertTrue(a.importar_build("pesada.build", json.dumps(mau).encode()))
+        t = time.perf_counter()
+        self.assertEqual(n._limpo("<" * 400_000)[:1], "<")
+        self.assertLess(time.perf_counter() - t, 2)
+
+    def test_dados_do_jogo_com_forma_errada(self):
+        d = {k: json.loads((A.AQUI / "game" / f"{f}.json").read_text(encoding="utf-8")) for k, f in U.FICHEIROS.items() if k != "imagens"}
+        for k, mau in (("posicoes", {"a": [1]}), ("ligacoes", [1])):
+            (Path(TMP) / "jogo.json").write_text(json.dumps({"dados": "99.0.0", **d, k: mau}), encoding="utf-8")
+            self.assertNotEqual(A.App().dados_versao, "99.0.0")
+
+    def test_item_impossivel_do_pob_fica_de_fora(self):
+        xml = pob_xml(vida="=====")
+        ok = n.ler_pob(xml, "Eu", A.App().bases)
+        self.assertTrue(ok["itens"])
+        self.assertNotIn(n.SEP, "".join(ok["itens"]))
+
+    def test_log_apagado_nao_perde_o_progresso(self):
+        f, P = Path(TMP) / "Client.txt", "2026/12/22 14:35:07 123 a1 [INFO Client 1] "
+        passiva = "Successfully {} passive skill id: {}, name: X"
+        f.write_text("primeiro log\n" + P + ": Eu (Titan) is now level 40\n" + P + passiva.format("allocated", "melee17") + "\n", encoding="utf-8")
+        A.App()
+        f.unlink()
+        a = A.App()
+        self.assertEqual((a.log.nome, a.log.nivel, list(a.log.passivas)), ("Eu", 40, ["melee17"]))
+        f.write_text("segundo log\n" + P + passiva.format("allocated", "proj1") + "\n" + P + ": Eu (Titan) is now level 41\n", encoding="utf-8")
+        for _ in range(3):  # stays right however many times it's reopened
+            a = A.App()
+            self.assertEqual((a.log.nivel, sorted(a.log.passivas)), (41, ["melee17", "proj1"]))
+        with open(f, "a", encoding="utf-8") as h:
+            h.write(P + passiva.format("unallocated", "melee17") + "\n")
+        a = A.App()
+        self.assertEqual(sorted(A.App().log.passivas), ["proj1"])
+
+    def test_copias_diarias_e_config_reposta(self):
+        (Path(TMP) / "config.json").write_text(json.dumps({"principal": "Eu", "lingua": "pt"}), encoding="utf-8")
+        n.gravar_lista(Path(TMP) / "stash.txt", [MACA])
+        for i in range(1, 10):
+            (Path(TMP) / "backups" / f"2020-01-0{i}").mkdir(parents=True)
+        A.App()
+        copias = sorted((Path(TMP) / "backups").iterdir())
+        self.assertEqual(len(copias), 7)
+        self.assertEqual(n.ler_lista(copias[-1] / "stash.txt"), [MACA])
+        (Path(TMP) / "config.json").write_text("{estragado", encoding="utf-8")
+        self.assertEqual(A.App().cfg["principal"], "Eu")
+
+    def test_gravacao_falhada_avisa(self):
+        a = A.App()
+        while not a.avisos.empty():
+            a.avisos.get()
+        (Path(TMP) / "preso").mkdir()
+        with self.assertRaises(OSError):
+            n.gravar(Path(TMP) / "preso", "x")  # a folder with that name: can't be written
+        self.assertIn("preso", a.avisos.get()[0])
+
+    def test_registo_de_erros_sem_nomes_e_sem_rebentar(self):
+        A.registar_erro(f"erro em {Path.home()}\\x e personagem-Fulano")
+        t = (Path(TMP) / "errors.log").read_text(encoding="utf-8")
+        self.assertNotIn(str(Path.home()), t)
+        self.assertNotIn("Fulano", t)
+        (Path(TMP) / "errors.log").unlink()
+        (Path(TMP) / "errors.log").mkdir()
+        A.registar_erro("não pode rebentar")
+
+    def test_precos_velhos_nao_aconselham(self):
+        a = A.App()
+        unico = item("Two Hand Maces", "Unique", "Hoghunt\nFelled Greatclub", "Physical Damage: 5-6", "Attacks per Second: 1.0")
+        a.precos = {"liga": "L", "divine": 300.0, "quando": time.time() - A.PRECOS_VALEM - 1, "itens": {"Hoghunt": 1}}
+        self.assertIsNone(a.preco(n.ler_item(unico)))
+        self.assertNotIn("podes desfazer-te", " ".join(a.avaliar(unico)[2]))
+        a.precos["quando"] = time.time()
+        self.assertEqual(a.preco(n.ler_item(unico)), 1)
+
+
+class Rede(unittest.TestCase):
+    def test_every_request_says_who_to_contact(self):
+        import urllib.request
+        seen, real = [], urllib.request.urlopen
+
+        def fake(r, timeout):
+            seen.append(r.get_header("User-agent"))
+            raise OSError
+        urllib.request.urlopen = fake
+        try:
+            with self.assertRaises(OSError):
+                network.pedir("https://contact.example/x", 10)
+        finally:
+            urllib.request.urlopen = real
+        self.assertEqual(seen, [U.AGENTE["User-Agent"]])
+        self.assertIn("github.com/rafaeldsd/portal-gremlin", seen[0])
+
+    def test_pede_para_esperar(self):
+        import urllib.error
+        import urllib.request
+        chamadas, certo = [], urllib.request.urlopen
+
+        def cheio(r, timeout):
+            chamadas.append(1)
+            raise urllib.error.HTTPError(r.full_url, 429, "x", {"Retry-After": "120"}, None)
+        urllib.request.urlopen = cheio
+        try:
+            for _ in range(3):
+                with self.assertRaises(OSError):
+                    network.pedir("https://cheio.example/x", 10)
+        finally:
+            urllib.request.urlopen = certo
+            network._parado.clear()
+        self.assertEqual(len(chamadas), 1)
+
+    def test_imagem_cortada_ou_resposta_estranha(self):
+        certo = network.pedir
+        try:
+            for mau in (lambda *a, **k: b"RIFF\x00\x10\x00\x00WEBP", lambda *a, **k: (_ for _ in ()).throw(http.client.BadStatusLine("?"))):
+                network.pedir = mau
+                network._falhou.clear()
+                self.assertIsNone(network.imagem("Briskwrap"))
+        finally:
+            network.pedir = certo
+            network._falhou.clear()
+
+
+class AtualizarDados(unittest.TestCase):
+    def test_campo_renomeado_nao_passa(self):
+        """Same number of gems, but none asks for attributes: their format changed."""
+        d = {k: json.loads((A.AQUI / "game" / f"{f}.json").read_text(encoding="utf-8")) for k, f in U.FICHEIROS.items() if k != "imagens"}
+        nomes = ("arvore", "gems", "nos", "ligacoes", "bases", "posicoes")
+        certas = {k: getattr(U, k) for k in nomes}
+        try:
+            U.arvore = lambda fonte: {}
+            for k, v in (("gems", d["gems"]), ("nos", d["nos"]), ("ligacoes", d["ligacoes"]), ("bases", d["bases"]), ("posicoes", d["posicoes"])):
+                setattr(U, k, lambda x, v=v: v)
+            self.assertTrue(U.gerar(None))
+            U.gems = lambda x: {k: {**g, "pede": [0, 0, 0]} for k, g in d["gems"].items()}
+            with self.assertRaises(ValueError):
+                U.gerar(None)
+        finally:
+            for k, v in certas.items():
+                setattr(U, k, v)
+
+    def test_versao_que_falhou_nao_se_repete(self):
+        pasta, chamadas = Path(tempfile.mkdtemp()), []
+        certas = U.procurar, U.gerar
+
+        def falha(fonte):
+            chamadas.append(1)
+            raise ValueError("formato")
+        U.procurar, U.gerar = lambda atual: Atualizar.Fonte("v9.0.0"), falha
+        try:
+            with self.assertRaises(ValueError):
+                U.main([str(pasta), "0.1.0"])
+            with self.assertRaises(SystemExit):
+                U.main([str(pasta), "0.1.0"])
+            with self.assertRaises(ValueError):
+                U.main([str(pasta), "0.1.0", "--force"])  # the player's button always tries
+        finally:
+            U.procurar, U.gerar = certas
+        self.assertEqual(len(chamadas), 2)
+
+
 class Servidor(unittest.TestCase):
     def test_portas_fechadas(self):
         srv = A.servidor()
         srv.app = A.App()
         threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-        def pede(metodo, caminho, corpo=None, **cab):
+        def pede(metodo, caminho, corpo=None, chave=A.CHAVE, **cab):
             c = http.client.HTTPConnection("127.0.0.1", A.PORTA, timeout=5)
-            c.request(metodo, caminho, corpo, {k.replace("_", "-"): v for k, v in cab.items()})
+            c.request(metodo, caminho, corpo, {"X-Key": chave} | {k.replace("_", "-"): v for k, v in cab.items()})
             r = c.getresponse()
             return r.status, r.getheader("Content-Security-Policy") or "", r.read()
         try:
+            # without the key (another Windows user of this PC) nothing answers, except which version is open
+            for x in ("/", "/?k=errada", "/api/estado", "/api/eventos"):
+                self.assertEqual(pede("GET", x, chave="")[0], 403, x)
+            self.assertEqual(pede("POST", "/api/accao", "{}", chave="", X_Gremlin="1")[0], 403)
+            self.assertEqual(pede("GET", "/api/versao", chave="")[0], 200)
+            self.assertEqual(pede("GET", "/api/estado", chave="", Cookie=f"gremlin{A.PORTA}={A.CHAVE}")[0], 200)
+            self.assertEqual(pede("GET", f"/?k={A.CHAVE}", chave="")[0], 200)
             cod, csp, pagina = pede("GET", "/")
             nonce = re.search(r"nonce-([\w-]+)", csp)[1]
             self.assertEqual((cod, pagina.count(f'<script nonce="{nonce}">'.encode()), pagina.count(b"<script")), (200, 1, 1))

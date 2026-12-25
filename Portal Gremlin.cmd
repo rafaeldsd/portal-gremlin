@@ -1,4 +1,5 @@
 @echo off
+set "NoDefaultCurrentDirectoryInExePath=1"
 rem Starts the app. Your data is kept in personal\, if you create that folder, or in %LOCALAPPDATA%\Portal Gremlin
 set "CHECK=import sys, tkinter; sys.exit(sys.version_info < (3, 12))"
 py -3 -I -c "%CHECK%" >nul 2>nul && start "" /d "%~dp0app" pyw -3 app.py && exit /b 0

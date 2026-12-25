@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from functools import lru_cache
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -725,12 +726,25 @@ def ler_lista(f):
     return [b.strip() for b in re.split(rf"^{SEP}$", t, flags=re.M) if b.strip()]
 
 
+falha_ao_gravar = lambda f: None  # the app sets it, to warn the player
+
+
 def gravar(f, texto):
     """Writes to a temporary file and swaps it in, so an interruption can't spoil the file."""
     f = Path(f)
     tmp = f.with_name(f.name + ".tmp")
-    tmp.write_text(texto, encoding="utf-8")
-    os.replace(tmp, f)
+    for resta in range(5, -1, -1):  # an antivirus or an editor may hold the file for a moment
+        try:
+            with open(tmp, "w", encoding="utf-8") as h:
+                h.write(texto)
+                h.flush()
+                os.fsync(h.fileno())  # or a power cut could leave the swapped file empty
+            return os.replace(tmp, f)
+        except OSError:
+            if not resta:
+                falha_ao_gravar(f)
+                raise
+            time.sleep(.05)
 
 
 def gravar_lista(f, itens):
@@ -795,7 +809,7 @@ def _valor(linha):
 
 def item_pob(raw, slot, bases):
     """Path of Building text -> the same format the game copies."""
-    linhas = [l.strip() for l in raw.strip().splitlines() if l.strip()]
+    linhas = [l.strip() for l in raw.strip().splitlines() if l.strip() not in ("", SEP)]  # SEP would split the item in the lists
     fim = next((k for k, l in enumerate(linhas) if l.startswith("Implicits: ")), len(linhas))
     cab, mods = linhas[:fim], [_valor(l) for l in linhas[fim + 1:]]
     mods = [(t, runa) for t, runa in mods if not t.startswith("Bonded:")]  # only count for another class
@@ -861,8 +875,14 @@ def ler_pob(texto, personagem, bases):
     itens = raiz.find("Items")
     if (conj := ativo(itens, "ItemSet", "activeItemSet")) is not None:
         por_id = {i.get("id"): i.text or "" for i in itens.findall("Item")}
-        out["itens"] = [item_pob(por_id[s.get("itemId")], s.get("name"), bases) for s in conj.findall("Slot")
-                        if s.get("name") in POB_SLOTS and s.get("itemId") in por_id]
+        for s in conj.findall("Slot"):
+            if s.get("name") in POB_SLOTS and s.get("itemId") in por_id:
+                try:  # an item that can't be read must never reach the saved lists
+                    t = item_pob(por_id[s.get("itemId")], s.get("name"), bases)
+                    ler_item(t)
+                except (ValueError, KeyError, IndexError):
+                    continue
+                out["itens"].append(t)
     skills = raiz.find("Skills")
     conj = ativo(skills, "SkillSet", "activeSkillSet")
     for s in conj.findall("Skill") if conj is not None else []:
@@ -919,6 +939,20 @@ class Log:
         self.passivas, self.pontos_ato, self.premios = {}, {}, []
         self.ato_max, self.zonas, self.mortes = self.ato, [self.zona] if self.zona else [], {}
         self.morreu_em, self.mapas = "", False
+
+    PERSISTE = ("nome", "outras", "zona", "nivel_zona", "area", "ato", "ingles", *DA_PERSONAGEM)
+
+    def estado(self):
+        """Everything learnt from the log, as plain JSON."""
+        return json.loads(json.dumps({k: getattr(self, k) for k in self.PERSISTE}))
+
+    def repor(self, estado):
+        """Starts from what was saved: the game's log may have been deleted since."""
+        limpo = {k: v for k, v in estado.items() if k in self.PERSISTE and isinstance(v, type(getattr(self, k)))}
+        for d in (limpo, *limpo.get("outras", {}).values()):
+            if "pontos_ato" in d:
+                d["pontos_ato"] = {int(k): v for k, v in d["pontos_ato"].items()}
+        vars(self).update(limpo)
 
     def na_cidade(self):
         return self.area.endswith("town") or self.area.startswith("Hideout")
@@ -1004,7 +1038,7 @@ class Log:
 # ---------- build ----------
 
 def _limpo(s):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>|[{}]", "", s or "")).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^<>]*>|[{}]", "", s or "")).strip()  # [^<>]: many "<" must not take hours
 
 
 def ler_gems(por_id):
@@ -1025,7 +1059,9 @@ class BuildInvalida(ValueError):
     """With a sentence that can be shown."""
 
 
-MAX_BUILD = 5_000_000  # a normal .build file is 40 KB
+MAX_BUILD = 500_000  # a normal .build file is 40 KB
+# a file made with bad intent must not freeze the app: the time grows with the square of these
+MAX_PASSOS, MAX_SKILLS, MAX_SUPPORTS, MAX_PECAS = 1000, 300, 20, 200
 
 
 def ligacao(x):
@@ -1042,6 +1078,9 @@ def ler_build(f, gems, nos, bases):
     b = json.loads(Path(f).read_text(encoding="utf-8-sig"))
     if not isinstance(b, dict) or not (b.get("passives") or b.get("skills")):
         raise BuildInvalida(tr("não é uma build do Path of Exile 2"))
+    if any(len(b.get(k) or []) > m for k, m in (("passives", MAX_PASSOS), ("skills", MAX_SKILLS), ("inventory_slots", MAX_PECAS))) or \
+            any(isinstance(s, dict) and len(s.get("support_skills") or []) > MAX_SUPPORTS for s in b.get("skills") or []):
+        raise BuildInvalida(tr("ficheiro demasiado grande"))
     por_id, por_nome = gems
     sumiram = set()  # what the build asks for and the game no longer has: a sign it predates an update
 
@@ -1078,7 +1117,7 @@ def ler_build(f, gems, nos, bases):
             continue
         texto = _limpo(p.get("additional_text"))
         num = re.search(r"Step #(\d+)", texto)
-        nome = nos.get(i, i)
+        nome = nos.get(i) or _limpo(i)[:80]  # ends up in estado.md: no line breaks from the file
         if i not in nos:
             sumiram.add(i)
         if nome == "Attribute":

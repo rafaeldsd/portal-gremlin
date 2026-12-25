@@ -1,8 +1,22 @@
 # Third-party data
 
+The MIT licence in [LICENSE](LICENSE) covers this project's own code and text. It does not cover the third-party data below
+or Grinding Gear Games' material.
+
+| What | Where it comes from |
+|---|---|
+| Gems, passive tree, item bases (`app/game/`) | Path of Building Community (PoE2) |
+| Trade mod numbers (`app/game/trade.json`) | Exiled Exchange 2 |
+| Picture names (`app/game/images.json`); pictures downloaded while you use the app | RePoE; the pictures are Grinding Gear Games' |
+| Prices, downloaded while you use the app | poe2scout |
+| Gem levels and runes, checked against | poe2db |
+| Campaign bonuses, bosses and tips (`app/data.json`) | short summaries of Maxroll guides, linked in the app's Guide tab |
+| Attribute formula in `app/core.py` | Path of Building Community (PoE2) |
+| Pictures and icon in `app/art/` | made with Google Gemini |
+
 The files in `app/game/` are generated from the data files of
-[Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), version 0.28.1,
-under this licence:
+[Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (the version is in
+`app/game/version.json`), except the two files described further down, under this licence:
 
 ```
 Copyright (c) 2016 David Gowor

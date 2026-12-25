@@ -55,6 +55,10 @@ You need Windows, [Python 3.12 or newer](https://www.python.org/downloads/), and
 
 Keep the game in **Windowed Fullscreen**, or the messages won't show on top of it.
 
+Make sure the mouse buttons you give the app don't already do something in the game, or one click will do two things. Don't set them to auto-repeat in your mouse software.
+
+**Updating.** Extract the new ZIP and, if you keep your data in a `personal` folder next to `app`, move that folder across before deleting the old one. Data in `%LOCALAPPDATA%\Portal Gremlin` needs nothing.
+
 ### Where builds come from
 
 The app reads the game's own Build Planner format (`.build`), so any guide that exports it works. Paste a link from Maxroll, Mobalytics, poe.ninja, pobb.in, poe2db or the official site: the app opens the page and tells you which button to press, then picks up the file from your Downloads folder. You can also choose or drop a `.build` file.
@@ -66,18 +70,23 @@ It doesn't download the build for you, because some of these sites don't allow p
 **For your account.** Nobody can promise that an outside tool will never get you banned, and GGG doesn't approve tools. This is what the app does, so you can judge it against [GGG's policy](https://www.pathofexile.com/developer/docs#policy):
 
 - It sends the game's own copy shortcut **once per mouse click you make**. Nothing else is ever sent to the game, and only one copy of the app can do it at a time.
-- It reads the game's log (`Client.txt`), your `.build` files and your saved Path of Building files.
-- It reads the clipboard once, right after an item is copied with the game in front.
-- It does **not** read the game's memory or screen, change game files, click for you or use timers to press keys.
+- It sends nothing while you hold Ctrl, Alt or Shift.
+- It reads the game's log (`Client.txt`, which also holds the chat; only level, zone, passives and deaths are used), your `.build` files and your saved Path of Building files.
+- It reads the clipboard once, right after an item is copied with the game in front. Anything that isn't an item is ignored and not saved.
+- To do that it checks which program is in front and whether its few keys (your chosen buttons, Ctrl, Alt, Shift and C) are pressed.
+- It saves the builds you import in the game's own `BuildPlanner` folder, which GGG provides for tools.
+- A trade link only opens a search page in your browser when you click it; the app never reads the result.
+- It does **not** read the game's memory or screen, change the game's program or data files, click for you or use timers to press keys.
 
 **For your computer.**
 
 - It has no account, no login and no tracking. Your data stays in `%LOCALAPPDATA%\Portal Gremlin`; delete that folder to start over. If you create a folder called `personal` next to `app`, it's kept there instead.
-- On its own it only connects to three places, never sends anything about you, and lets you turn each one off in Options:
+- It keeps one copy a day of your gear, stash, materials, skills and options for 7 days, in `backups` inside that folder. Those protect against mistakes, not against a broken disk.
+- On its own it only connects to three places and never sends your items or your character. As with any request on the internet, each site sees your IP address and the app's version. You can turn each one off in Options:
   - GitHub, once a day, for Path of Building's public data files. They are read as text and never run.
-  - [poe2scout.com](https://poe2scout.com), every 4 hours, for the price list. It asks for the whole list, not for your items.
+  - [poe2scout.com](https://poe2scout.com), every 4 hours, for the price list of your league. It asks for the whole list, not for your items. Prices older than 2 days are not used.
   - The [RePoE](https://github.com/repoe-fork/repoe-fork) site, for the picture of each item or skill, once per picture. That does tell the site which pictures were asked for.
-- The window talks to the app only inside your computer, and other websites can't reach it.
+- The window talks to the app only inside your computer. Other websites can't reach it, and neither can another Windows user of the same PC.
 - `.build` files and in-game chat are treated as hostile: neither can run code in the window or fake your progress.
 - No third-party packages: only Python itself.
 
@@ -111,7 +120,7 @@ Report a bug or ask for a feature under [Issues](../../issues). To translate the
 
 ## Licence
 
-[MIT](LICENSE). Gem, passive and item data come from Path of Building Community: see [THIRD_PARTY.md](THIRD_PARTY.md). The guides used for campaign advice are linked in the app's Guide tab. The gremlin, the icon and the landscapes in `app/art/` were made with an AI image generator (Google Gemini); none of it comes from the game. Item and skill pictures belong to Grinding Gear Games: they are not in this repository, and the app downloads them to your computer when it needs them.
+[MIT](LICENSE), for this project's own code and text. It does not cover third-party data or Grinding Gear Games' material: see [THIRD_PARTY.md](THIRD_PARTY.md). Gem, passive and item data come from Path of Building Community, prices from [poe2scout](https://poe2scout.com) and picture names from [RePoE](https://github.com/repoe-fork/repoe-fork). Campaign tips are short summaries in our own words, with the source linked in the app's Guide tab; authors can ask for removal by opening an Issue. The gremlin, the icon and the landscapes in `app/art/` were made with an AI image generator (Google Gemini); none of it comes from the game. Item and skill pictures belong to Grinding Gear Games: they are not in this repository, and the app downloads them to your computer when it needs them.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 

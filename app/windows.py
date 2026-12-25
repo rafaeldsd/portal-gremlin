@@ -4,6 +4,7 @@ The GGG rules at the top of app.py apply here too: this is the file that sends t
 """
 import ctypes
 import re
+import threading
 import time
 import winreg
 from ctypes import wintypes as w
@@ -70,16 +71,30 @@ def tecla(scan, solta=False):
     u32.SendInput(1, ctypes.byref(i), ctypes.sizeof(INPUT))
 
 
+a_copiar = threading.Lock()  # closing the app waits for this, so Ctrl or Alt are never left down
+
+
+def a_usar_modificadores():
+    """Shift, Ctrl or Alt held by the player: sending the shortcut would let go of their key."""
+    return any(premida(vk) for vk in (0x10, 0x11, 0x12))
+
+
 def copiar_item():
     """Ctrl+Alt+C: the game's own shortcut, which copies the item with its tiers."""
     ctrl, alt, c = 0x1D, 0x38, 0x2E
-    try:
-        for s in (ctrl, alt, c):
-            tecla(s)
-            time.sleep(.015)
-    finally:  # never leave Ctrl or Alt stuck down
-        for s in (c, alt, ctrl):
-            tecla(s, True)
+    with a_copiar:
+        try:
+            for s in (ctrl, alt, c):
+                tecla(s)
+                time.sleep(.015)
+        finally:  # never leave Ctrl or Alt stuck down
+            for s in (c, alt, ctrl):
+                tecla(s, True)
+
+
+def e_o_jogo(exe):
+    """Path of Exile 2. The first game has the same program names, so its usual folder is left out."""
+    return exe.name.lower().startswith("pathofexile") and "path of exile" not in (x.lower() for x in exe.parts)
 
 
 def jogo_a_frente():
@@ -92,7 +107,7 @@ def jogo_a_frente():
     try:
         buf, tam = ctypes.create_unicode_buffer(520), w.DWORD(520)
         ok = k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(tam))
-        return (janela, Path(buf.value)) if ok and Path(buf.value).name.lower().startswith("pathofexile") else None
+        return (janela, Path(buf.value)) if ok and e_o_jogo(Path(buf.value)) else None
     finally:
         k32.CloseHandle(h)
 

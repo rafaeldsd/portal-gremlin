@@ -7,3 +7,19 @@ __pycache__/
 /pessoal/
 /CLAUDE.md
 /.claude/
+
+# data files, in case one is copied out of those folders
+inventario*.txt
+loot*.txt
+stash.txt
+loja.txt
+materiais*.txt
+estado.md
+config.json
+skills*.json
+progress.json
+precos.json
+jogo.json
+key.txt
+update-failed.txt
+.env

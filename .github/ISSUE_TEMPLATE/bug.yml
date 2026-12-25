@@ -2,6 +2,9 @@ name: Bug
 description: Something is wrong or doesn't work
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Don't paste anything you wouldn't want strangers to read, and check screenshots too."
   - type: textarea
     id: problem
     attributes:
@@ -27,5 +30,5 @@ body:
     id: log
     attributes:
       label: Last lines of errors.log
-      description: "It is in %LOCALAPPDATA%\\Portal Gremlin, if it exists. Remove your Windows user name before you paste it."
+      description: "It is in %LOCALAPPDATA%\\Portal Gremlin (or your personal folder), if it exists. The app hides your user and character names, but read it before you paste it."
       render: text

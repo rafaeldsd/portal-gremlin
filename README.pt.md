@@ -55,6 +55,10 @@ Precisas do Windows, do [Python 3.12 ou mais recente](https://www.python.org/dow
 
 Mantém o jogo em **Windowed Fullscreen**, senão os avisos não aparecem por cima dele.
 
+Confirma que os botões do rato que deres à aplicação não fazem já nada no jogo, senão um clique faz duas coisas. Não os ponhas em repetição automática no programa do rato.
+
+**Atualizar.** Extrai o ZIP novo e, se guardas os dados numa pasta `personal` ao lado de `app`, passa essa pasta para a nova antes de apagares a antiga. Os dados em `%LOCALAPPDATA%\Portal Gremlin` não precisam de nada.
+
 ### De onde vêm as builds
 
 A aplicação lê o formato do Build Planner do próprio jogo (`.build`), por isso serve qualquer guia que o exporte. Cola um link do Maxroll, Mobalytics, poe.ninja, pobb.in, poe2db ou do site oficial: a aplicação abre a página, diz-te em que botão carregar e apanha o ficheiro nas tuas Transferências. Também podes escolher ou largar um ficheiro `.build`.
@@ -66,18 +70,23 @@ Não descarrega a build por ti, porque alguns destes sites não deixam que um pr
 **Para a tua conta.** Ninguém pode prometer que uma ferramenta externa nunca dá ban, e a GGG não aprova ferramentas. Isto é o que a aplicação faz, para comparares com as [regras da GGG](https://www.pathofexile.com/developer/docs#policy):
 
 - Envia o atalho de copiar do próprio jogo **uma vez por cada clique teu**. Nunca envia mais nada para o jogo, e só uma cópia da aplicação o pode fazer de cada vez.
-- Lê o registo do jogo (`Client.txt`), os teus ficheiros `.build` e os que gravas no Path of Building.
-- Lê a área de transferência uma vez, logo depois de um item ser copiado com o jogo à frente.
-- **Não** lê a memória nem o ecrã do jogo, não altera ficheiros dele, não clica por ti e não usa temporizadores para carregar em teclas.
+- Não envia nada enquanto tens Ctrl, Alt ou Shift carregados.
+- Lê o registo do jogo (`Client.txt`, que também tem o chat; só usa o nível, a zona, as passivas e as mortes), os teus ficheiros `.build` e os que gravas no Path of Building.
+- Lê a área de transferência uma vez, logo depois de um item ser copiado com o jogo à frente. O que não for um item é ignorado e não é guardado.
+- Para isso vê que programa está à frente e se as poucas teclas que usa (os botões que escolheste, Ctrl, Alt, Shift e C) estão carregadas.
+- Grava as builds que importas na pasta `BuildPlanner` do próprio jogo, que a GGG criou para ferramentas.
+- Um link do trade só abre a pesquisa no teu browser quando carregas nele; a aplicação não lê o resultado.
+- **Não** lê a memória nem o ecrã do jogo, não altera o programa nem os ficheiros de dados dele, não clica por ti e não usa temporizadores para carregar em teclas.
 
 **Para o teu computador.**
 
 - Não tem conta, login nem rastreio. Os teus dados ficam em `%LOCALAPPDATA%\Portal Gremlin`; apaga essa pasta para recomeçar. Se criares uma pasta chamada `personal` ao lado de `app`, ficam lá.
-- Sozinha, só se liga a três sítios, nunca envia nada sobre ti, e podes desligar cada um em Opções:
+- Guarda uma cópia por dia do equipamento, stash, materiais, skills e opções durante 7 dias, em `backups` dentro dessa pasta. Protegem de enganos, não de um disco avariado.
+- Sozinha, só se liga a três sítios e nunca envia os teus itens nem a tua personagem. Como em qualquer pedido na internet, cada site vê o teu endereço IP e a versão da aplicação. Podes desligar cada um em Opções:
   - GitHub, uma vez por dia, para os dados públicos do Path of Building. São lidos como texto e nunca executados.
-  - [poe2scout.com](https://poe2scout.com), de 4 em 4 horas, para a lista de preços. Pede a lista toda, não os teus itens.
+  - [poe2scout.com](https://poe2scout.com), de 4 em 4 horas, para a lista de preços da tua liga. Pede a lista toda, não os teus itens. Preços com mais de 2 dias não são usados.
   - O site do [RePoE](https://github.com/repoe-fork/repoe-fork), para a imagem de cada item ou skill, uma vez por imagem. Esse site fica a saber que imagens foram pedidas.
-- A janela só fala com a aplicação dentro do teu computador, e os outros sites não lhe chegam.
+- A janela só fala com a aplicação dentro do teu computador. Os outros sites não lhe chegam, nem outro utilizador do Windows no mesmo PC.
 - Os ficheiros `.build` e o chat do jogo são tratados como hostis: nenhum consegue correr código na janela nem fingir o teu progresso.
 - Sem pacotes de terceiros: só o próprio Python.
 
@@ -111,7 +120,7 @@ Conta um erro ou pede uma função em [Issues](../../issues). Para traduzir, esc
 
 ## Licença
 
-[MIT](LICENSE). Os dados de gems, passivas e itens vêm do Path of Building Community: ver [THIRD_PARTY.md](THIRD_PARTY.md). Os guias usados para os conselhos estão no separador Guia da aplicação. O gremlin, o ícone e as paisagens em `app/art/` foram feitos com inteligência artificial (Google Gemini); nada disso vem do jogo. As imagens dos itens e das skills são da Grinding Gear Games: não estão neste repositório, e a aplicação descarrega-as para o teu computador quando precisa delas.
+[MIT](LICENSE), para o código e os textos deste projeto. Não cobre dados de terceiros nem material da Grinding Gear Games: ver [THIRD_PARTY.md](THIRD_PARTY.md). Os dados de gems, passivas e itens vêm do Path of Building Community, os preços do [poe2scout](https://poe2scout.com) e os nomes das imagens do [RePoE](https://github.com/repoe-fork/repoe-fork). As dicas da campanha são resumos curtos por palavras nossas, com a fonte no separador Guia da aplicação; um autor pode pedir a remoção abrindo uma Issue. O gremlin, o ícone e as paisagens em `app/art/` foram feitos com inteligência artificial (Google Gemini); nada disso vem do jogo. As imagens dos itens e das skills são da Grinding Gear Games: não estão neste repositório, e a aplicação descarrega-as para o teu computador quando precisa delas.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 

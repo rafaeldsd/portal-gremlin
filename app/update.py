@@ -16,6 +16,10 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 AQUI = Path(__file__).resolve().parent
+VERSAO = re.search(r'VERSAO = "([^"]+)"', (AQUI / "config.py").read_text(encoding="utf-8"))[1]  # without importing: config creates folders
+AGENTE = {"User-Agent": f"portal-gremlin/{VERSAO} (+https://github.com/rafaeldsd/portal-gremlin)"}  # same as in network.py
+# how many entries have each of these, so a renamed field in their files doesn't pass as "no requirements"
+CONTEUDO = {"gems": (lambda g: any(g["pede"]), lambda g: g["nivel"], lambda g: g.get("spirit")), "posicoes": (lambda p: p[3],)}
 POB = Path(os.environ.get("POB_PASTA") or Path(os.environ.get("APPDATA", "")) / "Path of Building Community (PoE2)")
 API = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/"
 RAW = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/"
@@ -55,7 +59,7 @@ class GitHub:
             raise ValueError("unknown version")
 
     def _pedir(self, url):
-        r = urllib.request.Request(url, headers={"User-Agent": "portal-gremlin"})
+        r = urllib.request.Request(url, headers=AGENTE)
         with urllib.request.urlopen(r, timeout=20) as h:
             if urlsplit(h.url)[:2] != urlsplit(url)[:2]:
                 raise ValueError("unexpected address")
@@ -153,7 +157,7 @@ def posicoes(t):
 def imagens():
     """{name: file} of the item and skill pictures ("skill:Name"), from RePoE. Only used for the repository."""
     def ler(f):
-        r = urllib.request.Request(f"https://repoe-fork.github.io/poe2/{f}.min.json", headers={"User-Agent": "portal-gremlin"})
+        r = urllib.request.Request(f"https://repoe-fork.github.io/poe2/{f}.min.json", headers=AGENTE)
         with urllib.request.urlopen(r, timeout=60) as h:
             return json.loads(h.read(MAX_FICHEIRO)).values()
     fora = re.compile(r"_OLD|Quest|Hidden|Heist|Microtransaction|Pantheon|Instance|Incursion|Convention|Trap|Delve|Incubator|GiftBox|Atlas")
@@ -195,9 +199,13 @@ def gerar(fonte):
     d = {"gems": gems(fonte), "nos": nos(t), "ligacoes": ligacoes(t), "bases": bases(fonte), "posicoes": posicoes(t)}
     for k, v in d.items():  # if their format changes, the read comes back almost empty: better old data than missing data
         f = AQUI / "game" / f"{FICHEIROS[k]}.json"
-        antes = len(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else 0
-        if len(v) < antes * .8:
-            raise ValueError(f"{k}: only {len(v)} of {antes}")
+        antes = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        if len(v) < len(antes) * .8:
+            raise ValueError(f"{k}: only {len(v)} of {len(antes)}")
+        for tem in CONTEUDO.get(k, ()):
+            a, b = (sum(bool(tem(x)) for x in y.values()) for y in (antes, v))
+            if b < a * .8:
+                raise ValueError(f"{k}: content missing, {b} of {a}")
     return d
 
 
@@ -221,7 +229,11 @@ def main(args):
         fonte = Local()
         if not fonte.versao:
             sys.exit(f"Path of Building not found in {POB}")
-        for k, d in (gerar(fonte) | {"imagens": imagens()}).items():
+        dados = gerar(fonte) | {"imagens": imagens()}
+        f = AQUI / "game/images.json"
+        if f.exists() and len(dados["imagens"]) < len(json.loads(f.read_text(encoding="utf-8"))) * .8:
+            sys.exit("Too few pictures: RePoE's format may have changed")
+        for k, d in dados.items():
             linhas = ",\n".join(f" {json.dumps(x, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for x, v in sorted(d.items()))
             gravar(AQUI / "game" / f"{FICHEIROS[k]}.json", "{\n" + linhas + "\n}\n")
             print(k, len(d))
@@ -231,7 +243,16 @@ def main(args):
     fonte = procurar(atual)
     if fonte:
         versao = ".".join(map(str, numero(fonte.versao)))
-        gravar(pasta / "jogo.json", json.dumps({"dados": versao, **gerar(fonte)}, ensure_ascii=False))
+        falhou, marca = pasta / "update-failed.txt", f"{versao} {VERSAO}"
+        # a version this app can't read is not downloaded again every day
+        if "--force" not in args and falhou.exists() and falhou.read_text(encoding="utf-8") == marca:
+            sys.exit(2)
+        try:
+            d = gerar(fonte)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+            gravar(falhou, marca)
+            raise
+        gravar(pasta / "jogo.json", json.dumps({"dados": versao, **d}, ensure_ascii=False))
         print(versao)
 
 

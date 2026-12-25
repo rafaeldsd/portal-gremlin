@@ -8,6 +8,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -25,9 +26,11 @@ from config import (AJUDA, AVISOS, BOSSES, DURACAO, LEMBRETE, LUGAR, AQUI, BUILD
                     VERSAO, registar_erro)
 from core import tr
 from overlay import avisos
-from server import servidor
+from server import CHAVE, servidor
 from update import FICHEIROS, numero
-from windows import achar_log, copiar_item, jogo_a_frente, k32, ler_clipboard, premida, so_eu, u32
+from windows import a_copiar, a_usar_modificadores, achar_log, copiar_item, jogo_a_frente, k32, ler_clipboard, premida, so_eu, u32
+
+PRECOS_VALEM = 48 * 3600  # older prices could tell the player to throw away something that went up
 
 
 class App:
@@ -44,6 +47,7 @@ class App:
         self.procura, self.recusados, self.builds_vistas = None, set(), None  # waiting for the .build file the player went to get
         self.a_atualizar = self.falhou_atualizar = False
         self.precos, self.a_ver_precos, self.falhou_precos = network.ler_precos(), False, 0
+        self.falhas_precos = 0
         self.carregar_jogo()
         self.f_cfg = PASTA / "config.json"
         self.cfg = {"apanhar": "Mouse 5", "mudar": "Mouse 4", "ativo": True, "modo": "loot", "personagens": {}, "build": "", "lingua": "", "pob": {"visto": 0, "msg": ""},
@@ -51,6 +55,8 @@ class App:
                     "principal": "", "dono": "", "builds": {},  # who owns the files in the main folder, who played last, and each character's build
                     "ajuda": "", "explicar": True, "so_agora": False, "curtos": False, "bosses": "todos", "duracao": "normal", "perigos": n.PERIGOS, "lembrete": "sempre", "lugar": "esquerda", "esconder": "F8", "avisos": dict.fromkeys(AVISOS, True)}
         ja_usava = self.f_cfg.exists()
+        self.repor_cfg()
+        self.copiar_dados()
         self.ler_json(self.f_cfg, self.cfg)
         self.cfg["avisos"] = {**AJUDA.get(self.cfg["ajuda"], AJUDA["novo"])["avisos"], **self.cfg["avisos"]}  # the kinds that didn't exist yet when it was saved
         if not self.cfg["lingua"]:  # earlier users had the app in Portuguese; everyone else gets the Windows language
@@ -60,9 +66,11 @@ class App:
         if self.cfg["modo"] not in MODOS or self.cfg["modo"] == "loja":  # someone opening the app is no longer at the shop
             self.cfg["modo"] = "loot"
         self.carregar_lingua()
+        n.falha_ao_gravar = lambda f: self.avisar(tr("Não consegui gravar {x}", x=f.name), [tr("Fecha o programa que o tem aberto, ou liberta espaço no disco, e repete.")], "#e0776a", 6)
         self.pasta, self.abertas = None, set()
         self.bosses_vistos, self.classes_avisadas = set(), set()
         self.log = n.Log(achar_log())
+        self.retomar_log()
         self.log.ler()
         antigas = [x for x in self.cfg["personagens"] if x]
         if not self.cfg["principal"] and len(antigas) == 1:  # the files used to be shared by all characters: they stay with whoever was using them
@@ -82,23 +90,85 @@ class App:
                 alvo.update({k: v for k, v in dict(json.loads(f.read_text(encoding="utf-8"))).items()
                              if k not in alvo or isinstance(v, type(alvo[k]))})
             except (ValueError, TypeError):
-                os.replace(f, f.with_suffix(".estragado.json"))
+                posto = f.with_suffix(".estragado.json")  # an earlier spoiled one is kept too
+                os.replace(f, f.with_suffix(f".estragado-{int(time.time())}.json") if posto.exists() else posto)
+
+    # -- safety nets
+    def repor_cfg(self):
+        """A lost or spoiled config.json could give one character's files to another: bring back the last good copy."""
+        def bom(f):
+            try:
+                return isinstance(json.loads(f.read_text(encoding="utf-8")), dict)
+            except (OSError, ValueError):
+                return False
+        if bom(self.f_cfg):
+            return
+        for f in sorted(PASTA.glob("backups/*/config.json"), reverse=True):
+            if bom(f):
+                if self.f_cfg.exists():
+                    os.replace(self.f_cfg, self.f_cfg.with_suffix(".estragado.json"))
+                shutil.copy2(f, self.f_cfg)
+                return
+
+    def copiar_dados(self):
+        """Once a day, a copy of what would be hard to redo. The last 7 are kept, in backups/."""
+        destino = PASTA / "backups" / time.strftime("%Y-%m-%d")
+        if destino.exists():
+            return
+        try:
+            for d in (PASTA, *PASTA.glob("personagem-*")):
+                for nome in ("inventario.txt", "stash.txt", "materiais.txt", "skills.json", "config.json", "progress.json"):
+                    if (f := d / nome).is_file() and f.stat().st_size:
+                        (para := destino / d.relative_to(PASTA)).mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(f, para / nome)
+            for velha in sorted((PASTA / "backups").glob("????-??-??"))[:-7]:
+                shutil.rmtree(velha, ignore_errors=True)
+        except OSError:
+            registar_erro()
+
+    def cabeca_log(self):
+        """The log's first line: it only changes when the file was deleted and started again."""
+        try:
+            with open(self.log.f, "rb") as h:
+                return h.readline(200).decode("utf-8", "replace")
+        except OSError:
+            return ""
+
+    def retomar_log(self):
+        """"base" is what came from logs that no longer exist; the current one is read on top of it."""
+        self.prog = {"head": "", "base": {}, "state": {}}
+        self.ler_json(PASTA / "progress.json", self.prog)
+        if (cabeca := self.cabeca_log()) != self.prog["head"]:
+            self.prog.update(head=cabeca, base=self.prog["state"])
+        try:
+            self.log.repor(self.prog["base"])
+        except (ValueError, TypeError, AttributeError):
+            registar_erro()
+
+    def guardar_progresso(self):
+        if (cabeca := self.cabeca_log()) != self.prog["head"]:
+            self.prog.update(head=cabeca, base=self.prog["state"])
+        if self.log.nome and (estado := self.log.estado()) != self.prog["state"]:  # never swaps what is known for nothing
+            self.prog["state"] = estado
+            n.gravar(PASTA / "progress.json", json.dumps(self.prog, ensure_ascii=False))
 
     # -- game data
     def carregar_jogo(self):
         """The data that ships with the app or, if newer, the data update.py fetched."""
         d = {k: json.loads((AQUI / "game" / f"{f}.json").read_text(encoding="utf-8")) for k, f in FICHEIROS.items() if k != "imagens"}
-        self.dados_versao = json.loads((AQUI / "game/version.json").read_text(encoding="utf-8"))["dados"]
+        versao = json.loads((AQUI / "game/version.json").read_text(encoding="utf-8"))["dados"]
+        self.tab_trade = json.loads((AQUI / "game/trade.json").read_text(encoding="utf-8"))
         f = PASTA / "jogo.json"
         if f.exists():
             try:
                 x = json.loads(f.read_text(encoding="utf-8"))
-                if numero(x["dados"]) > numero(self.dados_versao):
-                    n.ler_gems(x["gems"])
-                    d, self.dados_versao = {k: x[k] if k != "posicoes" else x.get(k, d[k]) for k in d}, x["dados"]  # it didn't include the positions before
-            except (ValueError, KeyError, TypeError, AttributeError):
+                if numero(x["dados"]) > numero(versao):
+                    return self.montar_jogo({k: x[k] if k != "posicoes" else x.get(k, d[k]) for k in d}, x["dados"])  # it didn't include the positions before
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError):
                 registar_erro()
-        self.tab_trade = json.loads((AQUI / "game/trade.json").read_text(encoding="utf-8"))
+        self.montar_jogo(d, versao)
+
+    def montar_jogo(self, d, versao):
         self.gems, self.nos, self.bases = n.ler_gems(d["gems"]), d["nos"], d["bases"]
         self.mapa = {k: list(v) for k, v in d["ligacoes"].items()}
         self.posicoes = d["posicoes"]
@@ -109,14 +179,17 @@ class App:
             if not k.startswith("*"):
                 for x in v:
                     self.mapa.setdefault(x, []).append(k)
+        self.dados_versao = versao
 
-    def atualizar(self):
+    def atualizar(self, forcar=False):
         """Looks for new data in another process, at the lowest priority, so it takes no time from the game."""
         self.mudou()
         try:
-            r = subprocess.run([sys.executable, str(AQUI / "update.py"), str(PASTA), self.dados_versao], capture_output=True, timeout=600,
+            r = subprocess.run([sys.executable, str(AQUI / "update.py"), str(PASTA), self.dados_versao, *(["--force"] if forcar else [])], capture_output=True, timeout=600,
                                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.IDLE_PRIORITY_CLASS)
             self.falhou_atualizar = r.returncode != 0  # no internet, for example: keep the data we have
+            if r.returncode not in (0, 2):  # 2: a version that had already failed
+                registar_erro("update.py: " + r.stderr.decode("utf-8", "replace")[-2000:])
             with self.lock:
                 if r.stdout.strip():
                     self.carregar_jogo()
@@ -481,7 +554,13 @@ class App:
         """What other players ask, in Exalted; None if there is no price. Only uniques and materials have a fixed price."""
         if not self.cfg["precos"] or i["raridade"] != "Unique" and not i["material"] or i["por_identificar"]:
             return None
-        return self.precos.get("itens", {}).get(i["nome"])
+        return self.tabela_precos().get(i["nome"])
+
+    def precos_velhos(self):
+        return bool(self.precos) and time.time() - self.precos.get("quando", 0) > PRECOS_VALEM
+
+    def tabela_precos(self):
+        return {} if self.precos_velhos() else self.precos.get("itens", {})
 
     def moedas(self, x):
         if x >= self.precos["divine"]:
@@ -526,8 +605,11 @@ class App:
         def corre():
             try:
                 novos, falhou = network.procurar_precos(self.cfg["liga"]), 0
+                self.falhas_precos = 0
             except Exception:  # no internet, or the format changed: keep the ones we have
-                registar_erro()
+                if not self.falhas_precos:  # offline must not fill errors.log
+                    registar_erro()
+                self.falhas_precos += 1
                 novos, falhou = None, time.time()
             with self.lock:
                 self.precos, self.falhou_precos, self.a_ver_precos = novos or self.precos, falhou, False
@@ -832,7 +914,7 @@ class App:
                 self.guardar_estado_anterior()
                 self.listas["materiais"].append(texto)
                 tot = next(r for r in n.contar_materiais(self.listas["materiais"]) if r["nome"] == i["nome"])
-                vale = self.cfg["precos"] and self.log.mapas and self.precos.get("itens", {}).get(i["nome"])
+                vale = self.cfg["precos"] and self.log.mapas and self.tabela_precos().get(i["nome"])
                 self.avisar(f"{i['nome']}  ×{tot['total']}", [x for x in (vale and tr("Vale cerca de {x}", x=self.moedas(vale)), self.uso(i["nome"]), tot["cliques"] > 1 and tr("Se já o tinhas copiado, carrega em \"Só o último\" nos Materiais.")) if x], CORES["GUARDAR"], 4)
             elif modo == "equipado":
                 if not i["slot"]:
@@ -840,6 +922,7 @@ class App:
                     return
                 self.guardar_estado_anterior()
                 self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], texto, self.resist())
+                self.gravar_lista("equipado")  # first: an interruption duplicates, never loses
                 chave = lambda t: [n.ler_item(t)[k] for k in ("nome", "base", "slot")]
                 v = self.arrumar(saiu if saiu and chave(saiu) != chave(texto) else "")  # same name means same item, improved
                 for k in ("loot", "stash", "loja"):  # no longer waiting: it's being worn
@@ -886,7 +969,7 @@ class App:
                 self.guardar_cfg()
                 self.procurar_precos()
             elif a == "cfg":
-                if d.get("k") in ("apanhar", "mudar", "esconder") and d.get("v") in TECLAS:
+                if d.get("k") in ("apanhar", "mudar", "esconder") and d.get("v") in TECLAS and (d["k"], d["v"]) != ("apanhar", "Mouse 3"):
                     for outro in {"apanhar", "mudar", "esconder"} - {d["k"]}:
                         if d["v"] and self.cfg[outro] == d["v"]:
                             self.cfg[outro] = ""
@@ -936,7 +1019,9 @@ class App:
                 self.procura = None
             elif a == "atualizar" and not self.a_atualizar:
                 self.a_atualizar = True
-                threading.Thread(target=self.atualizar, daemon=True).start()
+                threading.Thread(target=self.atualizar, args=(True,), daemon=True).start()
+            elif a == "abrir_pasta":
+                os.startfile(PASTA)
             elif a == "bonus" and d.get("id") in {b["id"] for b in self.dados["bonus"]}:
                 self.meu("bonus")[d["id"]] = bool(d.get("v"))
                 self.guardar_cfg()
@@ -1023,18 +1108,19 @@ class App:
                 for k in ("loot", "stash", "loja"):  # it can be in more than one
                     self.listas[k] = [t for t in self.listas[k] if t != d["t"]]
                 self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], d["t"], self.resist())
+                self.gravar_lista("equipado")  # first: an interruption duplicates, never loses
                 self.arrumar(saiu)
-                for k in ("loot", "stash", "loja", "equipado"):
+                for k in ("loot", "stash", "loja"):
                     self.gravar_lista(k)
             elif a == "outro_anel" and (outro := self.outro_anel()):
                 self.guardar_estado_anterior()
                 volta = self.saiu
                 self.listas["equipado"] = [volta if t == outro else t for t in self.listas["equipado"]]
+                self.gravar_lista("equipado")
                 for k in ("loot", "stash"):
                     self.listas[k] = [t for t in self.listas[k] if t != volta]
                     self.gravar_lista(k)
                 self.arrumar(outro)
-                self.gravar_lista("equipado")
             elif a == "visto":
                 self.saiu = ""
             elif a in ("limpar_loot", "limpar_loja"):
@@ -1091,7 +1177,7 @@ class App:
             mats = n.contar_materiais(self.listas["materiais"])
             vestir = [(x["slot"], x["nome"], k) for k, l in (("loot", loot), ("stash", stash)) for x in l if x["v"] in ("EQUIPAR", "USAR POR AGORA")]
             for m in mats:
-                m["uso"], x = self.uso(m["nome"]), self.precos.get("itens", {}).get(m["nome"]) if self.cfg["precos"] else None
+                m["uso"], x = self.uso(m["nome"]), self.tabela_precos().get(m["nome"]) if self.cfg["precos"] else None
                 m["preco"] = x and self.moedas(x * m["total"])
             chave = {"Arma": "Weapon", "Capacete": "Helm", "Peito": "BodyArmour", "Luvas": "Gloves", "Botas": "Boots",
                      "Cinto": "Belt", "Amuleto": "Amulet", "Anel": "Ring", "Charm": "Trinket"}
@@ -1109,7 +1195,7 @@ class App:
                 p["efeito"] = self.posicoes.get(p["id"], [0, 0, 0, []])[3]
             arv |= {"tem": list(log.passivas), "inicio": next(iter(self.mapa.get("*" + self.build["asc"], [])), "")}
             return {
-                "precos": {"liga": self.precos.get("liga", ""), "ligas": self.precos.get("ligas", []), "a_procurar": self.a_ver_precos, "falhou": bool(self.falhou_precos),
+                "precos": {"liga": self.precos.get("liga", ""), "ligas": self.precos.get("ligas", []), "a_procurar": self.a_ver_precos, "falhou": bool(self.falhou_precos), "velhos": self.precos_velhos(),
                            "quando": time.strftime("%Y-%m-%d %H:%M", time.localtime(self.precos["quando"])) if self.precos else ""},
                 "imgs": {x: self.imagem_em(x) for x in [*fazer, *(y for g in self.dados["guia"] for y in g["linhas"])]}
                         | {y: x for g in self.dados["guia"] for y, x in zip(g["linhas"], g.get("imgs", [])) if x},
@@ -1395,6 +1481,7 @@ class App:
         """Short file with the current state, to read outside the app."""
         arv, res = self.arvore(), self.resist()
         l, p = self.log, arv["proximos"]
+        self.guardar_progresso()
         n.gravar(PASTA / "estado.md", "\n".join([
             tr("# Estado (escrito pela aplicação; não editar)"), "",
             tr("- Atualizado: {x}", x=time.strftime("%Y-%m-%d %H:%M")), tr("- Personagem: {x} ({c}); dados em {p}", x=self.log.nome or "-", c=self.log.classe or "-", p=self.pasta.name), tr("- Nível {n}, ato {a}, zona {z} (nível {nz})", n=l.nivel, a=l.ato_max, z=l.zona, nz=l.nivel_zona),
@@ -1481,8 +1568,9 @@ class App:
                 if self.cfg["atualizar"] and not self.a_atualizar and time.time() - max(self.cfg["procurou"], arranque) > 86400:
                     self.a_atualizar = True
                     threading.Thread(target=self.atualizar, daemon=True).start()
-                # every 4 hours; on failure, wait half an hour
-                if self.cfg["precos"] and not self.a_ver_precos and time.time() - max(self.precos.get("quando", 0), self.falhou_precos - 12600) > 14400:
+                # every 4 hours; on failure, wait half an hour, then twice as long each time, up to a day
+                espera = min(1800 * 2 ** min(self.falhas_precos - 1, 10), 86400) if self.falhas_precos else 0
+                if self.cfg["precos"] and not self.a_ver_precos and time.time() > max(self.precos.get("quando", 0) + 14400, self.falhou_precos + espera):
                     self.procurar_precos()
             except Exception:
                 registar_erro()
@@ -1556,6 +1644,7 @@ class App:
                     if not self.log.f.exists() and (f := jogo[1].parent / "logs/Client.txt").exists():
                         with self.lock:  # installed outside the usual places
                             self.log = n.Log(f)
+                            self.retomar_log()
                 with self.lock:
                     ev = self.log.ler()
                     if not ev:
@@ -1594,13 +1683,16 @@ class App:
                 if manual or (apanhar and self.cfg["ativo"]):
                     # for a manual copy the previous round's number counts: the game may have copied already
                     if not manual:
+                        if a_usar_modificadores():
+                            self.avisar(tr("Larga Ctrl, Alt e Shift e carrega outra vez."), [], "#c96a5a", 2)
+                            continue
                         copiar_item()
                     # the number changes even if the text is the same: that is how repeated gems count
                     fim = time.time() + .5
                     while u32.GetClipboardSequenceNumber() == seq and time.time() < fim:
                         time.sleep(.01)
                     time.sleep(.02)
-                    copiou = u32.GetClipboardSequenceNumber() != seq
+                    copiou = u32.GetClipboardSequenceNumber() != seq and jogo_a_frente()  # not what another window copied
                     self.receber(ler_clipboard() if copiou else "")
                     seq = u32.GetClipboardSequenceNumber()
                     antes["manual"] = premida(0x11) and premida(0x43)
@@ -1612,7 +1704,7 @@ class App:
 
 
 def abrir_janela():
-    url = f"http://127.0.0.1:{PORTA}/"
+    url = f"http://127.0.0.1:{PORTA}/?k={CHAVE}"
     for base in (os.environ.get("ProgramFiles(x86)", ""), os.environ.get("ProgramFiles", "")):
         exe = Path(base) / "Microsoft/Edge/Application/msedge.exe"
         if exe.exists():
@@ -1621,10 +1713,11 @@ def abrir_janela():
     webbrowser.open(url)
 
 
-def pedir(caminho, **k):
+def pedir(caminho, espera=1, **k):
     """Talks to a copy that is already open; None if there is none or it predates this function."""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORTA}{caminho}", **k), timeout=1) as r:
+    k["headers"] = {"X-Key": CHAVE, **k.get("headers", {})}
+    try:  # never through a proxy: it's this computer
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f"http://127.0.0.1:{PORTA}{caminho}", **k), timeout=espera) as r:
             return r.read().decode()
     except OSError:
         return None
@@ -1638,6 +1731,8 @@ def main():
         if aberta and not aberta.isdigit():
             raise RuntimeError(f"Port {PORTA} is used by another program / A porta {PORTA} está ocupada por outro programa")
         if aberta == CODIGO:  # already open: show the window and leave
+            if pedir("/api/arvore", espera=10) is None:  # refused: it has another key
+                raise RuntimeError("Another Windows user has Portal Gremlin open / Outro utilizador do Windows tem o Portal Gremlin aberto")
             abrir_janela()
             return
         if aberta:  # older version: close it and carry on with the new one
@@ -1648,11 +1743,17 @@ def main():
         srv = servidor()  # the port first: of two copies opened at once, only one ever touches the files
         app = srv.app = App()
         teclas = [app.ciclo_teclas] if "--no-keys" not in sys.argv and so_eu() else []
+        if "--no-keys" not in sys.argv and not teclas:
+            app.avisar(tr("Os botões do rato estão noutra janela do Portal Gremlin"), [tr("Nesta, o Mouse 5 não responde. Fecha a outra e abre esta outra vez.")], "#e0776a", 8)
         for alvo in (srv.serve_forever, app.ciclo_log, app.ciclo_pob, *teclas):
             threading.Thread(target=alvo, daemon=True).start()
         if "--no-window" not in sys.argv:
             abrir_janela()
+        elif sys.stdout:  # test copies: the address carries the key
+            print(f"http://127.0.0.1:{PORTA}/?k={CHAVE}", flush=True)
         avisos(app)
+        with a_copiar:  # don't end in the middle of the shortcut
+            pass
     except Exception as e:
         registar_erro()
         u32.MessageBoxW(None, f"Could not start / Não consegui abrir:\n\n{type(e).__name__}: {e}\n\n{PASTA / 'errors.log'}", "Portal Gremlin", 0x10)

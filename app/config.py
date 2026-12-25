@@ -1,5 +1,6 @@
 """Folders, port and constants shared by the rest of the app."""
 import os
+import re
 import time
 import traceback
 import winreg
@@ -51,8 +52,16 @@ CORES = {"EQUIPAR": "#7fd18b", "COMPRAR": "#7fd18b", "NÃO COMPRAR": "#e0776a", 
          "DISENCHANT": "#b79be8", "VENDER": "#c9c2b4", "IDENTIFICAR": "#e6c36a"}
 
 
-def registar_erro():
+def registar_erro(texto=None):
+    """Never raises: a full disk must not stop the loops. Players paste this file in public issues, so names are hidden."""
+    s, casa = texto or traceback.format_exc(), str(Path.home())
+    for x in (casa.replace("\\", "\\\\"), casa, casa.replace("\\", "/")):
+        s = s.replace(x, "~")
+    s = re.sub(r"personagem-[\w-]+", "personagem-<character>", s)
     f = PASTA / "errors.log"
-    grande = f.exists() and f.stat().st_size > 500_000  # a repeating error must not fill the disk
-    with open(f, "w" if grande else "a", encoding="utf-8") as h:
-        h.write(time.strftime("%Y-%m-%d %H:%M:%S\n") + traceback.format_exc() + "\n")
+    try:
+        grande = f.exists() and f.stat().st_size > 500_000  # a repeating error must not fill the disk
+        with open(f, "w" if grande else "a", encoding="utf-8") as h:
+            h.write(time.strftime("%Y-%m-%d %H:%M:%S\n") + s + "\n")
+    except OSError:
+        pass
