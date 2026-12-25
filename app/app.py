@@ -1,8 +1,8 @@
-"""Portal Gremlin: janela local que acompanha o jogo.
+"""Portal Gremlin: a local window that follows the game.
 
-Regras da GGG que este ficheiro tem de respeitar (pathofexile.com/developer/docs#policy):
-um clique manual = uma única ação no jogo (copiar o item), sempre a mesma, e uma só leitura da área
-de transferência por clique. Nada de temporizadores que enviem teclas, nem leitura de memória.
+GGG rules this file must respect (pathofexile.com/developer/docs#policy):
+one manual click = one single action in the game (copy the item), always the same, and one clipboard read
+per click. No timers that send keys, and no memory reading.
 """
 import json
 import os
@@ -19,14 +19,14 @@ from types import SimpleNamespace
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-import nucleo as n
-import rede
-from atualizar import numero
-from avisos import avisos
+import core as n
+import network
 from config import (AJUDA, AVISOS, BOSSES, DURACAO, LEMBRETE, LUGAR, AQUI, BUILDS, CODIGO, CORES, F, MODOS, NOME_MODO, PASTA, POB, PORTA, SITES, TECLAS, TRANSFERENCIAS,
                     VERSAO, registar_erro)
-from nucleo import tr
-from servidor import servidor
+from core import tr
+from overlay import avisos
+from server import servidor
+from update import FICHEIROS, numero
 from windows import achar_log, copiar_item, jogo_a_frente, k32, ler_clipboard, premida, so_eu, u32
 
 
@@ -35,29 +35,29 @@ class App:
         self.lock = threading.RLock()
         self.versao, self.nova = 0, threading.Condition()
         self.avisos = queue.Queue()
-        self.historico = deque(maxlen=8)  # para ler com calma o que passou a meio de uma luta
+        self.historico = deque(maxlen=8)  # to read calmly what went by in the middle of a fight
         self.clientes, self.sem_clientes_desde = 0, None
         self.sair = False
-        self.cartao, self.cartao_desde, self.cartao_versao = None, 0, -1  # o lembrete por cima do jogo
+        self.cartao, self.cartao_desde, self.cartao_versao = None, 0, -1  # the reminder on top of the game
         self.escondido, self.demo_ate = False, 0
         self.janela_jogo = None
-        self.procura, self.recusados, self.builds_vistas = None, set(), None  # à espera do ficheiro .build que a pessoa foi buscar
+        self.procura, self.recusados, self.builds_vistas = None, set(), None  # waiting for the .build file the player went to get
         self.a_atualizar = self.falhou_atualizar = False
-        self.precos, self.a_ver_precos, self.falhou_precos = rede.ler_precos(), False, 0
+        self.precos, self.a_ver_precos, self.falhou_precos = network.ler_precos(), False, 0
         self.carregar_jogo()
         self.f_cfg = PASTA / "config.json"
         self.cfg = {"apanhar": "Mouse 5", "mudar": "Mouse 4", "ativo": True, "modo": "loot", "personagens": {}, "build": "", "lingua": "", "pob": {"visto": 0, "msg": ""},
                     "atualizar": True, "procurou": 0, "precos": True, "imagens": True, "liga": "",
-                    "principal": "", "dono": "", "builds": {},  # de quem são os ficheiros da pasta principal, quem jogou por último e a build de cada personagem
+                    "principal": "", "dono": "", "builds": {},  # who owns the files in the main folder, who played last, and each character's build
                     "ajuda": "", "explicar": True, "so_agora": False, "curtos": False, "bosses": "todos", "duracao": "normal", "perigos": n.PERIGOS, "lembrete": "sempre", "lugar": "esquerda", "esconder": "F8", "avisos": dict.fromkeys(AVISOS, True)}
         ja_usava = self.f_cfg.exists()
         self.ler_json(self.f_cfg, self.cfg)
-        self.cfg["avisos"] = {**AJUDA.get(self.cfg["ajuda"], AJUDA["novo"])["avisos"], **self.cfg["avisos"]}  # os tipos que ainda não existiam quando gravou
-        if not self.cfg["lingua"]:  # quem já usava tinha a aplicação em português; os outros ficam com a língua do Windows
+        self.cfg["avisos"] = {**AJUDA.get(self.cfg["ajuda"], AJUDA["novo"])["avisos"], **self.cfg["avisos"]}  # the kinds that didn't exist yet when it was saved
+        if not self.cfg["lingua"]:  # earlier users had the app in Portuguese; everyone else gets the Windows language
             self.cfg["lingua"] = "pt" if ja_usava or k32.GetUserDefaultUILanguage() & 0x3ff == 0x16 else "en"
             if not ja_usava:
-                self.cfg["modo"] = "equipado"  # quem chega começa por mostrar o que tem vestido
-        if self.cfg["modo"] not in MODOS or self.cfg["modo"] == "loja":  # quem abre a aplicação já não está na loja
+                self.cfg["modo"] = "equipado"  # newcomers start by showing what they are wearing
+        if self.cfg["modo"] not in MODOS or self.cfg["modo"] == "loja":  # someone opening the app is no longer at the shop
             self.cfg["modo"] = "loot"
         self.carregar_lingua()
         self.pasta, self.abertas = None, set()
@@ -65,13 +65,13 @@ class App:
         self.log = n.Log(achar_log())
         self.log.ler()
         antigas = [x for x in self.cfg["personagens"] if x]
-        if not self.cfg["principal"] and len(antigas) == 1:  # antes os ficheiros eram de todas: ficam para quem já os usava
+        if not self.cfg["principal"] and len(antigas) == 1:  # the files used to be shared by all characters: they stay with whoever was using them
             self.cfg["principal"] = self.cfg["dono"] = antigas[0]
         self.dono = self.cfg["dono"]
         self.acertar_personagem()
-        if "bonus" in self.cfg:  # antes havia uma só personagem
+        if "bonus" in self.cfg:  # there used to be a single character
             self.cfg["personagens"].setdefault(self.log.nome, {"bonus": self.cfg.pop("bonus"), "passivas": self.cfg.pop("passivas", {})})
-        self.lembrados = {b["id"] for b in self.bonus() if b["falhou"]}  # os que já ficaram para trás vêem-se no Início
+        self.lembrados = {b["id"] for b in self.bonus() if b["falhou"]}  # the ones already left behind are shown on Home
         self.rever_stash(False)
         self.resumo()
 
@@ -84,25 +84,25 @@ class App:
             except (ValueError, TypeError):
                 os.replace(f, f.with_suffix(".estragado.json"))
 
-    # -- dados do jogo
+    # -- game data
     def carregar_jogo(self):
-        """Os dados que vêm com a aplicação ou, se forem mais novos, os que o atualizar.py foi buscar."""
-        d = {k: json.loads((AQUI / "jogo" / f"{k}.json").read_text(encoding="utf-8")) for k in ("gems", "nos", "ligacoes", "bases", "posicoes")}
-        self.dados_versao = json.loads((AQUI / "jogo/versao.json").read_text(encoding="utf-8"))["dados"]
+        """The data that ships with the app or, if newer, the data update.py fetched."""
+        d = {k: json.loads((AQUI / "game" / f"{f}.json").read_text(encoding="utf-8")) for k, f in FICHEIROS.items() if k != "imagens"}
+        self.dados_versao = json.loads((AQUI / "game/version.json").read_text(encoding="utf-8"))["dados"]
         f = PASTA / "jogo.json"
         if f.exists():
             try:
                 x = json.loads(f.read_text(encoding="utf-8"))
                 if numero(x["dados"]) > numero(self.dados_versao):
                     n.ler_gems(x["gems"])
-                    d, self.dados_versao = {k: x[k] if k != "posicoes" else x.get(k, d[k]) for k in d}, x["dados"]  # antes não trazia as posições
+                    d, self.dados_versao = {k: x[k] if k != "posicoes" else x.get(k, d[k]) for k in d}, x["dados"]  # it didn't include the positions before
             except (ValueError, KeyError, TypeError, AttributeError):
                 registar_erro()
-        self.tab_trade = json.loads((AQUI / "jogo/trade.json").read_text(encoding="utf-8"))
+        self.tab_trade = json.loads((AQUI / "game/trade.json").read_text(encoding="utf-8"))
         self.gems, self.nos, self.bases = n.ler_gems(d["gems"]), d["nos"], d["bases"]
         self.mapa = {k: list(v) for k, v in d["ligacoes"].items()}
         self.posicoes = d["posicoes"]
-        perto = [k for k in self.posicoes if not k.startswith("Ascendancy")]  # a ascendência tem um desenho à parte
+        perto = [k for k in self.posicoes if not k.startswith("Ascendancy")]  # the ascendancy has its own drawing
         self.desenho = json.dumps({"nos": {k: [*self.posicoes[k][:3], self.nos.get(k, ""), self.posicoes[k][3]] for k in perto},
                                    "ligacoes": [[a, b] for a, v in d["ligacoes"].items() if not a.startswith("*") for b in v]}, ensure_ascii=False).encode()
         for k, v in d["ligacoes"].items():
@@ -111,12 +111,12 @@ class App:
                     self.mapa.setdefault(x, []).append(k)
 
     def atualizar(self):
-        """Procura dados novos noutro processo, com a prioridade mais baixa, para não tirar tempo ao jogo."""
+        """Looks for new data in another process, at the lowest priority, so it takes no time from the game."""
         self.mudou()
         try:
-            r = subprocess.run([sys.executable, str(AQUI / "atualizar.py"), str(PASTA), self.dados_versao], capture_output=True, timeout=600,
+            r = subprocess.run([sys.executable, str(AQUI / "update.py"), str(PASTA), self.dados_versao], capture_output=True, timeout=600,
                                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.IDLE_PRIORITY_CLASS)
-            self.falhou_atualizar = r.returncode != 0  # sem internet, por exemplo: fica com os dados que tem
+            self.falhou_atualizar = r.returncode != 0  # no internet, for example: keep the data we have
             with self.lock:
                 if r.stdout.strip():
                     self.carregar_jogo()
@@ -131,31 +131,31 @@ class App:
                 self.a_atualizar = False
                 self.mudou()
 
-    # -- personagem
+    # -- character
     def abrir_dados(self, nome):
-        """Equipamento, loot, stash e skills desta personagem. A principal usa a pasta de sempre; as outras têm uma cada.
+        """This character's gear, loot, stash and skills. The main one uses the usual folder; the others have one each.
 
-        Nada se copia nem se move ao trocar: um corte a meio não pode misturar nem perder dados."""
+        Nothing is copied or moved when switching: an interruption can't mix or lose data."""
         pasta = PASTA if nome in ("", self.cfg["principal"]) else PASTA / ("personagem-" + re.sub(r"[^\w-]", "_", nome))
         if pasta == self.pasta:
             return
         pasta.mkdir(exist_ok=True)
         self.pasta, self.f_sk = pasta, pasta / "skills.json"
         F.update({k: pasta / F[k].name for k in ("equipado", "loot", "stash", "loja")} | {"materiais": PASTA / F["materiais"].name})
-        self.sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {}, "atr_nos": -1}  # teclas, o que já tem, nível das gems, atributos e quantos nós Attribute já contavam
+        self.sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {}, "atr_nos": -1}  # keys, what they already have, gem levels, attributes, and how many Attribute nodes were already counted
         self.ler_json(self.f_sk, self.sk)
-        velhos = self.dados["nomes_antigos"]  # nomes corrigidos pela página da build
+        velhos = self.dados["nomes_antigos"]  # names corrected from the build's page
         self.sk["tenho"] = {"|".join(velhos.get(x, x) for x in k.split("|")): v for k, v in self.sk["tenho"].items()}
         if pasta not in self.abertas:
-            n.copia_anterior(F["loot"])  # o loot é temporário: começa vazio, fica uma cópia
+            n.copia_anterior(F["loot"])  # loot is temporary: it starts empty, and a copy is kept
             n.gravar_lista(F["loja"], [])
             self.abertas.add(pasta)
         self.listas = {k: n.ler_lista(f) for k, f in F.items()}
         self.desfazer, self.stash_antes, self.cidade_dita = None, {}, []
-        self.saiu = ""  # a última peça que deixou de vestir, até a pessoa a tratar
+        self.saiu = ""  # the last piece taken off, until the player deals with it
 
     def acertar_personagem(self):
-        """Se o registo mudou de personagem, passa para os dados e a build dela. Devolve se mudou de uma para outra."""
+        """If the log switched character, move to that character's data and build. Returns whether it switched from one to another."""
         nome = self.log.nome or self.dono
         if nome and not self.cfg["principal"]:
             self.cfg["principal"] = nome
@@ -172,12 +172,12 @@ class App:
         return mudou
 
     def build_da_classe(self):
-        """A build mais recente feita para a classe da personagem, ou "" se nenhuma o diz."""
+        """The newest build made for the character's class, or "" if none says so."""
         for f in self.lista_builds():
             try:
                 if n.classe_base(n.ler_build(f, self.gems, self.nos, self.bases).get("classe") or "", self.nos) == n.classe_base(self.log.classe, self.nos):
                     return f.name
-            except Exception:  # ficheiro estragado: carregar_build() é que o diz
+            except Exception:  # broken file: carregar_build() is the one that reports it
                 continue
         return ""
 
@@ -188,7 +188,7 @@ class App:
         self.avisar(tr("A jogar com {x}", x=self.log.nome), [tr("Equipamento, loot, stash, skills e build são só desta personagem.")], "#7cc7b2", 7)
 
     def personagens(self):
-        """O que cada personagem já tem de permanente, para nada ficar para trás em nenhuma."""
+        """The permanent bonuses each character already has, so nothing is left behind on any of them."""
         out = []
         for nome, l in [(self.log.nome, self.log), *((k, SimpleNamespace(zona="", **v)) for k, v in self.log.outras.items())]:
             if nome:
@@ -198,18 +198,18 @@ class App:
         return out
 
     def meu(self, k):
-        """O que a pessoa marcou à mão ("bonus" ou "passivas") para a personagem atual."""
+        """What the player ticked by hand ("bonus" or "passivas") for the current character."""
         p = self.cfg["personagens"]
         if self.log.nome and "" in p and self.log.nome not in p:
-            p[self.log.nome] = p.pop("")  # marcado antes de o jogo dizer o nome
+            p[self.log.nome] = p.pop("")  # ticked before the game gave the name
         return p.setdefault(self.log.nome, {}).setdefault(k, {})
 
-    # -- língua
+    # -- language
     def linguas(self):
-        return {"pt": "Português"} | {f.stem: json.loads(f.read_text(encoding="utf-8")).get("_nome", f.stem) for f in sorted((AQUI / "linguas").glob("*.json"))}
+        return {f.stem: json.loads(f.read_text(encoding="utf-8")).get("_nome", f.stem) for f in sorted((AQUI / "languages").glob("*.json"))} | {"pt": "Português"}
 
     def carregar_lingua(self):
-        f = AQUI / "linguas" / f"{self.cfg['lingua']}.json"
+        f = AQUI / "languages" / f"{self.cfg['lingua']}.json"
         n.usar_lingua(f if f.exists() else None)
         self.carregar_build()
 
@@ -218,12 +218,12 @@ class App:
         return sorted(BUILDS.glob("*.build"), key=lambda f: -f.stat().st_mtime) if BUILDS.exists() else []
 
     def carregar_build(self):
-        """A build escolhida ou, sem escolha, a mais recente que se consiga ler."""
+        """The chosen build or, with no choice, the newest one that can be read."""
         ha = self.lista_builds()
         escolhida = next((x for x in ha if x.name == self.cfg["build"]), None)
         self.erro_build, self.f_build, self.data_build = "", "", ""
         for f in [escolhida] if escolhida else ha:
-            try:  # o ficheiro vem da internet: aconteça o que acontecer, a aplicação tem de abrir
+            try:  # the file comes from the internet: whatever happens, the app has to open
                 self.usar_build(n.ler_build(f, self.gems, self.nos, self.bases))
                 self.f_build, self.data_build = f.name, time.strftime("%Y-%m-%d", time.localtime(f.stat().st_mtime))
                 return
@@ -233,14 +233,14 @@ class App:
         self.usar_build({"nome": "", "link": "", "passos": [], "fases": [], "slots": {}, "atributo": "Str", "asc": tr("ascendência"), "sumiram": 0})
 
     def usar_build(self, build):
-        conselhos = [json.loads(x.read_text(encoding="utf-8")) for d in (PASTA, AQUI) for x in sorted((d / "conselhos").glob("*.json"))]  # primeiro os da própria pessoa
-        dados = n.juntar_dados((AQUI / "dados.json").read_text(encoding="utf-8"), build, self.gems, conselhos)
-        json.dumps({k: v for k, v in build.items() if k not in ("armas", "aceitam", "escudos")})  # falha aqui, e não na janela, se vier algo que não se pode mostrar
+        conselhos = [json.loads(x.read_text(encoding="utf-8")) for d in (PASTA, AQUI) for x in sorted((d / "advice").glob("*.json"))]  # the player's own ones first
+        dados = n.juntar_dados((AQUI / "data.json").read_text(encoding="utf-8"), build, self.gems, conselhos)
+        json.dumps({k: v for k, v in build.items() if k not in ("armas", "aceitam", "escudos")})  # if something can't be shown, fail here and not in the window
         self.build, self.dados, self.visto_no = build, dados, None
         self.no_nivel()
 
     def no_nivel(self):
-        """A build acerta-se ao nível: armas, equipamento, valor dos mods e ordem dos nós mudam ao longo do guia."""
+        """Fits the build to the level: weapons, gear, mod values and node order change along the guide."""
         nv, classe = (self.log.nivel, self.log.classe) if hasattr(self, "log") else (1, "")
         if self.visto_no != (nv, classe):
             self.build.update(n.no_nivel(self.build, nv, self.gems[1]))
@@ -251,7 +251,7 @@ class App:
         return self.build
 
     def importar_build(self, nome, conteudo):
-        """Guarda um ficheiro .build na pasta do jogo e passa a usá-lo. Devolve o erro, ou ""."""
+        """Saves a .build file in the game's folder and starts using it. Returns the error, or ""."""
         if len(conteudo) > n.MAX_BUILD:
             return tr("ficheiro demasiado grande")
         BUILDS.mkdir(parents=True, exist_ok=True)
@@ -266,10 +266,10 @@ class App:
         igual = next((f for f in self.lista_builds() if f.stat().st_size == len(conteudo) and f.read_bytes() == conteudo), None)
         if not igual:
             base = re.sub(r"[^\w ()-]", "_", re.sub(r"\.build$", "", nome, flags=re.I)).strip()[:80] or "build"
-            if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)", base):  # nomes que o Windows reserva
+            if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)", base):  # names Windows reserves
                 base = "build " + base
             livres = (BUILDS / f"{base}{x}.build" for x in ("", *(f" ({i})" for i in range(2, 1000))))
-            igual = next(f for f in livres if not f.exists())  # nunca escreve por cima de uma build que já lá esteja
+            igual = next(f for f in livres if not f.exists())  # never overwrites a build that is already there
             igual.write_bytes(conteudo)
         self.cfg["build"], self.procura = igual.name, None
         self.builds_vistas = self.assinatura_builds()
@@ -284,7 +284,7 @@ class App:
         return {(f.name, f.stat().st_mtime_ns) for f in self.lista_builds()}
 
     def ver_builds(self):
-        """Uma build nova na pasta do jogo aparece sozinha; nas Transferências só procura depois de a pessoa abrir um guia aqui."""
+        """A new build in the game's folder shows up on its own; Downloads is only searched after the player opens a guide here."""
         agora = self.assinatura_builds()
         if self.builds_vistas is not None and agora != self.builds_vistas:
             novos = {x[0] for x in agora - self.builds_vistas}
@@ -307,16 +307,16 @@ class App:
                     self.recusados.add((f.name, st.st_mtime_ns))
 
     def gem(self, nome):
-        """(nível mínimo da Uncut, nível da personagem para a usar)"""
+        """(minimum Uncut level, character level needed to use it)"""
         g = self.dados["gem_min"].get(nome) or max(self.gems[1].get(nome, {}).get("nivel", 1), 1)
         return g, self.dados["gem_nivel"][g - 1]
 
     def support(self, nome):
-        """(atributo que pede, nível da Uncut Support Gem)"""
+        """(attribute it asks for, Uncut Support Gem level)"""
         g = self.gems[1].get(nome)
         return (max(zip(g["pede"], n.ATR))[1] if g and any(g["pede"]) else "", g["nivel"] if g else 0)
 
-    # -- utilitários
+    # -- helpers
     def mudou(self):
         with self.nova:
             self.versao += 1
@@ -334,22 +334,22 @@ class App:
         n.gravar_lista(F[k], self.listas[k])
 
     def avisar(self, titulo, linhas=(), cor="#e39a5b", segundos=4, tipo=None, no_lembrete=False):
-        """tipo = um dos AVISOS, para os que a pessoa pode desligar ou encurtar; os outros respondem a algo que ela fez.
+        """tipo = one of AVISOS, for messages the player can turn off or shorten; the others answer something they did.
 
-        no_lembrete = já está no cartão que fica à vista: só aparece aqui se a pessoa o tiver desligado."""
+        no_lembrete = already on the card that stays in view: only shown here if the player turned that card off."""
         if tipo:
             self.historico.appendleft([time.strftime("%H:%M"), titulo, " ".join(linhas)])
             if not self.cfg["avisos"].get(tipo, True) or no_lembrete and self.cfg["lembrete"] != "nunca":
                 return
             linhas = list(linhas)[:1] if self.cfg["curtos"] else linhas
-            segundos = max(6.5, segundos * DURACAO.get(self.cfg["duracao"], 1))  # até 6 s passaria à frente dos outros
-        # a meio de uma luta ninguém lê mais do que isto; o texto todo está na janela
+            segundos = max(6.5, segundos * DURACAO.get(self.cfg["duracao"], 1))  # up to 6 s it would jump ahead of the others
+        # nobody reads more than this mid-fight; the full text is in the window
         self.avisos.put((n.corta(titulo, 70), [n.corta(x, 200) for x in linhas][:3], cor, segundos))
 
     def linhas_da_zona(self):
-        """O que interessa saber nesta zona, em frases curtas: [marca, texto]. Marca vazia = continua a linha de cima."""
+        """What matters in this zone, in short sentences: [mark, text]. Empty mark = continues the line above."""
         quer, curtos, out, arv = self.cfg["avisos"], self.cfg["curtos"], [], self.arvore()
-        ja_passou = self.log.ato < self.log.ato_max  # voltou atrás: o caminho e os bosses principais já estão feitos
+        ja_passou = self.log.ato < self.log.ato_max  # they came back: the path and the main bosses are already done
         if quer["ponto"] and arv["livres"] and arv["proximos"] and not self.outra_classe():
             out.append(["ponto", tr("Pontos por gastar: {n}. Próximo: {x}", n=arv["livres"], x=arv["proximos"][0]["nome"])])
         zonas = {n._z(k): v for k, v in self.dados["dicas_zonas"].items()}
@@ -368,7 +368,7 @@ class App:
             out.append(["risco", tr("Em mapas o objetivo é 75%: {x}.", x=", ".join(baixas))])
         for b in bosses:
             if any(x["feito"] and b["nome"] in x["como"] for x in bonus):
-                continue  # o prémio dele já está marcado: já morreu
+                continue  # its reward is already ticked: it's dead
             out.append(["boss", b["nome"] + (f" ({tr('opcional')})" if b.get("opcional") else "")])
             out += [["", x] for x in self.dados["dicas_bosses"].get(b["nome"], [n.corta(b["como"], 95)])[:1 if curtos else 2]]
             fraco = [k for k, v in res.items() if tr(k).lower() in b["dano"].lower() and v < (75 if self.log.mapas else 30)]
@@ -377,7 +377,7 @@ class App:
         return out
 
     def lembrete(self):
-        """O cartão pequeno que fica por cima do jogo: {"titulo", "cidade", "linhas"}, ou None se não há nada a dizer."""
+        """The small card that stays on top of the game: {"titulo", "cidade", "linhas"}, or None if there is nothing to say."""
         if self.cfg["lembrete"] == "nunca" or not self.log.zona:
             return None
         if not self.log.na_cidade():
@@ -391,12 +391,12 @@ class App:
         return {"titulo": tr("Na cidade"), "cidade": True, "linhas": linhas} if linhas else None
 
     def ver_cartao(self):
-        """Refaz o lembrete quando algo mudou. O que não muda de conteúdo não volta a aparecer."""
+        """Rebuilds the reminder when something changed. If its content is the same, it doesn't show up again."""
         if self.cartao_versao != self.versao:
             self.cartao_versao, novo = self.versao, self.lembrete()
             if novo != self.cartao:
                 if not (novo and self.cartao and novo["titulo"] == self.cartao["titulo"]):
-                    self.escondido = False  # zona nova: volta a mostrar
+                    self.escondido = False  # new zone: show it again
                 self.cartao, self.cartao_desde = novo, time.time()
 
     def equipados(self):
@@ -424,24 +424,24 @@ class App:
         return i, *self.branca(i, eq, v, r)
 
     def branca(self, i, eq, v, r):
-        """Uma arma branca de base melhor não é lixo se houver com que a melhorar. Diz o mesmo na loja, no loot e no stash."""
+        """A white weapon with a better base isn't junk if there is something to improve it with. Same answer in shop, loot and stash."""
         if v not in (*n.LIXO, "NÃO COMPRAR") or not self.branca_serve(i, eq):
             return v, r
         fora = n.descartar(i)[1]
         return "TALVEZ", [x for x in r if x not in fora] + [tr("Agora bate menos do que a tua, mas a base é melhor. É uma aposta: só compensa se a tua Orb of Transmutation lhe der dano.")]
 
     def disputar(self, res, *grupos):
-        """Um só vencedor por lugar: dos que são melhores do que o que ele veste, só o melhor de todos é para vestir ou comprar."""
+        """One winner per slot: of the items better than what is worn, only the best one says equip or buy."""
         serve, melhor, usados = ("EQUIPAR", "USAR POR AGORA", "COMPRAR"), {}, [n.ler_item(t)["slot"] for t in self.listas["equipado"]]
         valor = lambda x: (x[2] != "USAR POR AGORA", n.pontos(x[1], res))
         for x in sorted((x for g in grupos for x in g if x[2] in serve), key=valor, reverse=True):
             fica = melhor.setdefault(x[1]["slot"], [])
-            if x[0] not in [m[0] for m in fica] and len(fica) < max(1, n.LUGARES.get(x[1]["slot"], 1) - usados.count(x[1]["slot"])):  # dois anéis por pôr: servem os dois
+            if x[0] not in [m[0] for m in fica] and len(fica) < max(1, n.LUGARES.get(x[1]["slot"], 1) - usados.count(x[1]["slot"])):  # two rings still missing: both are useful
                 fica.append(list(x))
         for x in (x for g in grupos for x in g if x[2] in serve):
             if x[0] not in [m[0] for m in melhor[x[1]["slot"]]]:
                 m = melhor[x[1]["slot"]][0]
-                if x[1]["raridade"] == "Normal" and x[2] != "COMPRAR":  # branco e já batido: não vale um lugar no baú
+                if x[1]["raridade"] == "Normal" and x[2] != "COMPRAR":  # white and already beaten: not worth a stash slot
                     x[2:] = [*n.descartar(x[1])]
                     x[3] = [tr("Melhor do que o teu, mas {x} é ainda melhor.", x=m[1]["nome"])] + x[3]
                     continue
@@ -449,24 +449,24 @@ class App:
                                                                       tr("Melhor do que o teu, mas {x} é ainda melhor.", x=m[1]["nome"])] + x[3]
 
     def avaliadas(self, eq=None, res=None):
-        """Loot, stash e loja, do mais recente para o mais antigo: [[texto, item, veredicto, razões]]."""
+        """Loot, stash and shop, newest to oldest: [[text, item, verdict, reasons]]."""
         eq, res = eq or self.equipados(), res or self.resist()
         loot = [[t, *self.avaliar(t, eq, res)] for t in reversed(self.listas["loot"])]
         stash = [list(x) for x in self.ver_stash()]
         loja = [[t, *self.avaliar_loja(t, eq, res)] for t in reversed(self.listas["loja"])]
         self.disputar(res, loot, stash)
-        # o que já é dele conta contra a loja, mas a loja não mexe no que é dele
+        # what the player owns counts against the shop, but the shop doesn't affect what they own
         self.disputar(res, [list(x) for x in loot + stash], loja)
         return loot, stash, loja
 
     def outro_anel(self):
-        """O anel que ficou quando saiu um: se no jogo a pessoa tirou esse, pode trocá-los."""
+        """The ring that stayed when one was replaced: if the player took off that one in the game, they can swap them."""
         aneis = [t for t in self.listas["equipado"] if n.ler_item(t)["slot"] == "Anel"]
         return aneis[0] if self.saiu and n.ler_item(self.saiu)["slot"] == "Anel" and len(aneis) == 2 else ""
 
     def branca_serve(self, i, eq):
-        """Uma arma branca de base melhor do que a que ele tem, quando há com que a melhorar."""
-        def dps(x):  # num item azul a base vem no meio do nome
+        """A white weapon with a better base than the current one, when there is something to improve it with."""
+        def dps(x):  # on a blue item the base is in the middle of the name
             b = self.bases.get(max((b for b in self.bases if b in (x["base"] or x["nome"])), key=len, default=""), [])
             return (b[1] + b[2]) * b[3] if len(b) >= 4 else 0
         minha = next((e for e in eq if e["slot"] == "Arma" and e["classe"] == i["classe"]), None)
@@ -476,9 +476,9 @@ class App:
     def tem_transmutation(self):
         return any(m["nome"] == "Orb of Transmutation" for m in n.contar_materiais(self.listas["materiais"]))
 
-    # -- preços
+    # -- prices
     def preco(self, i):
-        """Quanto pedem os outros jogadores, em Exalted; None se não houver preço. Só os únicos e os materiais têm um preço certo."""
+        """What other players ask, in Exalted; None if there is no price. Only uniques and materials have a fixed price."""
         if not self.cfg["precos"] or i["raridade"] != "Unique" and not i["material"] or i["por_identificar"]:
             return None
         return self.precos.get("itens", {}).get(i["nome"])
@@ -489,44 +489,44 @@ class App:
         return f"{max(x, .1):.1f} Exalted Orb" if x < 1 else f"{x:.0f} Exalted Orb"
 
     def com_preco(self, i, v, r):
-        """Diz o preço dos únicos, seja qual for o veredicto, e troca o "vê o preço" por ele."""
+        """Gives the price of uniques, whatever the verdict, and replaces "check the price" with it."""
         x, frase = self.preco(i), n.unico()
         if x is None or i["raridade"] != "Unique":
             return v, r
         if frase not in r:
             return v, r + ([tr("Os outros jogadores pedem cerca de {x} por um igual.", x=self.moedas(x))] if x > 1 else [])
         r = [y for y in r if y != frase]
-        if x <= 1:  # é o preço mínimo: há muitos à venda e quase ninguém os compra
+        if x <= 1:  # it's the minimum price: many for sale and hardly anyone buys them
             return "TALVEZ", r + [tr("Único que vale pouco: os outros jogadores pedem cerca de {x}. Se precisares do espaço, podes desfazer-te dele.", x=self.moedas(x))]
         if i["corrompido"]:
             r = r + [tr("Está corrompido: os mods dele mudam muito o preço.")]
         return v, r + [tr("Único que dá para vender a outros jogadores: pedem cerca de {x}.", x=self.moedas(x))]
 
     def destino(self, v, r):
-        """Para quem está a começar: onde se faz o que o veredicto manda."""
+        """For beginners: where to do what the verdict says."""
         onde = {"VENDER": tr("Vende-o a qualquer vendedor da cidade."), "SALVAGE": tr("Na cidade, leva-o ao Salvage Bench."),
                 "DISENCHANT": tr("Na cidade, fala com um vendedor e escolhe Disenchant.")}
         return v, r + ([onde[v]] if self.cfg["explicar"] and v in onde else [])
 
     def trade(self, i):
-        """A pesquisa que mostra o preço deste item: o próprio, se é único, ou os que têm mods parecidos."""
+        """The search that shows this item's price: the item itself if unique, or items with similar mods."""
         if i["por_identificar"] or i["material"] or i["raridade"] == "Unique" and not i["base"] or i["raridade"] == "Normal" and not n.topo(i):
             return ""
         return self.no_trade({"type": i["base"], "name": i["nome"]} if i["raridade"] == "Unique" else n.parecidos(i, n.filtros_trade(i, self.tab_trade)))
 
     def no_trade(self, q):
-        """Endereço da pesquisa no site oficial. Só se abre no browser, quando a pessoa carrega: a GGG não aceita pedidos de programas."""
+        """Address of the search on the official site. It only opens in the browser, on the player's click: GGG doesn't accept requests from programs."""
         if not q:
             return ""
-        q = {"status": {"option": "available"}, **q}  # só o que se pode comprar agora
+        q = {"status": {"option": "available"}, **q}  # only what can be bought right now
         liga = self.precos.get("liga") or "Standard"
         return f"https://www.pathofexile.com/trade2/search/poe2/{quote(liga)}?q=" + quote(json.dumps({"query": q, "sort": {"price": "asc"}}))
 
     def procurar_precos(self):
         def corre():
             try:
-                novos, falhou = rede.procurar_precos(self.cfg["liga"]), 0
-            except Exception:  # sem internet ou com o formato mudado: continua com os que tem
+                novos, falhou = network.procurar_precos(self.cfg["liga"]), 0
+            except Exception:  # no internet, or the format changed: keep the ones we have
                 registar_erro()
                 novos, falhou = None, time.time()
             with self.lock:
@@ -536,18 +536,18 @@ class App:
         self.a_ver_precos = True
         threading.Thread(target=corre, daemon=True).start()
 
-    # -- imagens
+    # -- pictures
     def imagem(self, i):
-        """Nome da imagem de um item. Num azul a base vem no meio do nome: "Runner's Padded Leggings of the Flatworm"."""
-        return next((x for x in (i["nome"], i["base"]) if x in rede.CAMINHOS), None) or self.imagem_em(i["base"] or i["nome"])
+        """Name of an item's picture. On a blue item the base is in the middle of the name: "Runner's Padded Leggings of the Flatworm"."""
+        return next((x for x in (i["nome"], i["base"]) if x in network.CAMINHOS), None) or self.imagem_em(i["base"] or i["nome"])
 
     def imagem_em(self, frase):
-        """O maior nome de item ou skill que apareça numa frase, ou ""."""
+        """The longest item or skill name found in a sentence, or ""."""
         p = re.findall(r"[\w'’()-]+", frase)
         for tam in range(min(6, len(p)), 0, -1):
             for k in range(len(p) - tam + 1):
                 x = " ".join(p[k:k + tam])
-                if (achou := next((y for y in ("skill:" + x, x) if y in rede.CAMINHOS), None)) and (tam > 1 or len(x) > 5):
+                if (achou := next((y for y in ("skill:" + x, x) if y in network.CAMINHOS), None)) and (tam > 1 or len(x) > 5):
                     return achou
         return ""
 
@@ -557,7 +557,7 @@ class App:
         return [(t, i := self.item(t), *self.destino(*self.branca(i, eq, *self.com_preco(i, *n.avaliar_stash(i, eq, self.log.nivel, res, self.build, uso))))) for t in self.listas["stash"]]
 
     def rever_stash(self, avisar=True):
-        """Avisa quando um item guardado passa a servir, ou deixa de fazer sentido."""
+        """Says when a stored item becomes useful, or stops making sense."""
         agora = {t: (v, i, r) for t, i, v, r in self.ver_stash()}
         for t, (v, i, r) in agora.items():
             if avisar and v not in n.GUARDAVEIS and self.stash_antes.get(t, v) != v:
@@ -565,20 +565,20 @@ class App:
         self.stash_antes = {t: x[0] for t, x in agora.items()}
 
     def barra(self):
-        """Skill em cada tecla, para o nível atual."""
+        """Skill on each key, for the current level."""
         out = []
         teclas = {b[0]: b[1] for b in self.dados["barra"]}
         for s in next((f["skills"] for f in self.fases() if f["atual"]), []):
-            if "nota" not in s:  # as de saída ficam onde ele as tiver
+            if "nota" not in s:  # the ones on their way out stay where the player has them
                 out.append({"skill": s["nome"], "tecla": self.sk["barra"].get(s["nome"], teclas.get(s["nome"], "sem tecla")), "tenho": bool(self.sk["tenho"].get(s["nome"])), "pode": s["pode"]})
         return out
 
     def pede(self, skill, gem):
-        """Atributos que a gem desta skill pede a este nível: {"Str": 41}."""
+        """Attributes this skill's gem asks for at this level: {"Str": 41}."""
         return n.pede_gem(self.gems[1].get(skill), self.dados["gem_nivel"][min(max(gem, 1), 20) - 1])
 
     def precisa(self, skill):
-        """Tudo o que falta juntar para criar uma skill, com o Spirit e os atributos que não chegam."""
+        """Everything still needed to create a skill, with the Spirit and attributes that fall short."""
         g, spirit = self.gem(skill)[0], self.gems[1].get(skill, {}).get("spirit")
         frases = [tr("{s}: precisas de uma Uncut {tipo} Gem de nível {n}.", s=skill, tipo="Spirit" if self.tipo(skill) == "spirit" else "Skill", n=g)]
         if atr := tr(" e ").join(f"{v} {a}" for a, v in self.pede(skill, g).items()):
@@ -591,19 +591,19 @@ class App:
         return " ".join(frases)
 
     def falta_atr(self, skill, gem):
-        """O que falta para usar a gem; vazio se chega ou se ele não disse o atributo."""
+        """What is missing to use the gem; empty if it's enough or the player never gave the attribute."""
         atr = self.sk["atr"]
         return [{"a": a, "falta": v - atr[a], "t": tr("{skill}: a gem de nível {gem} pede {v} {a} e tens {tens}.", skill=skill, gem=gem, v=v, a=a, tens=atr[a])}
                 for a, v in self.pede(skill, gem).items() if a in atr and atr[a] < v]
 
-    # Regras das skills. Saem todas do ficheiro da build: nenhuma conhece o nome de uma skill.
+    # Skill rules. They all come from the build file: none of them knows a skill by name.
     def de_saida(self):
-        """Skills e "skill|support" que a build já largou ou larga dentro de poucos níveis. Não se gasta nada nelas."""
+        """Skills and "skill|support" the build has dropped or drops within a few levels. Nothing is spent on them."""
         limite = min(self.log.nivel + n.MARGEM, 100)
         return {k for k, ate in n.ultimos(self.build["fases"]).items() if ate < limite}
 
     def da_build(self):
-        """As skills da fase atual que ficam, com os supports que ficam."""
+        """The current phase's skills that stay, with the supports that stay."""
         saem = self.de_saida()
         return [{**s, "supports": [x for x in s["supports"] if s["nome"] + "|" + x not in saem]}
                 for f in self.fases() if f["atual"] for s in f["skills"] if s["nome"] not in saem and "nota" not in s]
@@ -612,11 +612,11 @@ class App:
         return self.gems[1].get(skill, {}).get("tipo", "skill")
 
     def criavel(self, skill):
-        """Falso para as que vêm da ascendência, de um item ou da arma: não há gem que as crie."""
+        """False for those that come from the ascendancy, an item or the weapon: no gem creates them."""
         return skill not in self.gems[1] or self.gems[1][skill]["nivel"] > 0
 
     def a_subir(self):
-        """Onde vale a pena pôr as gems, por ordem: a dos conselhos da build ou, sem eles, primeiro as que ficam mais tempo."""
+        """Where gems are worth putting, in order: the build advice's order or, without it, the ones that last longest first."""
         fase, ate = [s["nome"] for s in self.da_build()], n.ultimos(self.build["fases"])
         if self.dados["subir"]:
             return [x for x in self.dados["subir"] if x in fase]
@@ -624,7 +624,7 @@ class App:
         return sorted(serve, key=lambda x: -ate[x])[:5]
 
     def chegam(self):
-        """Skills que entram na build daqui a poucos níveis e que ele já podia criar: [(skill, nível em que entra)]."""
+        """Skills that join the build a few levels from now and could already be created: [(skill, level it joins at)]."""
         nv, tem = self.log.nivel, {s["nome"] for f in self.fases() if f["atual"] for s in f["skills"] if "nota" not in s}
         out = {}
         for f in self.fases():
@@ -636,7 +636,7 @@ class App:
         return list(out.items())
 
     def reservar(self):
-        """(gem guardada para cada skill nova, gems que sobram de cada tipo). As novas escolhem primeiro, e levam a mais baixa que chegue."""
+        """(gem saved for each new skill, gems left over of each kind). New skills choose first, and take the lowest that will do."""
         maximo, subir = sum(x <= self.log.nivel for x in self.dados["gem_nivel"]), self.a_subir()
         uncut = {"skill": [], "spirit": []}
         for m in n.contar_materiais(self.listas["materiais"]):
@@ -651,9 +651,9 @@ class App:
         return reserva, uncut
 
     def tarefas_skills(self):
-        """(o que ele pode fazer já com o que tem, o que está à espera de um atributo).
+        """(what the player can do right now with what they have, what is waiting for an attribute).
 
-        Só entra o que os materiais contados permitem. self.como diz o que muda quando ele o fizer."""
+        Only what the counted materials allow goes in. self.como says what changes once it is done."""
         tenho, atr = self.sk["tenho"], self.sk["atr"]
         custo = lambda x: self.gems[1].get(x, {}).get("spirit")
         self.como = {}
@@ -684,7 +684,7 @@ class App:
             g, tipo = self.sk["gem"].get(s, 0), self.tipo(s)
             sobe = sorted(x for x in uncut[tipo] if x > g) if tenho.get(s) and g and not self.falta_atr(s, g) else []
             if pode := [x for x in sobe if not self.falta_atr(s, x)]:
-                uncut[tipo].remove(pode[-1])  # cada gem só serve para uma skill
+                uncut[tipo].remove(pode[-1])  # each gem is good for one skill only
                 tarefa([tr("Sobe {s} de {a} para {b} com a tua Uncut {tipo} Gem de nível {b}.", s=s, a=g, b=pode[-1], tipo=nome_tipo[tipo])],
                        [f"Uncut {nome_tipo[tipo]} Gem (Level {pode[-1]})"], gem={s: pode[-1]})
             elif sobe:
@@ -694,7 +694,7 @@ class App:
         self.tarefas_supports(fase, tarefa, espera)
         if not self.listas["materiais"]:
             fazer.append(tr("Conta os teus materiais: copia cada orb, runa e gem no jogo e digo-te o que podes criar e subir."))
-        conta = [x["a"] for x in espera]  # primeiro o atributo que bloqueia mais coisas: é o que a árvore aconselha
+        conta = [x["a"] for x in espera]  # first the attribute that blocks the most things: it's the one the tree advice points to
         return fazer, sorted(espera, key=lambda x: -conta.count(x["a"]))
 
     ORBS = {3: "Lesser Jeweller's Orb", 4: "Greater Jeweller's Orb", 5: "Perfect Jeweller's Orb"}
@@ -705,13 +705,13 @@ class App:
         mats = {m["nome"]: m["total"] for m in n.contar_materiais(self.listas["materiais"])}
         precisa = {s["nome"]: s["supports"] for f in self.fases() if f["atual"] for s in f["skills"] if "nota" not in s}
         postos = {s["nome"]: [k.split("|")[1] for k, v in tenho.items() if v and k.startswith(s["nome"] + "|")] for s in fase}
-        lugares = {s: max(2, len(x)) for s, x in postos.items()}  # uma gem nova tem 2; mais do que isso só o que ele já usa
+        lugares = {s: max(2, len(x)) for s, x in postos.items()}  # a new gem has 2; more than that only if already in use
         faltam = [(x, s["nome"]) for s in fase if tenho.get(s["nome"]) for x in s["supports"] if not tenho.get(s["nome"] + "|" + x)]
         mudou = set()
-        sobe = self.a_subir()  # a skill principal primeiro
+        sobe = self.a_subir()  # the main skill first
         for x, s in sorted(faltam, key=lambda p: (sobe.index(p[1]) if p[1] in sobe else 99, self.support(p[0])[1] or 99)):
             a, nivel = self.support(x)
-            # uma skill que já não pede este support pode cedê-lo
+            # a skill that no longer asks for this support can give it up
             de = next((k.split("|")[0] for k, v in tenho.items() if v and k not in mudou and k.endswith("|" + x) and x not in precisa.get(k.split("|")[0], [])), None)
             gem = next((g for g in (f"Uncut Support Gem (Level {i})" for i in range(nivel, 21)) if mats.get(g)), None) if nivel else x if mats.get(x) else None
             if not de and not gem:
@@ -728,14 +728,14 @@ class App:
                 else:
                     continue
             livra = self.support(velho)[0] if len(muda) > 1 else ""
-            conta = usa.get(a, 0) + 5 * (1 - (livra == a) - bool(de))  # mudar um support de skill não muda o total
+            conta = usa.get(a, 0) + 5 * (1 - (livra == a) - bool(de))  # moving a support to another skill doesn't change the total
             if a in atr and conta > atr[a] and not de:
                 espera.append({"a": a, "falta": conta - atr[a], "t": tr("{x} no {s}: os supports passam a pedir {v} {a} e tens {tens}.", x=x, s=s, v=conta, a=a, tens=atr[a])})
                 continue
             if livra:
                 usa[livra] -= 5
             if a and not de:
-                usa[a] += 5  # os pedidos somam-se: o support seguinte já conta com este
+                usa[a] += 5  # requirements add up: the next support already counts this one
             for g in gasta:
                 mats[g] -= 1
             if len(postos[s]) >= lugares[s] and len(muda) == 1:
@@ -752,13 +752,13 @@ class App:
             tarefa(frases, gasta, muda)
 
     def nivel_extra(self, skill):
-        """+N que o equipamento dá a esta skill, como "all Melee Skills"; o jogo soma-o ao nível da gem."""
+        """+N that gear gives this skill, such as "all Melee Skills"; the game adds it to the gem's level."""
         tags = set(self.gems[1].get(skill, {}).get("tags", []))
         return sum(int(x) for t in self.listas["equipado"] for x, y in re.findall(r"^\+(\d+)(?:\(.*?\))? to Level of all ((?:\w+ )*)Skills", t, re.M)
                    if set(y.lower().split()) <= tags)
 
     def atr_usado(self):
-        """Cada support posto pede +5 do seu atributo, e os pedidos somam-se."""
+        """Each support in place asks for +5 of its attribute, and the requirements add up."""
         usa = {"Str": 0, "Dex": 0, "Int": 0}
         for k, v in self.sk["tenho"].items():
             if v and "|" in k and (a := self.support(k.split("|")[1])[0]):
@@ -766,7 +766,7 @@ class App:
         return usa
 
     def arvore(self, espera=None):
-        """O próximo nó Attribute vai para o atributo que estiver a bloquear uma skill."""
+        """The next Attribute node goes to the attribute that is blocking a skill."""
         self.no_nivel()
         arv = n.arvore(self.build, self.log, self.meu("passivas"), passos=self.passos)
         espera = self.tarefas_skills()[1] if espera is None else espera
@@ -779,11 +779,11 @@ class App:
         return arv
 
     def nos_atributo(self):
-        """Nós Attribute gastos. O registo não diz que atributo se escolheu em cada um."""
+        """Attribute nodes taken. The log doesn't say which attribute was chosen on each."""
         return sum(x == "Attribute" for x in self.log.passivas.values())
 
     def atr_da_build(self):
-        """Os atributos em que esta build vive: os que as skills dela mais pedem. Vazio se não se sabe."""
+        """The attributes this build lives on: the ones its skills ask for most. Empty if unknown."""
         conta = {"Str": 0, "Dex": 0, "Int": 0}
         for s in self.da_build():
             for a, v in self.pede(s["nome"], 10).items():
@@ -791,7 +791,7 @@ class App:
         return {a for a, v in conta.items() if v and v >= max(conta.values()) / 3}
 
     def uso_atual(self):
-        """O que as skills que tem gastam, para uma troca de equipamento não as desligar."""
+        """What the player's skills use up, so a gear swap doesn't turn them off."""
         minhas = [k for k, v in self.sk["tenho"].items() if v and "|" not in k]
         pede = self.atr_usado()
         for s in minhas:
@@ -801,12 +801,12 @@ class App:
         return {"atr": self.sk["atr"], "pede": pede, "usa": self.atr_da_build(), "mapas": self.log.mapas, "perigos": self.cfg["perigos"], "guarda": self.dados.get("armas_mapas", ()) if self.log.mapas else (), "spirit": [s for s in minhas if self.gems[1].get(s, {}).get("spirit")]}
 
     def item(self, t):
-        """Lê o item e volta a ver o "(unmet)" com os atributos de agora."""
+        """Reads the item and checks "(unmet)" again with the current attributes."""
         i, atr = n.ler_item(t), self.sk["atr"]
         i["falta_atributo"] = [x for x in i["falta_atributo"] if (p := x.split())[-1] not in atr or atr[p[-1]] < int(p[0])]
         return i
 
-    # -- captura
+    # -- capture
     def guardar_estado_anterior(self):
         self.desfazer = {k: list(v) for k, v in self.listas.items()}
         self.desfazer_sk = {}
@@ -841,8 +841,8 @@ class App:
                 self.guardar_estado_anterior()
                 self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], texto, self.resist())
                 chave = lambda t: [n.ler_item(t)[k] for k in ("nome", "base", "slot")]
-                v = self.arrumar(saiu if saiu and chave(saiu) != chave(texto) else "")  # o mesmo nome é o mesmo item, melhorado
-                for k in ("loot", "stash", "loja"):  # já não está à espera: está no corpo
+                v = self.arrumar(saiu if saiu and chave(saiu) != chave(texto) else "")  # same name means same item, improved
+                for k in ("loot", "stash", "loja"):  # no longer waiting: it's being worn
                     if texto in self.listas[k]:
                         self.listas[k].remove(texto)
                         self.gravar_lista(k)
@@ -856,7 +856,7 @@ class App:
                 if texto not in self.listas["loot"] + self.listas["equipado"]:
                     self.guardar_estado_anterior()
                     self.listas["loot"].append(texto)
-                v, r = next((x[2:] for x in self.avaliadas()[0] if x[0] == texto), (v, r))  # pode haver outro ainda melhor à espera
+                v, r = next((x[2:] for x in self.avaliadas()[0] if x[0] == texto), (v, r))  # an even better one may be waiting
                 caro = self.preco(i) and self.preco(i) >= self.precos.get("divine", 1e9)
                 self.avisar(tr("VALE MUITO: {x}", x=i["nome"]) if caro else f"{tr(v)}  ·  {i['nome']}", r, "#ffd75e" if caro else CORES[v], 6)
             self.gravar_lista(modo)
@@ -868,7 +868,7 @@ class App:
         self.mudou()
         self.avisar(tr(NOME_MODO[modo]), [], "#e6c36a", 2)
 
-    # -- ações da janela
+    # -- window actions
     def acao(self, d):
         a = d.get("a")
         with self.lock:
@@ -912,7 +912,7 @@ class App:
                 self.meu("bonus").update({b["id"]: True for b in self.dados["bonus"] if b["ato"] == d["ato"]})
                 self.guardar_cfg()
             elif a == "personagem" and d.get("v") in self.log.outras:
-                # shortcut: vale até reabrir a aplicação; aí volta a contar quem subiu de nível por último
+                # shortcut: holds until the app reopens; then it's again whoever levelled up last
                 self.log._trocar(d["v"])
                 self.acertar_personagem()
                 self.trocou()
@@ -948,7 +948,7 @@ class App:
                 self.guardar_cfg()
             elif a == "desfazer" and self.desfazer:
                 self.listas, self.desfazer = self.desfazer, None
-                for k, antes in self.desfazer_sk.items():  # só o que o "Já fiz" mudou
+                for k, antes in self.desfazer_sk.items():  # only what "Done" changed
                     for x, v in antes.items():
                         self.sk[k].pop(x, None) if v is None else self.sk[k].update({x: v})
                 self.guardar_skills()
@@ -958,7 +958,7 @@ class App:
                 self.guardar_estado_anterior()
                 self.listas[d["lista"]].remove(d["t"])
                 self.gravar_lista(d["lista"])
-            elif a == "tratados" and d.get("v") in n.LIXO:  # já os desfez ou vendeu na cidade
+            elif a == "tratados" and d.get("v") in n.LIXO:  # already broken down or sold in town
                 self.guardar_estado_anterior()
                 fora = {"loot": [t for t in self.listas["loot"] if self.avaliar(t)[1] == d["v"]], "stash": [x[0] for x in self.ver_stash() if x[2] == d["v"]]}
                 for k, ts in fora.items():
@@ -983,7 +983,7 @@ class App:
                 self.para_stash([t for t in self.listas["loot"] if self.avaliar(t)[1] not in (*n.LIXO, "IDENTIFICAR")])
             elif a == "barra" and d.get("skill") in {b[0] for b in self.dados["barra"]} and d.get("v") in self.dados["teclas_jogo"]:
                 antes = next((b["tecla"] for b in self.barra() if b["skill"] == d["skill"]), None)
-                for b in self.barra():  # duas skills não cabem na mesma tecla: trocam
+                for b in self.barra():  # two skills don't fit on one key: they swap
                     if antes and b["tecla"] == d["v"] and d["v"] != "sem tecla":
                         self.sk["barra"][b["skill"]] = antes
                 self.sk["barra"][d["skill"]] = d["v"]
@@ -1020,7 +1020,7 @@ class App:
                 self.gravar_lista("loja")
             elif a == "vestir" and d.get("de", "loot") in ("loot", "stash", "loja") and d.get("t") in self.listas[d.get("de", "loot")]:
                 self.guardar_estado_anterior()
-                for k in ("loot", "stash", "loja"):  # pode estar em mais do que uma
+                for k in ("loot", "stash", "loja"):  # it can be in more than one
                     self.listas[k] = [t for t in self.listas[k] if t != d["t"]]
                 self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], d["t"], self.resist())
                 self.arrumar(saiu)
@@ -1043,7 +1043,7 @@ class App:
                 self.gravar_lista(a[7:])
             else:
                 return False
-            if a != "vestir" and d.get("t") == self.saiu:  # já lhe deu destino
+            if a != "vestir" and d.get("t") == self.saiu:  # already dealt with
                 self.saiu = ""
             self.rever_stash(a in ("vestir", "atr"))
             self.resumo()
@@ -1051,7 +1051,7 @@ class App:
             return True
 
     def arrumar(self, saiu):
-        """A peça que deixou de vestir vai para o stash, se for de guardar, ou para o loot, com o que fazer dela. Devolve o veredicto."""
+        """The piece taken off goes to the stash if worth keeping, or to the loot with what to do with it. Returns the verdict."""
         self.saiu = saiu or ""
         if not saiu:
             return ""
@@ -1060,15 +1060,15 @@ class App:
         if saiu not in self.listas[k]:
             self.listas[k].append(saiu)
             self.gravar_lista(k)
-        return v if k == "loot" else next(x[2] for x in self.ver_stash() if x[0] == saiu)  # o mesmo que a janela mostra
+        return v if k == "loot" else next(x[2] for x in self.ver_stash() if x[0] == saiu)  # the same thing the window shows
 
     def para_stash(self, textos):
         self.listas["loot"] = [t for t in self.listas["loot"] if t not in textos]
         self.listas["stash"] += [t for t in textos if t not in self.listas["stash"]]
-        self.gravar_lista("stash")  # primeiro o stash: um corte a meio duplica, não perde
+        self.gravar_lista("stash")  # stash first: an interruption duplicates, never loses
         self.gravar_lista("loot")
 
-    # -- o que a janela mostra
+    # -- what the window shows
     def ver(self):
         with self.lock:
             fazer, espera = self.tarefas_skills()
@@ -1077,9 +1077,9 @@ class App:
             loot, stash, loja = [], [], []
             for alvo, (t, i, v, r) in [(alvo, x) for alvo, l in zip((loot, stash, loja), self.avaliadas(eq, res)) for x in l]:
                 contra, preco = n.comparar(i, eq, res), self.preco(i)
-                ja_dito = tr("Contra {x}: {dif}.").split("{")[0]  # a tabela mostra-o melhor
+                ja_dito = tr("Contra {x}: {dif}.").split("{")[0]  # the table shows it better
                 aneis = [e for e in eq if contra and i["slot"] == "Anel" == e["slot"] and e["texto"] != contra[0]["texto"]]
-                outro = n.comparar(i, [aneis[0], aneis[0]], res) if aneis else None  # repetido: só compara com os lugares cheios
+                outro = n.comparar(i, [aneis[0], aneis[0]], res) if aneis else None  # repeated: only compare with filled slots
                 alvo.append({"t": t, "corrompido": i["corrompido"], "contra2": outro and {"nome": outro[0]["nome"], "raridade": outro[0]["raridade"], "img": self.imagem(outro[0]), "linhas": outro[1],
                                                        "depois": n.depois(i, outro[0], res, self.sk["atr"])}, "nome": i["nome"], "base": i["base"] or i["classe"], "raridade": i["raridade"],
                              "slot": i["slot"], "v": v, "r": [x for x in r if not contra or not x.startswith(ja_dito)], "mods": i["mods"], "dps": i["dps"], "vestir": bool(i["slot"]),
@@ -1149,7 +1149,7 @@ class App:
                 "txt": n.TEXTOS, "lingua": self.cfg["lingua"], "linguas": self.linguas()}
 
     def na_cidade(self, loot, stash, melhorar, fazer, alertas):
-        """Tudo o que há a tratar numa ida à cidade, por ordem: [frase, separador, veredicto que fica tratado, frase curta]."""
+        """Everything to sort out on a town visit, in order: [sentence, tab, verdict it settles, short sentence]."""
         out = []
 
         def itens(frase, *vs, mostra=1):
@@ -1172,29 +1172,29 @@ class App:
         return out
 
     def so_o_que_ja_ha(self, linhas):
-        """Tira as frases sobre skills que só chegam daqui a mais de 5 níveis."""
+        """Removes sentences about skills that are more than 5 levels away."""
         longe = {s for s in self.gems[1] if self.gem(s)[1] > self.log.nivel + 5}
         return [l for l in linhas if not any(s in l for s in longe)] or linhas
 
     def falta_no_guia(self, g):
-        """As skills de que o texto fala, que a pessoa já podia ter e ainda não tem. Se não marcou nenhuma, não se sabe."""
+        """The skills a text mentions that the player could have by now and doesn't. If none are ticked, we can't know."""
         barra, texto = self.barra(), " ".join(g["linhas"])
         return [b["skill"] for b in barra if b["pode"] and not b["tenho"] and b["skill"] in texto] if any(b["tenho"] for b in barra) else []
 
     def quer_boss(self, b):
-        """Sem os opcionais, mas quem já morreu nessa zona volta a ver a dica."""
+        """Without the optional ones, but anyone who died in that zone sees the tip again."""
         return self.cfg["bosses"] == "todos" or self.cfg["bosses"] == "principais" and (not b.get("opcional") or any(z in self.log.mortes for z in b["zonas"]))
 
     def bosses_aqui(self):
         return [b for b in self.dados["bosses"] if n._z(self.log.zona) in [n._z(z) for z in b["zonas"]] and self.quer_boss(b)]
 
     def primeiros_passos(self, eq):
-        """O que falta para a aplicação conseguir ajudar; a janela só os mostra até estarem todos feitos."""
+        """What the app still needs before it can help; the window shows these only until all are done."""
         return [["build", bool(self.build["passos"] or self.build["fases"])], ["jogo", self.log.f.exists() and bool(self.log.nome) and self.log.ingles],
                 ["equipado", len({i["slot"] for i in eq}) >= 5], ["skills", any(self.sk["tenho"].values())]]
 
     def dizer(self, arv, bon, fazer, eq, melhorar, vestir):
-        """O mais importante primeiro: [frase, pormenor, separador onde se trata]."""
+        """Most important first: [sentence, detail, tab where it's handled]."""
         l, out = self.log, []
         if not (self.build["passos"] or self.build["fases"]):
             return [[tr("Escolhe uma build e eu digo-te o próximo passo."), tr("Serve o ficheiro .build de qualquer guia."), ""]]
@@ -1211,7 +1211,7 @@ class App:
             out.append([tr("Gasta um ponto em {x}.", x=arv["proximos"][0]["nome"]), tr("Pontos livres: {n}.", n=arv["livres"]), "arvore"])
         if not eq:
             out.append([tr("Mostra-me o que tens vestido."), tr("Escolhe \"Registar o que visto\" em cima e copia cada peça no jogo."), "equipado"])
-        for b in [b for b in bon if b["falhou"]][:2]:  # a lista toda está mais abaixo no Início
+        for b in [b for b in bon if b["falhou"]][:2]:  # the full list is further down on Home
             out.append([tr("Volta a {z}: {x}.", z=b["zona"], x=b["como"]), tr("Dá {x} e ainda não está marcado como feito.", x=b["da"]), "bonus"])
         if vestir:
             out.append([tr("Veste {x}.", x=vestir[0][1]), tr("É melhor do que o que tens vestido."), vestir[0][2]])
@@ -1221,7 +1221,7 @@ class App:
         return out[:4] or [[tr("Está tudo em dia. Bons mapas.") if l.mapas else tr("Está tudo em dia. Continua a campanha."), "", ""]]
 
     def max_atr(self):
-        """Nível de gem a que o atributo principal dele chega."""
+        """Gem level the main attribute can reach."""
         tem = self.sk["atr"].get(self.build["atributo"])
         return None if tem is None else sum(n.pede_gem({"pede": [100]}, x)["Str"] <= tem for x in self.dados["gem_nivel"])
 
@@ -1243,7 +1243,7 @@ class App:
             if pede > self.log.nivel:
                 return tr("Precisa de nível {n}: guarda.", n=pede)
             reserva, tenho = self.reservar()[0], self.sk["tenho"]
-            livre = lambda s: reserva.get(s, nv) == nv  # as outras já têm uma gem guardada
+            livre = lambda s: reserva.get(s, nv) == nv  # the others already have a gem saved
             criar = sorted((s["nome"] for s in self.da_build() if s["pode"] and s["gem"] <= nv and not tenho.get(s["nome"]) and livre(s["nome"])
                             and self.tipo(s["nome"]) == "skill" and self.criavel(s["nome"])), key=lambda x: x not in self.a_subir())
             sobe = [s for s in self.a_subir() if tenho.get(s) and self.sk["gem"].get(s, 0) < nv]
@@ -1286,7 +1286,7 @@ class App:
         return out
 
     def a_manter(self, pedidas):
-        """Skills que a build já largou, mas que ele ainda usa por não ter as que as trocam."""
+        """Skills the build has dropped, but still in use because their replacements are missing."""
         nv, out, fases = self.log.nivel, [], self.build["fases"]
         for nome in [k for k, v in self.sk["tenho"].items() if v and "|" not in k and k not in pedidas and self.tipo(k) == "skill" and self.criavel(k)]:
             com = [i for i, f in enumerate(fases) if f["ate"] < nv and any(s["nome"] == nome for s in f["skills"])]
@@ -1308,13 +1308,13 @@ class App:
         return out
 
     def ajuda_mortes(self):
-        """O que pode estar a matá-lo, do que a aplicação sabe: o boss, a resistência mais baixa e os pontos por gastar."""
+        """What may be killing the player, from what the app knows: the boss, the lowest resistance and unspent points."""
         out, res, arv = [], self.resist(), self.arvore()
         if b := next(iter(b for b in self.dados["bosses"] if n._z(self.log.morreu_em) in map(n._z, b["zonas"])), None):
             out.append(f"{b['nome']}: {b['como']}")
-            res = {k: v for k, v in res.items() if tr(k).lower() in b["dano"].lower()} or res  # se o boss só faz dano físico, pode ter sido outro inimigo da zona
+            res = {k: v for k, v in res.items() if tr(k).lower() in b["dano"].lower()} or res  # if the boss only deals physical damage, it may have been another enemy in the zone
         pior = min(res, key=res.get)
-        if self.listas["equipado"] and res[pior] < (75 if self.log.mapas else 30):  # sem o equipamento, a conta não diz nada
+        if self.listas["equipado"] and res[pior] < (75 if self.log.mapas else 30):  # without the gear, the sum means nothing
             runa = next((m["nome"] for m in n.contar_materiais(self.listas["materiais"]) if n.RUNA_RES[pior] in m["nome"]), None)
             out.append(tr("Uma estimativa: a tua resistência mais baixa é {x}, cerca de {v}%.", x=tr(pior).lower(), v=res[pior]) +
                        (" " + tr("Tens uma {r}: põe-na num socket livre de uma armadura.", r=runa) if runa else ""))
@@ -1324,7 +1324,7 @@ class App:
         return out
 
     def onde_arma(self, arma):
-        """Que arma procurar e onde, com os vendedores do ato em que está."""
+        """Which weapon to look for and where, with the vendors of the current act."""
         classes, out = self.build["armas"] or {arma["classe"]}, []
         magia = classes <= n.SEM_DPS
         base = n.melhor_base(self.bases, classes, self.log.nivel, self.sk["atr"])
@@ -1342,7 +1342,7 @@ class App:
         return " ".join(out)
 
     def com_tudo(self, vestir, res):
-        """As resistências com todas as peças novas vestidas ao mesmo tempo: uma a uma podem parecer boas e juntas não."""
+        """Resistances with every new piece on at once: one by one they may look fine and together not."""
         if len(vestir) < 2:
             return ""
         lista = list(self.listas["equipado"])
@@ -1357,7 +1357,7 @@ class App:
             out.append(["build", x])
         if vestir:
             out.append(["vestir", tr("Tens melhor à espera no Loot ou no Stash: {x}.", x=", ".join(dict.fromkeys(x[1] for x in vestir))) + (" " + depois if (depois := self.com_tudo(vestir, res)) else "")])
-        if self.sk["atr_nos"] < 0 and self.log.nome:  # só se sabe a partir de agora
+        if self.sk["atr_nos"] < 0 and self.log.nome:  # only known from now on
             self.sk["atr_nos"] = self.nos_atributo()
         if self.sk["atr"] and self.sk["atr_nos"] >= 0 and (gastos := self.nos_atributo() - self.sk["atr_nos"]) > 0:
             out.append(["atributos", tr("Nós Attribute gastos desde que me disseste os teus atributos: {n}. Acerta-os no separador Skills: posso estar a travar uma skill que já podes usar.", n=gastos)])
@@ -1372,9 +1372,9 @@ class App:
         if self.log.mapas and eq and (baixas := [f"{tr(k)} {v}%" for k, v in res.items() if v < 75]):
             out.append(["resistência", tr("Em mapas o objetivo é 75%: {x}.", x=", ".join(baixas))])
         arma = next((i for i in eq if i["slot"] == "Arma"), None)
-        # a partir do nível 65 as bases já são as do fim do jogo: a idade deixa de dizer se a arma é má
+        # from level 65 on, bases are already endgame ones: age no longer tells whether the weapon is bad
         if arma and nv - arma["nivel"] >= 10 and arma["nivel"] < 65 and "Arma" not in [x[0] for x in vestir] and \
-                not ((base := n.melhor_base(self.bases, self.build["armas"] or {arma["classe"]}, nv, self.sk["atr"])) and arma["dps"] > base[2] * 2.5):  # mods bons batem a idade
+                not ((base := n.melhor_base(self.bases, self.build["armas"] or {arma["classe"]}, nv, self.sk["atr"])) and arma["dps"] > base[2] * 2.5):  # good mods beat age
             out.append(["arma", tr("A {x} é de nível {a} e tu és {b}. Está na hora de procurar uma nova ({armas}).", x=arma["nome"], a=arma["nivel"] or 1, b=nv,
                                     armas=n.nome_armas(self.build["armas"] or {arma["classe"]})) + " " + self.onde_arma(arma),
                         tr("Procura arma nova: passa os {n} DPS da tua", n=round(arma["dps"])) if arma["dps"] else tr("Procura uma arma nova nos vendedores")])
@@ -1386,13 +1386,13 @@ class App:
                 out.append(["frasco", tr("Já podes usar um frasco de {x} {tier} (nível {n}). Vê nos vendedores.", x=nomes, tier=bom[-1][1], n=bom[-1][0]), tr("Compra um frasco de {x} {tier}", x=nomes, tier=bom[-1][1])])
         if not next((i for i in eq if i["slot"] == "Botas" and i["stats"].get("movimento")), None) and any(i["slot"] == "Botas" for i in eq):
             out.append(["botas", tr("As tuas botas não têm velocidade de movimento. É a melhor troca para fugires de ataques."), tr("Procura botas com velocidade de movimento")])
-        onde = self.log.morreu_em if self.log.na_cidade() else self.log.zona  # na cidade é que se arranja o que falta
+        onde = self.log.morreu_em if self.log.na_cidade() else self.log.zona  # town is where missing things get sorted out
         if (mortes := self.log.mortes.get(onde, 0)) >= 3:
             out.append(["mortes", " ".join([tr("Já morreste {n} vezes em {z}.", n=mortes, z=onde), *(self.ajuda_mortes() if onde == self.log.morreu_em else [])])])
         return out
 
     def resumo(self):
-        """Ficheiro curto com o ponto da situação, para ler fora da aplicação."""
+        """Short file with the current state, to read outside the app."""
         arv, res = self.arvore(), self.resist()
         l, p = self.log, arv["proximos"]
         n.gravar(PASTA / "estado.md", "\n".join([
@@ -1411,7 +1411,7 @@ class App:
 
     # -- Path of Building
     def ver_pob(self):
-        """Lê a última importação que ele gravou no Path of Building. Só lê ficheiros; não fala com a conta nem com o jogo."""
+        """Reads the last import the player saved in Path of Building. It only reads files; it never talks to the account or the game."""
         novos = sorted((f.stat().st_mtime, f) for f in POB.rglob("*.xml")) if POB.exists() else []
         novos = [x for x in novos if x[0] > self.cfg["pob"]["visto"]]
         if not novos:
@@ -1422,8 +1422,8 @@ class App:
                 lido = n.ler_pob(f.read_text(encoding="utf-8"), self.log.nome, self.bases) or lido
             except (n.ET.ParseError, UnicodeDecodeError):
                 if time.time() - quando < 10:
-                    return  # ainda está a ser gravado: tenta na próxima volta
-            except Exception:  # formato que não conheço: não mexe em nada
+                    return  # still being saved: try again next round
+            except Exception:  # unknown format: leave everything alone
                 registar_erro()
         self.cfg["pob"]["visto"] = novos[-1][0]
         if lido:
@@ -1435,7 +1435,7 @@ class App:
         if lido["itens"]:
             antes, livres = list(self.listas["equipado"]), {k: list(self.listas[k]) for k in ("equipado", "loot", "stash")}
             novo = []
-            for t in lido["itens"]:  # se já foi copiado do jogo e não mudou, vale o texto do jogo
+            for t in lido["itens"]:  # if already copied from the game and unchanged, the game's text wins
                 k, igual = next(((k, x) for k, l in livres.items() for x in l if n.mesmo_item(x, t)), (None, t))
                 if k:
                     livres[k].remove(igual)
@@ -1457,7 +1457,7 @@ class App:
             feito.append(f"{sum('|' not in k for k in lido['tenho'])} skills")
         else:
             falta.append("skills")
-        # sem a árvore atual, as contas do Path of Building dão atributos a menos
+        # without the current tree, Path of Building's sums give too few attributes
         if lido["atr"] and lido["itens"] and lido["nos"] >= len(self.log.passivas):
             self.sk["atr"], self.sk["atr_nos"] = lido["atr"], self.nos_atributo()
             feito.append(", ".join(f"{k} {v}" for k, v in lido["atr"].items()))
@@ -1469,9 +1469,9 @@ class App:
         self.resumo()
         self.mudou()
 
-    # -- ciclos em segundo plano
+    # -- background loops
     def ciclo_pob(self):
-        arranque = time.time() - 86400 + 30  # a primeira procura espera meio minuto, para não atrasar a abertura
+        arranque = time.time() - 86400 + 30  # the first check waits half a minute, so it doesn't slow down opening
         while True:
             time.sleep(2)
             try:
@@ -1481,15 +1481,15 @@ class App:
                 if self.cfg["atualizar"] and not self.a_atualizar and time.time() - max(self.cfg["procurou"], arranque) > 86400:
                     self.a_atualizar = True
                     threading.Thread(target=self.atualizar, daemon=True).start()
-                # de 4 em 4 horas; se falhar, espera meia hora
+                # every 4 hours; on failure, wait half an hour
                 if self.cfg["precos"] and not self.a_ver_precos and time.time() - max(self.precos.get("quando", 0), self.falhou_precos - 12600) > 14400:
                     self.procurar_precos()
             except Exception:
                 registar_erro()
 
     def lembrar(self):
-        """Ao avançar para uma zona nova, diz uma vez o que ficou por fazer nas anteriores."""
-        # a zona de onde acabou de sair ainda não conta: pode ter só entrado numa gruta dela
+        """When moving on to a new zone, says once what was left undone in the earlier ones."""
+        # the zone just left doesn't count yet: they may only have stepped into one of its caves
         perto = {n._z(z) for z in self.log.zonas[-2:]}
         falta = [b for b in self.bonus() if b["falhou"] and "asc" not in b and b["id"] not in self.lembrados and n._z(b["zona"]) not in perto]
         if falta:
@@ -1498,17 +1498,17 @@ class App:
                         [f"{b['zona']}: {b['como']} ({b['da']})" for b in falta[:3]] + [tr("Se já fizeste, marca no separador Bónus.")], "#e39a5b", 12, "bonus")
 
     def novidades(self, ev):
-        """O que dizer por cima do jogo quando o registo traz algo de novo."""
+        """What to say on top of the game when the log brings something new."""
         arv = self.arvore()
         if "entrou" in ev and self.log.entrou and self.log.outras:
             self.avisar(tr("Continuas com {x}?", x=self.log.nome), [tr("Se entraste com outra personagem, muda-a no topo da janela.")], "#e6c36a", 9)
         if self.cfg["modo"] == "loja" and {"zona", "zona nova"} & set(ev) and not self.log.na_cidade():
-            self.mudar_modo("loot")  # senão o que apanhasse a seguir ficava na loja
+            self.mudar_modo("loot")  # otherwise the next pickup would land in the shop
         if self.cfg["modo"] == "equipado" and self.listas["equipado"] and "zona nova" in ev and not self.log.na_cidade():
-            self.mudar_modo("loot")  # esquecido neste modo, o que apanhasse a seguir trocava o que tem vestido
+            self.mudar_modo("loot")  # if this mode were forgotten on, the next pickup would replace what is being worn
             self.avisar(tr("Voltei a avaliar o que apanhas"), [tr("Para registar o que vestes, muda de modo na cidade.")], CORES["EQUIPAR"], 5)
         if {"zona", "zona nova"} & set(ev) and self.log.na_cidade():
-            self.lembrar()  # é na cidade que dá para parar e voltar atrás
+            self.lembrar()  # town is where there is time to stop and go back
         if {"zona", "zona nova"} & set(ev):
             for b in self.bonus():
                 if b["aqui"] and not b["feito"]:
@@ -1519,7 +1519,7 @@ class App:
                     self.avisar("Boss: " + b["nome"], [b["como"]] + ([b["onde"]] if b.get("onde") else []), "#e0776a", 9, "boss", no_lembrete=True)
         if {"zona", "zona nova"} & set(ev) and self.log.na_cidade():
             ha = [x[3] for x in self.ver()["na_cidade"]]
-            if ha and ha != self.cidade_dita:  # ir e vir sem mudar nada não repete o aviso
+            if ha and ha != self.cidade_dita:  # coming and going with no change doesn't repeat the message
                 self.avisar(tr("Na cidade, por tratar: {n}", n=len(ha)), ha[:3], "#7cc7b2", 12, "cidade", no_lembrete=True)
             self.cidade_dita = ha
         if "nivel" in ev:
@@ -1541,7 +1541,7 @@ class App:
         if "nivel" in ev and not errada:
             novas = [s["nome"] for s in self.da_build() if s["pede"] == self.log.nivel and self.criavel(s["nome"])]
             if novas:
-                tem = self.reservar()[0]  # as que já pode criar com uma gem que contou
+                tem = self.reservar()[0]  # the ones a counted gem can already create
                 diz = lambda s: tr("Cria {s} com a tua Uncut {tipo} Gem de nível {n}.", s=s, tipo="Spirit" if self.tipo(s) == "spirit" else "Skill", n=tem[s]) if s in tem else self.precisa(s)
                 self.avisar(tr("Já tens nível para: {x}", x=", ".join(novas)), [" ".join(map(diz, novas))] if self.cfg["curtos"] else [diz(s) for s in novas], "#7db4e6", 9, "skill")
         self.resumo()
@@ -1554,7 +1554,7 @@ class App:
                 if jogo := jogo_a_frente():
                     self.janela_jogo = jogo[0]
                     if not self.log.f.exists() and (f := jogo[1].parent / "logs/Client.txt").exists():
-                        with self.lock:  # instalado fora dos sítios habituais
+                        with self.lock:  # installed outside the usual places
                             self.log = n.Log(f)
                 with self.lock:
                     ev = self.log.ler()
@@ -1585,17 +1585,17 @@ class App:
                 apanhar = carregou("apanhar", premida(TECLAS[self.cfg["apanhar"]]))
                 mudar = carregou("mudar", premida(TECLAS[self.cfg["mudar"]]))
                 manual = carregou("manual", premida(0x11) and premida(0x43))
-                if carregou("esconder", premida(TECLAS[self.cfg["esconder"]])) and jogo_a_frente():  # só muda a nossa janela, nada vai para o jogo
+                if carregou("esconder", premida(TECLAS[self.cfg["esconder"]])) and jogo_a_frente():  # only changes our own window, nothing goes to the game
                     self.escondido = not self.escondido
                     self.cartao_desde = time.time()
                 if not (apanhar or mudar or manual) or not jogo_a_frente():
-                    seq = u32.GetClipboardSequenceNumber()  # só o número, não o conteúdo
+                    seq = u32.GetClipboardSequenceNumber()  # only the number, not the content
                     continue
                 if manual or (apanhar and self.cfg["ativo"]):
-                    # no manual vale o número da volta anterior: o jogo pode já ter copiado
+                    # for a manual copy the previous round's number counts: the game may have copied already
                     if not manual:
                         copiar_item()
-                    # o número muda mesmo quando o texto é igual: é assim que gems repetidas contam
+                    # the number changes even if the text is the same: that is how repeated gems count
                     fim = time.time() + .5
                     while u32.GetClipboardSequenceNumber() == seq and time.time() < fim:
                         time.sleep(.01)
@@ -1622,7 +1622,7 @@ def abrir_janela():
 
 
 def pedir(caminho, **k):
-    """Fala com uma cópia já aberta; None se não houver ou se for de antes desta função."""
+    """Talks to a copy that is already open; None if there is none or it predates this function."""
     try:
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORTA}{caminho}", **k), timeout=1) as r:
             return r.read().decode()
@@ -1631,29 +1631,31 @@ def pedir(caminho, **k):
 
 
 def main():
+    if outros := set(sys.argv[1:]) - {"--no-keys", "--no-window"}:  # a mistyped --no-keys must not start listening to the mouse
+        sys.exit(f"Unknown option: {' '.join(sorted(outros))}")
     try:
         aberta = pedir("/api/versao")
         if aberta and not aberta.isdigit():
             raise RuntimeError(f"Port {PORTA} is used by another program / A porta {PORTA} está ocupada por outro programa")
-        if aberta == CODIGO:  # já está aberta: mostra a janela e sai
+        if aberta == CODIGO:  # already open: show the window and leave
             abrir_janela()
             return
-        if aberta:  # versão antiga: fecha-a e segue com a nova
+        if aberta:  # older version: close it and carry on with the new one
             pedir("/api/sair", data=b"{}", headers={"X-Gremlin": "1"})
             fim = time.time() + 10
             while pedir("/api/versao") and time.time() < fim:
                 time.sleep(.2)
-        srv = servidor()  # primeiro a porta: de duas cópias abertas ao mesmo tempo, só uma chega a mexer nos ficheiros
+        srv = servidor()  # the port first: of two copies opened at once, only one ever touches the files
         app = srv.app = App()
-        teclas = [app.ciclo_teclas] if "--sem-teclas" not in sys.argv and so_eu() else []
+        teclas = [app.ciclo_teclas] if "--no-keys" not in sys.argv and so_eu() else []
         for alvo in (srv.serve_forever, app.ciclo_log, app.ciclo_pob, *teclas):
             threading.Thread(target=alvo, daemon=True).start()
-        if "--sem-janela" not in sys.argv:
+        if "--no-window" not in sys.argv:
             abrir_janela()
         avisos(app)
     except Exception as e:
         registar_erro()
-        u32.MessageBoxW(None, f"Não consegui abrir / Could not start:\n\n{type(e).__name__}: {e}\n\n{PASTA / 'erros.log'}", "Portal Gremlin", 0x10)
+        u32.MessageBoxW(None, f"Could not start / Não consegui abrir:\n\n{type(e).__name__}: {e}\n\n{PASTA / 'errors.log'}", "Portal Gremlin", 0x10)
         sys.exit(1)
 
 

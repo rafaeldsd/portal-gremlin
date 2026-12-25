@@ -1,12 +1,12 @@
-"""Servidor local: entrega a janela e recebe os pedidos dela, só dentro deste computador."""
+"""Local server: delivers the window and takes its requests, only inside this computer."""
 import json
 import secrets
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import nucleo as n
-import rede
+import core as n
+import network
 from config import AQUI, ARTE, CODIGO, PORTA, registar_erro
 
 
@@ -22,13 +22,13 @@ def servidor():
             self.send_header("Cache-Control", "max-age=86400" if guardar else "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
-            # só corre o código da própria página, e a página só fala com esta aplicação
+            # only the page's own code runs, and the page only talks to this app
             self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; "
                              "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(corpo)
 
-        def local(self):  # impede que um site aberto no browser fale com a aplicação
+        def local(self):  # stops a site open in the browser from talking to the app
             return self.headers.get("Host") in (f"127.0.0.1:{PORTA}", f"localhost:{PORTA}") and self.headers.get("Sec-Fetch-Site") in (None, "none", "same-origin")
 
         def do_GET(self):
@@ -36,11 +36,11 @@ def servidor():
                 return self.enviar(403)
             if self.path == "/":
                 x = secrets.token_urlsafe(16)
-                return self.enviar(200, (AQUI / "janela.html").read_bytes().replace(b"<script>", f'<script nonce="{x}">'.encode()), "text/html; charset=utf-8", x)
+                return self.enviar(200, (AQUI / "window.html").read_bytes().replace(b"<script>", f'<script nonce="{x}">'.encode()), "text/html; charset=utf-8", x)
             if self.path in ARTE:
                 return self.enviar(200, ARTE[self.path].read_bytes(), "image/webp", guardar=True)
-            if self.path.startswith("/img/"):  # o nome procura-se numa lista fixa: nunca é um caminho
-                d = rede.imagem(unquote(self.path[5:])) if self.server.app.cfg["imagens"] else None
+            if self.path.startswith("/img/"):  # the name is looked up in a fixed list: it's never a path
+                d = network.imagem(unquote(self.path[5:])) if self.server.app.cfg["imagens"] else None
                 return self.enviar(200, d, "image/webp", guardar=True) if d else self.enviar(404)
             if self.path == "/api/arvore":
                 return self.enviar(200, self.server.app.desenho)
@@ -66,7 +66,7 @@ def servidor():
             vista = -1
             try:
                 while True:
-                    with app.nova:  # dorme até haver novidades; o envio de 3 em 3 segundos deteta a janela fechada
+                    with app.nova:  # sleeps until there is news; sending every 3 seconds detects a closed window
                         app.nova.wait_for(lambda: app.versao != vista, 3)
                         vista = app.versao
                     self.wfile.write(f"data: {vista}\n\n".encode())
@@ -104,7 +104,7 @@ def servidor():
             self.enviar(200 if ok else 400, b"{}")
 
     class S(ThreadingHTTPServer):
-        allow_reuse_address = False  # no Windows, True deixaria abrir duas cópias na mesma porta
+        allow_reuse_address = False  # on Windows, True would let two copies open on the same port
         daemon_threads = True
 
     return S(("127.0.0.1", PORTA), H)

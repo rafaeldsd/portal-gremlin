@@ -1,4 +1,4 @@
-"""Regras do Portal Gremlin: ler itens, log e build, e decidir o que fazer. Sem janelas nem teclas."""
+"""Portal Gremlin's rules: read items, log and build, and decide what to do. No windows or keys here."""
 import hashlib
 import json
 import os
@@ -9,13 +9,13 @@ from pathlib import Path
 
 SEP = "====="
 
-# ---------- línguas ----------
-# O português está no código; linguas/<código>.json traduz cada frase. Frase sem tradução fica em português.
+# ---------- languages ----------
+# The source sentences are Portuguese; languages/<code>.json translates each one. The tests fail if English lacks any.
 TEXTOS = {}
 
 
 def usar_lingua(f):
-    """f = ficheiro da língua, ou None para português."""
+    """f = the language file, or None for Portuguese."""
     TEXTOS.clear()
     if f:
         TEXTOS.update(json.loads(Path(f).read_text(encoding="utf-8")))
@@ -27,12 +27,12 @@ def tr(frase, **v):
 
 
 def corta(s, maximo):
-    """Encurta uma frase para caber por cima do jogo, sem partir palavras."""
+    """Shortens a sentence to fit on top of the game, without splitting words."""
     return s if len(s) <= maximo else s[:maximo].rsplit(" ", 1)[0].rstrip(" ,;:.") + "…"
 
 
 def traduzir(x):
-    """Traduz as frases dentro de listas e dicionários; as chaves e as teclas, que se gravam e comparam, não mudam."""
+    """Translates the sentences inside lists and dicts; dict keys and key names, which are saved and compared, don't change."""
     if isinstance(x, dict):
         return {k: v if k in ("teclas_jogo", "barra") else traduzir(v) for k, v in x.items()}
     if isinstance(x, list):
@@ -48,21 +48,21 @@ SLOTS = {"Two Hand Maces": "Arma", "Body Armours": "Peito", "Helmets": "Capacete
 ARMAS = {"Two Hand Maces", "One Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes", "Two Hand Axes", "Daggers",
               "Claws", "Spears", "Flails", "Bows", "Crossbows", "Quarterstaves", "Staves", "Wands", "Sceptres",
               "Talismans", "Traps"}
-SEM_DPS = {"Wands", "Staves", "Sceptres"}  # valem pelos feitiços, não pelo dano da arma
+SEM_DPS = {"Wands", "Staves", "Sceptres"}  # worth it for their spells, not their weapon damage
 NOME_ARMA = {"Two Hand Maces": "maça de duas mãos", "One Hand Maces": "maça de uma mão", "Two Hand Swords": "espada de duas mãos",
              "One Hand Swords": "espada de uma mão", "Two Hand Axes": "machado de duas mãos", "One Hand Axes": "machado de uma mão",
              "Bows": "arco", "Crossbows": "besta", "Spears": "lança", "Daggers": "adaga", "Claws": "garra", "Flails": "mangual"}
 DUAS_MAOS = {"Two Hand Maces", "Two Hand Swords", "Two Hand Axes", "Bows", "Crossbows", "Quarterstaves", "Staves", "Talismans"}
-ESCUDOS = {"Bucklers", "Targes", "Foci", "Quivers"}  # e tudo o que acabe em "Shields"
-LUGARES = {"Anel": 2, "Charm": 6}  # charms: o máximo do jogo; quantos a pessoa tem depende do cinto e das missões
+ESCUDOS = {"Bucklers", "Targes", "Foci", "Quivers"}  # plus anything ending in "Shields"
+LUGARES = {"Anel": 2, "Charm": 6}  # charms: the game's maximum; how many a player has depends on the belt and quests
 ORDEM = ["Arma", "Escudo", "Capacete", "Peito", "Luvas", "Botas", "Cinto", "Amuleto", "Anel",
          "Frasco de vida", "Frasco de mana", "Charm"]
 LIXO = ("SALVAGE", "DISENCHANT", "VENDER")
-GUARDAVEIS = ("GUARDAR", "TALVEZ", "VER PREÇO")  # os veredictos que mandam ficar com o item
+GUARDAVEIS = ("GUARDAR", "TALVEZ", "VER PREÇO")  # the verdicts that say to keep the item
 ELEM = {"Fire": "Fogo", "Cold": "Frio", "Lightning": "Raio", "Chaos": "Caos"}
 
 
-# ---------- itens ----------
+# ---------- items ----------
 RE_LOCAL = re.compile(r"\d+% increased (Physical Damage|Attack Speed|Armour|Evasion|Energy Shield|Critical Hit Chance$)|"
                       r"\+[\d.]+%? to (Armour|Evasion Rating|maximum Energy Shield|Critical Hit Chance)$|Adds \d+ to \d+ \w+ Damage$")
 
@@ -75,11 +75,11 @@ def _num(s):
 
 
 def ler_item(texto):
-    """Cópia por cima: quem chama pode trocar campos sem estragar a versão guardada."""
+    """Shallow copy: callers can change fields without spoiling the cached version."""
     return dict(_ler_item(texto))
 
 
-@lru_cache(maxsize=2048)  # o mesmo texto é lido muitas vezes por segundo a cada mudança
+@lru_cache(maxsize=2048)  # the same text is read many times a second on every change
 def _ler_item(texto):
     linhas = [l.strip().replace("\u200b", "") for l in texto.strip().lstrip("\ufeff").splitlines()]
     it = {"classe": "", "raridade": "", "nome": "", "base": "", "nivel": 0, "sockets": 0, "qualidade": 0,
@@ -99,7 +99,7 @@ def _ler_item(texto):
     it["base"] = cab[1] if len(cab) > 1 else ""
 
     fis = ele = aps = 0.0
-    inc = inc_runa = ele_runa = 0.0  # para saber o dano da arma sem as runas
+    inc = inc_runa = ele_runa = 0.0  # to know the weapon's damage without its runes
     no_mod, dono = False, None
 
     def soma(alvo, k, v):
@@ -111,7 +111,7 @@ def _ler_item(texto):
         if l.startswith("{"):
             no_mod = True
             m = re.search(r"\(Tier: (\d+)\)", l)
-            # todos = [texto, tier, "P" prefixo, "S" sufixo ou "" implícito]; um afixo pode ter duas linhas
+            # todos = [text, tier, "P" prefix, "S" suffix or "" implicit]; one affix can have two lines
             dono = [int(m[1]) if m else 0, "P" if "Prefix" in l else "S" if "Suffix" in l else ""]
             it["afixos"] += (afixo := l.startswith(("{ Prefix", "{ Suffix")))
             if afixo and (m := re.search(r"\(Tier: (\d+)\)", l)):
@@ -120,12 +120,12 @@ def _ler_item(texto):
         if l.startswith("---"):
             no_mod, dono = False, None
         e_runa = l.endswith("(rune)")
-        # "24(20-30)" -> "24"; o intervalo só interessa ao jogador
+        # "24(20-30)" -> "24"; only the player cares about the range
         c = re.sub(r"(?<=\d)\(-?[\d.,]+-[\d.,]+\)", "", l).replace("(rune)", "").split(" — ")[0]
         preso = "(fractured)" in c
         c = re.sub(r" \((fractured|crafted|desecrated|enchant)\)$", "", c.strip())
         if dono and c and not c.startswith("(") and not e_runa:
-            it["todos"].append([c, *dono, preso])  # preso = fraturado
+            it["todos"].append([c, *dono, preso])  # preso = fractured
         if m := re.match(r"(\d+)% increased Physical Damage$", c):
             inc, inc_runa = inc + int(m[1]) * (not e_runa), inc_runa + int(m[1]) * e_runa
         elif e_runa and (m := re.match(r"Adds (\d+) to (\d+) (?:Fire|Cold|Lightning|Chaos) Damage$", c)):
@@ -203,13 +203,13 @@ def _ler_item(texto):
     it["n_runas"] = sum(l.endswith("(rune)") for l in linhas)
     it["dps"] = round((fis + ele) * aps, 1)
     it["dps_fis"] = round(fis * aps, 1)
-    # shortcut: dano físico fixo dado por uma runa fica na conta; tratar dele se aparecerem runas dessas
+    # shortcut: flat physical damage from a rune stays in the sum; handle it if such runes appear
     sem = fis * (100 + inc) / (100 + inc + inc_runa)
     it["dps_sem_runas"], it["dps_fis_sem_runas"] = round((sem + max(ele - ele_runa, 0)) * aps, 1), round(sem * aps, 1)
     cl = it["classe"]
     it["slot"] = "Escudo" if cl in ESCUDOS or cl.endswith("Shields") else "Arma" if cl in ARMAS else SLOTS.get(cl, "")
     it["material"] = cl in MATERIAIS
-    if it["slot"] not in ("Anel", "Amuleto", "Cinto"):  # numa arma ou armadura, estes já estão nos números do topo do item
+    if it["slot"] not in ("Anel", "Amuleto", "Cinto"):  # on a weapon or armour, these are already in the numbers at the top of the item
         it["outros"] = [x for x in it["outros"] if not RE_LOCAL.match(x)]
     return it
 
@@ -217,38 +217,38 @@ def _ler_item(texto):
 PESOS_BASE = {"vida": 1, "Fogo": 1.2, "Frio": 1.2, "Raio": 1.2, "Caos": .5, "armadura": .25, "evasao": .08, "es": .4,
          "Strength": .6, "Dexterity": .2, "Intelligence": .2, "mana": .2, "movimento": 4, "vel. de ataque": 4,
          "dano fisico": 6, "dano elemental": 3, "niveis de melee": 60, "niveis de projectile": 0, "niveis de spell": 0, "niveis de minion": 0, "spirit": 1, "regen de vida": 2, "leech": 5}
-# shortcut: um só conjunto de pesos, o da build aberta; passar por parâmetro se algum dia houver duas ao mesmo tempo
+# shortcut: a single set of weights, the open build's; pass it as a parameter if two are ever needed at once
 PESOS = dict(PESOS_BASE)
 
 
 def a_vinte(it):
-    """Quanto sobe o dano físico de uma arma se a qualidade for a 20%."""
+    """How much a weapon's physical damage rises if quality goes to 20%."""
     return 1.2 / (1 + it["qualidade"] / 100) if it["qualidade"] < 20 and not it.get("corrompido") else 1
 
 
 def com_vinte(it):
-    """Os pontos de uma arma com a qualidade a 20%, para comparar armas em pé de igualdade."""
+    """A weapon's score at 20% quality, to compare weapons on equal terms."""
     x, d = a_vinte(it), it["dps_fis"]
     return pontos(it | {"dps_fis": d * x, "dps": it["dps"] - d + d * x})
 
 
 def com_runas(it):
-    """O que o item dá tal como está, com as runas que já tem."""
+    """What the item gives as it is, with the runes it already has."""
     return {k: it["stats"].get(k, 0) + it["runas"].get(k, 0) for k in {**it["stats"], **it["runas"]}}
 
 
 def pontos(it, resist=None, runas=True):
-    """Valor do item para esta build, com as runas que tem ou sem elas."""
+    """The item's value for this build, with or without its runes."""
     if it["slot"] == "Arma":
-        # o guia dá prioridade ao dano físico
+        # the guide puts physical damage first
         dps, fis = (it["dps"], it["dps_fis"]) if runas else (it["dps_sem_runas"], it["dps_fis_sem_runas"])
-        # shortcut: 5% por nível é o mínimo que os dados do jogo mostram (vai até 10%); o crítico conta com o bónus normal de +100%
+        # shortcut: 5% per level is the least the game data shows (it goes up to 10%); crit assumes the normal +100% bonus
         niveis = sum(v for k, v in (com_runas(it) if runas else it["stats"]).items() if k.startswith("niveis de") and PESOS.get(k))
         return (fis + .7 * (dps - fis)) * 1.05 ** niveis * (1 + it["critico"] / 100)
     if it["slot"].startswith("Frasco"):
         return it["recupera"]
     total = 0
-    # shortcut: a armadura que uma runa aumenta em % continua contada; o valor dela é pequeno
+    # shortcut: armour a rune increases by % is still counted; it's a small amount
     for k, v in (com_runas(it) if runas else it["stats"]).items():
         p = PESOS.get(k, 0)
         if resist and k in ("Fogo", "Frio", "Raio"):
@@ -280,12 +280,12 @@ def diferencas(novo, velho):
 
 
 def trocado(meus, resist=None):
-    """Dos que estão no mesmo lugar, o que sai. É só aqui que se escolhe, para o item comparado ser o que sai mesmo."""
+    """Of those in the same slot, the one that comes off. Chosen only here, so the item compared is the one that really comes off."""
     return min(meus, key=lambda e: pontos(e, resist))
 
 
 def comparar(it, equipados, resist=None):
-    """O item lado a lado com o que ele trocaria: (item equipado, [[o quê, novo, equipado]]), ou None se não há com que comparar."""
+    """The item side by side with the one it would replace: (worn item, [[what, new, worn]]), or None if there's nothing to compare."""
     meus = [e for e in equipados if it["slot"] and e["slot"] == it["slot"]]
     if len(meus) < LUGARES.get(it["slot"], 1) or it["slot"] == "Charm" or it["por_identificar"] or it["classe"] in SEM_DPS or any(e["texto"] == it["texto"] for e in meus):
         return None
@@ -303,14 +303,14 @@ def comparar(it, equipados, resist=None):
 
 
 def depois(it, sai, resist, atr):
-    """Como a pessoa fica com a troca: [[o quê, agora, depois]], só o que muda. As resistências vêm sem o limite de 75%."""
+    """What the player ends up with after the swap: [[what, now, after]], changes only. Resistances come without the 75% cap."""
     a, b = com_runas(it), com_runas(sai)
     linhas = [[tr(k), v, v - b.get(k, 0) + a.get(k, 0)] for k, v in (resist or {}).items()]
     linhas += [[k, atr[k], atr[k] - b.get(nome, 0) + a.get(nome, 0)] for k, nome in ATR.items() if atr.get(k) is not None]
     return [[k, round(x), round(y)] for k, x, y in linhas if round(x) != round(y)]
 
 
-# nomes que o site oficial de trade usa nos filtros
+# names the official trade site uses in its filters
 TRADE_TIPO = {"Capacete": "armour.helmet", "Peito": "armour.chest", "Luvas": "armour.gloves", "Botas": "armour.boots", "Cinto": "accessory.belt",
               "Amuleto": "accessory.amulet", "Anel": "accessory.ring", "Two Hand Maces": "weapon.twomace", "One Hand Maces": "weapon.onemace",
               "Two Hand Swords": "weapon.twosword", "One Hand Swords": "weapon.onesword", "Two Hand Axes": "weapon.twoaxe", "One Hand Axes": "weapon.oneaxe",
@@ -325,19 +325,19 @@ TRADE_MOD = {"Strength": "pseudo.pseudo_total_strength", "Dexterity": "pseudo.ps
 
 
 def filtros_trade(it, tabela):
-    """Os mods deste item como filtros do trade, dos que mais valem para os que menos: [id, texto, mínimo, ligado]."""
+    """This item's mods as trade filters, most valuable first: [id, text, minimum, on]."""
     if it["raridade"] not in ("Magic", "Rare"):
         return []
-    # vida e resistências: o site soma o implícito e os mods, por isso conta o total
+    # life and resistances: the site adds the implicit and the mods, so the total counts
     out = [[TRADE_MOD[k], tr(MOSTRAR.get(k, k)), round(v * .8), True] for k, v in it["stats"].items() if k in ("vida", "Fogo", "Frio", "Raio", "Caos") and v * .8 >= 1]
     fogo, frio, raio = (it["stats"].get(k, 0) for k in ("Fogo", "Frio", "Raio"))
-    if min(fogo, frio, raio) > 0:  # um só filtro para as três, senão um mod ocupa três lugares
+    if min(fogo, frio, raio) > 0:  # a single filter for all three, or one mod would take three places
         out = [x for x in out if x[0] not in (TRADE_MOD["Fogo"], TRADE_MOD["Frio"], TRADE_MOD["Raio"])]
         out.append(["pseudo.pseudo_total_elemental_resistance", tr("Resistências a fogo, frio e raio, somadas"), round((fogo + frio + raio) * .8), True])
     linhas = [x for x in it["todos"] if x[2]] or [[c, 0, "P", False] for c in it["mods"] + it["outros"]]
     for c, tier, _, preso in sorted(linhas, key=lambda x: (not RE_VALE.search(x[0]), x[1] or 9)):
         if re.search(r"maximum Life$|(Fire|Cold|Lightning|Chaos|Elemental).* Resistances?$", c) or it["slot"] in MAX_SOCKETS and RE_LOCAL.match(c) and "Critical" not in c:
-            continue  # já está na soma, no DPS ou na defesa total
+            continue  # already in the sum, the DPS or the total defence
         nums = [abs(float(x)) for x in re.findall(r"\d+(?:\.\d+)?", c)]
         molde = re.sub(r"[+-]?\d+(?:\.\d+)?", "#", c)
         local = it["slot"] not in ("Anel", "Amuleto", "Cinto", "")
@@ -345,14 +345,14 @@ def filtros_trade(it, tabela):
         if achou and nums:
             out.append([("fractured.stat_" if preso else "explicit.stat_") + achou, c, round(sum(nums) / len(nums) * .8, 1), bool(RE_VALE.search(c))])
     ligados = 0
-    for x in out:  # com mais de cinco ligados, a pesquisa quase nunca encontra nada
+    for x in out:  # with more than five on, the search hardly ever finds anything
         ligados += x[3]
         x[3] = x[3] and ligados <= 5
     return out
 
 
 def pesquisa(tipo, minimos, dps=0, fisico=True, nivel=0, defesas=None):
-    """A pesquisa do trade: tipo de item, valores mínimos por mod, DPS mínimo e nível máximo."""
+    """The trade search: item type, minimum value per mod, minimum DPS and maximum level."""
     f = {"type_filters": {"filters": {"category": {"option": TRADE_TIPO[tipo]}}}}
     if dps:
         f["equipment_filters"] = {"filters": {"pdps" if fisico else "dps": {"min": round(dps)}}}
@@ -368,11 +368,11 @@ def defesas(it):
 
 
 def parecidos(it, filtros=()):
-    """Itens com os mesmos mods importantes, a partir de 80% do valor deste: é por aí que se vê o preço de um raro."""
+    """Items with the same important mods, from 80% of this one's values: that's how to see a rare's price."""
     tipo = it["classe"] if it["classe"] in TRADE_TIPO else it["slot"]
     if tipo not in TRADE_TIPO:
         return None
-    if it["raridade"] == "Normal":  # uma base vale pelo tipo e pelo item level
+    if it["raridade"] == "Normal":  # a base is worth its type and item level
         return {"type": re.sub(r"^(Superior|Exceptional) ", "", it["base"] or it["nome"]), "filters": {"type_filters": {"filters": {"ilvl": {"min": it["ilvl"]}, "rarity": {"option": "normal"}}}}}
     fisico = it["dps_fis"] >= it["dps"] * .7
     dps = 0 if it["classe"] in SEM_DPS else (it["dps_fis"] if fisico else it["dps"]) * .8
@@ -382,7 +382,7 @@ def parecidos(it, filtros=()):
 
 
 def melhor_que(slot, meu, build, resist, nivel):
-    """O que procurar para trocar esta peça: mais DPS, ou a mesma vida e a resistência que mais falta."""
+    """What to search for to replace this piece: more DPS, or the same life and the resistance that's most needed."""
     if slot == "Arma":
         tipo = meu["classe"] if meu["classe"] in (build["armas"] or {meu["classe"]}) else sorted(build["armas"])[0]
         if tipo not in TRADE_TIPO or tipo in SEM_DPS or not meu["dps"]:
@@ -393,7 +393,7 @@ def melhor_que(slot, meu, build, resist, nivel):
         return None
     tem = com_runas(meu)
     pior = min((k for k in resist if k != "Caos"), key=resist.get, default=None)
-    # o que a peça já dá não se pode perder na troca
+    # what the piece already gives can't be lost in the swap
     quer = {"vida": max(tem.get("vida", 0), 10), **({"movimento": max(tem.get("movimento", 0), 10)} if slot == "Botas" else {}),
             **{k: tem[k] * .8 for k in ("Fogo", "Frio", "Raio", "Strength", "Dexterity", "Intelligence", "spirit") if tem.get(k, 0) > 0},
             **{k: tem[k] for k in tem if k.startswith("niveis de") and PESOS.get(k) and tem[k] > 0}}
@@ -412,7 +412,7 @@ def unico():
     return tr("Único: pode valer moedas. Vê por quanto os outros jogadores o vendem antes de o destruir.")
 
 
-# os mods por que os jogadores pagam: um T1 de outra coisa (luz, thorns, mana) não faz um item valer
+# the mods players pay for: a T1 of something else (light, thorns, mana) doesn't make an item valuable
 RE_VALE = re.compile(r"maximum Life$|maximum Energy Shield$|Resistances?$|Movement Speed$|to Spirit$|increased Spirit$|Level of all|Rarity of Items|"
                      r"(Cast|Attack) Speed$|increased (Spell|Physical|Elemental|Fire|Cold|Lightning|Chaos) Damage$|as Extra|Critical|^Adds |"
                      r"increased (Armour|Evasion|Energy Shield)|all Attributes")
@@ -422,20 +422,20 @@ RE_CARO = re.compile(r"Movement Speed$|Level of all|Spirit$|Rarity of Items|as E
 
 
 def topo(it):
-    """Porque é que este item pode valer moedas a outra pessoa, mesmo que não sirva à build; vazio se nada o indica."""
+    """Why this item may be worth currency to someone else, even if it doesn't suit the build; empty if nothing suggests it."""
     if it["todos"]:
         it = it | {"tiers": [t for c, t, tipo, _ in it["todos"] if t and tipo and RE_VALE.search(c)]}
     elif it["raridade"] == "Rare" and it["ilvl"] >= 65 and it["slot"] and not it["slot"].startswith(("Frasco", "Charm")):
         return tr("Não vejo os tiers: copia-o com o meu botão ou com Ctrl+Alt+C.")
-    # shortcut: os tiers só vêm na cópia avançada, que é a que o Mouse 5 pede; sem eles não há como saber
+    # shortcut: tiers only come with the advanced copy, which is what Mouse 5 asks for; without them there's no way to know
     if it["raridade"] in ("Magic", "Rare") and (sum(t <= 2 for t in it["tiers"]) >= 2 or sum(t <= 3 for t in it["tiers"]) >= 3):
         return tr("Tem vários mods dos melhores que existem.")
-    # um T1 sozinho só vale se for dos mais procurados; vida ou uma resistência há em todo o lado
+    # a single T1 is only worth something if it's a sought-after one; life or one resistance is everywhere
     if it["raridade"] in ("Magic", "Rare") and it["ilvl"] >= 65 and any(t == 1 and tipo and RE_CARO.search(c) for c, t, tipo, _ in it["todos"]):
         return tr("Tem um mod do melhor tier que existe.")
     if it["raridade"] in ("Magic", "Rare") and re.search(r"(?m)^\+[2-9](\(.*?\))? to Level of all .*Skills", it["texto"]):
         return tr("Sobe vários níveis de skills, que outra classe pode querer.")
-    # shortcut: só vi estas marcas nos ficheiros do Path of Building, não numa cópia do jogo
+    # shortcut: these marks were only seen in Path of Building files, not in a copy from the game
     if "(fractured)" in it["texto"] or re.search(r"(?m)^Fractured Item$", it["texto"]):
         return tr("Tem um mod fraturado, que serve para craft.")
     if re.search(r"(?m)^(Twice )?Corrupted$", it["texto"]) and it["raridade"] in ("Magic", "Rare") and "(enchant)" in it["texto"]:
@@ -468,8 +468,8 @@ def nome_armas(armas):
 
 
 def melhor_base(bases, classes, nivel, atr):
-    """(nome, nível, DPS) da base branca com mais DPS que já se pode usar, ou None. As Runeforged não aparecem à venda como as outras."""
-    # len: os dados de uma versão antiga não trazem os requisitos
+    """(name, level, DPS) of the white base with the most DPS that can already be used, or None. Runeforged ones aren't sold like the others."""
+    # len: data from an old version doesn't include the requirements
     podem = [((b[1] + b[2]) * b[3], nome, b[4][0]) for nome, b in bases.items()
              if len(b) == 5 and b[0] in classes and b[0] not in SEM_DPS and b[4][0] <= nivel and not nome.startswith(("Runeforged", "Runemastered"))
              and all(pede <= atr.get(a, pede) for a, pede in zip(("Str", "Dex", "Int"), b[4][1:]))]
@@ -480,7 +480,7 @@ def melhor_base(bases, classes, nivel, atr):
 
 
 def serve_escudo(classe, armas, build):
-    """O que vai na outra mão. Se a build não o diz, tem de caber com as armas dela."""
+    """What goes in the other hand. If the build doesn't say, it has to fit its weapons."""
     if build.get("escudos"):
         return classe in build["escudos"]
     if not armas:
@@ -493,7 +493,7 @@ def _alguns(xs):
 
 
 def perdas(it, sai, resist, uso, outras=()):
-    """O que deixa de funcionar com a troca. uso = {"atr": o que tem, "pede": o que as gems pedem, "spirit": skills que o gastam, "mapas"}; outras = as peças que ficam."""
+    """What stops working after the swap. uso = {"atr": what they have, "pede": what the gems need, "spirit": skills using it, "mapas"}; outras = the pieces that stay."""
     a, b, out = com_runas(it), com_runas(sai), []
     if it["slot"] == "Botas" and (d := b.get("movimento", 0) - a.get("movimento", 0)) >= 5:
         out.append(tr("Perdes {n}% de velocidade de movimento, o mais importante numas botas.", n=round(d)))
@@ -508,14 +508,14 @@ def perdas(it, sai, resist, uso, outras=()):
         out.append(tr("Perdes {n} Spirit, que pode desligar {x}. Confirma no jogo se te chega.", n=d, x=", ".join(uso["spirit"])))
     for k, v in (resist or {}).items():
         fica = v - b.get(k, 0) + a.get(k, 0)
-        # em mapas todas devem estar a 75%; na campanha só avisa de uma queda grande que deixe a pessoa fraca
+        # in maps all should be at 75%; in the campaign only warn about a big drop that leaves the player weak
         if fica < 70 and (v >= 75 or uso.get("mapas") and v - fica >= 5) or v - fica >= 15 and fica < 30:
             out.append(tr("{x} desce para {n}%, abaixo do máximo de 75%.", x=tr(k), n=fica))
     return out
 
 
 def por_agora(it, equipados, nivel, build):
-    """Uma arma que a build não pede, mas que as skills deste nível aceitam e bate bem mais do que a que tem na mão."""
+    """A weapon the build doesn't ask for, but that this level's skills accept and that hits much harder than the current one."""
     minhas = [e for e in equipados if e["slot"] == "Arma" and e["classe"] not in SEM_DPS]
     if it["slot"] != "Arma" or it["classe"] in SEM_DPS or it["classe"] not in build.get("aceitam", ()) or not minhas:
         return None
@@ -531,7 +531,7 @@ def por_agora(it, equipados, nivel, build):
 
 
 def para_que_serve(it):
-    """O que não se veste mas serve para alguma coisa; vazio se não se sabe."""
+    """What isn't worn but is good for something; empty if unknown."""
     nome, c = it["nome"] + " " + it["base"], it["classe"]
     return tr("Chave do Trial of the Sekhemas: é lá que ganhas pontos de ascendência. Não a vendas.") if "Barya" in nome else \
         tr("Chave do Trial of Chaos: é lá que ganhas pontos de ascendência. Não a vendas.") if "Ultimatum" in nome else \
@@ -544,13 +544,13 @@ PERIGOS = "maximum Player Resist, maximum Resist, Recovery Rate, Penetrate, Crit
 
 
 def avaliar_waystone(it, perigos=""):
-    """Um mapa: diz que mods da lista de perigos traz, antes de a pessoa o abrir."""
+    """A map: says which mods from the danger list it has, before the player opens it."""
     maus = [c for c in it["texto"].splitlines() if not c.startswith("{") and any(p.strip().lower() in c.lower() for p in (perigos or PERIGOS).split(",") if p.strip())]
     return ("TALVEZ", [tr("Mods perigosos: {x}.", x="; ".join(maus))]) if maus else ("GUARDAR", [tr("Abre um mapa. Não vi mods da tua lista de perigos.")])
 
 
 def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
-    """Devolve (veredicto, razões)."""
+    """Returns (verdict, reasons)."""
     if it["material"]:
         return "GUARDAR", [tr("Material. Já o contei.")]
     if it["por_identificar"]:
@@ -565,7 +565,7 @@ def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
         return "GUARDAR", [x]
     if not it["slot"]:
         return "GUARDAR", [tr("Tipo de item que não sei avaliar. Vê se te serve antes de o venderes.")]
-    armas = build["armas"] if build else set()  # vazio: a build não diz, serve qualquer uma
+    armas = build["armas"] if build else set()  # empty: the build doesn't say, any will do
     if it["slot"] == "Arma" and armas and it["classe"] not in armas or it["slot"] == "Escudo" and not serve_escudo(it["classe"], armas, build or {}):
         if x := por_agora(it, equipados, nivel, build):
             return x
@@ -587,12 +587,12 @@ def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
                                 tr("Tens um lugar vazio em {x}.", x=tr(it["slot"])) if meus else tr("Não tens nada registado em {x}.", x=tr(it["slot"]))]
     else:
         pior = trocado(meus, resist)
-        if not (it["critico"] and pior["critico"]):  # o Path of Building não diz o crítico da arma: sem os dois, não se compara
+        if not (it["critico"] and pior["critico"]):  # Path of Building doesn't give the weapon's crit: without both, don't compare
             it, pior = it | {"critico": 0}, pior | {"critico": 0}
         graves = perdas(it, pior, resist, uso, [e for e in equipados if e["texto"] != pior["texto"]]) if uso else []
         if it["slot"] == "Arma" and build and not build.get("elemental") and it["dps_fis"] < pior["dps_fis"] * .85:
             graves.append(tr("O DPS físico desce de {a} para {b}, e é dele que a tua build mais vive.", a=round(pior["dps_fis"]), b=round(it["dps_fis"])))
-        if resist:  # a troca começa sem o item antigo, por isso as resistências dele não contam
+        if resist:  # the swap starts without the old item, so its resistances don't count
             resist = {k: v - com_runas(pior).get(k, 0) for k, v in resist.items()}
         a, b = pontos(it, resist), pontos(pior, resist)
         razoes = [tr("Contra {x}: {dif}.", x=pior["nome"], dif=", ".join(diferencas(it, pior)) or tr("igual"))]
@@ -641,7 +641,7 @@ def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
 
 
 def avaliar_loja(it, equipados, nivel=100, resist=None, build=None, uso=None):
-    """Como avaliar(), mas de um item à venda: (COMPRAR, TALVEZ ou NÃO COMPRAR, razões)."""
+    """Like avaliar(), but for an item on sale: (COMPRAR buy, TALVEZ maybe or NÃO COMPRAR don't buy, reasons)."""
     if it["por_identificar"]:
         return "TALVEZ", [tr("Por identificar: não dá para saber se é bom.")]
     if not it["slot"]:
@@ -650,14 +650,14 @@ def avaliar_loja(it, equipados, nivel=100, resist=None, build=None, uso=None):
     if v in ("EQUIPAR", "USAR POR AGORA"):
         return "COMPRAR", r
     fora, porque = descartar(it)
-    if v == fora and r[-len(porque):] == porque:  # não serve; o que fazer com o lixo não interessa a quem ainda não o comprou
+    if v == fora and r[-len(porque):] == porque:  # not useful; what to do with junk doesn't matter to someone who hasn't bought it
         r = r[:-len(porque)] or [tr("Pior do que o teu.")]
         return ("TALVEZ", r + [topo(it), tr("Não é para ti, mas podes conseguir vendê-lo a outros jogadores.")]) if topo(it) else ("NÃO COMPRAR", r)
     return "TALVEZ", r
 
 
 def avaliar_stash(it, equipados, nivel=100, resist=None, build=None, uso=None):
-    """Como avaliar(), mas um item guardado deixa de valer a pena quando o nível o ultrapassa."""
+    """Like avaliar(), but a stored item stops being worth it once the player outlevels it."""
     v, r = avaliar(it, equipados, nivel, resist, build, uso)
     sem_mov = it["stats"].get("movimento") and not any(
         e["stats"].get("movimento") for e in equipados if e["slot"] == "Botas")
@@ -669,13 +669,13 @@ def avaliar_stash(it, equipados, nivel=100, resist=None, build=None, uso=None):
     return v, r
 
 
-SPIRIT_UTIL = 30  # o que gastam muitas das skills permanentes: menos do que isto raramente chega para mais uma
+SPIRIT_UTIL = 30  # what many permanent skills use: less than this is rarely enough for one more
 MAX_SOCKETS = {"Arma": 2, "Peito": 2, "Capacete": 1, "Luvas": 1, "Botas": 1}
 RUNA_RES = {"Fogo": "Desert Rune", "Frio": "Glacial Rune", "Raio": "Storm Rune"}
 
 
 def melhorias(equipados, materiais, nivel, resist, saem=()):
-    """O que fazer já com os materiais que tem, do item mais importante para o menos. saem = lugares cujo item está para ser trocado."""
+    """What to do right now with the materials at hand, most important item first. saem = slots whose item is about to be replaced."""
     tem, out = dict(materiais), []
 
     def gasta(nome):
@@ -686,7 +686,7 @@ def melhorias(equipados, materiais, nivel, resist, saem=()):
 
     ordem = ["Arma", "Peito", "Botas", "Capacete", "Luvas", "Anel", "Amuleto", "Cinto", "Frasco de vida", "Frasco de mana"]
     for it in sorted((e for e in equipados if e["slot"] in ordem and e["slot"] not in saem), key=lambda e: ordem.index(e["slot"])):
-        passos, dura = [], nivel - it["nivel"] < 12  # não gastar em itens quase a ser trocados
+        passos, dura = [], nivel - it["nivel"] < 12  # don't spend on items about to be replaced
         if it["raridade"] == "Normal" and gasta("Orb of Transmutation"):
             passos.append(["Orb of Transmutation", tr("Está branco. Fica azul, com um mod.")])
         if it["raridade"] == "Magic" and it["afixos"] < 2 and gasta("Orb of Augmentation"):
@@ -695,10 +695,10 @@ def melhorias(equipados, materiais, nivel, resist, saem=()):
             passos.append(["Regal Orb", tr("Junta um terceiro mod. Usa só se os dois que tem forem bons.")])
         cabe = MAX_SOCKETS.get(it["slot"], 0)
         if cabe and dura:
-            # shortcut: o texto não diz quantos sockets estão vazios; só conta como vazio se não houver runa nenhuma
+            # shortcut: the text doesn't say how many sockets are empty; only counted as empty if there's no rune at all
             vazios = it["sockets"] if not it["n_runas"] else 0
             for _ in range(cabe - it["sockets"]):
-                if (it["raridade"] in ("Rare", "Unique") or it["nivel"] >= 16) and gasta("Artificer's Orb"):  # nas primeiras peças é desperdício
+                if (it["raridade"] in ("Rare", "Unique") or it["nivel"] >= 16) and gasta("Artificer's Orb"):  # wasted on the first few pieces
                     vazios += 1
                     passos.append(["Artificer's Orb", tr("Abre um socket.")])
             for _ in range(vazios):
@@ -715,7 +715,7 @@ def melhorias(equipados, materiais, nivel, resist, saem=()):
     return out
 
 
-# ---------- ficheiros ----------
+# ---------- files ----------
 
 def ler_lista(f):
     f = Path(f)
@@ -726,7 +726,7 @@ def ler_lista(f):
 
 
 def gravar(f, texto):
-    """Escreve num temporário e troca, para um corte a meio não estragar o ficheiro."""
+    """Writes to a temporary file and swaps it in, so an interruption can't spoil the file."""
     f = Path(f)
     tmp = f.with_name(f.name + ".tmp")
     tmp.write_text(texto, encoding="utf-8")
@@ -754,7 +754,7 @@ def contar_materiais(textos):
 
 
 def gastar(lista, nome):
-    """Tira uma unidade deste material: baixa a pilha ou, se era a última, tira o item."""
+    """Takes one unit of this material: lowers the stack or, if it was the last, removes the item."""
     for i in reversed(range(len(lista))):
         it = ler_item(lista[i])
         if it["nome"] == nome:
@@ -764,7 +764,7 @@ def gastar(lista, nome):
 
 
 def equipar(lista, texto, resist=None):
-    """Põe o item no seu lugar, no fim da lista. Devolve (lista nova, texto que saiu ou None)."""
+    """Puts the item in its slot, at the end of the list. Returns (new list, text that came off or None)."""
     novo = ler_item(texto)
     mesmos = [t for t in lista if ler_item(t)["slot"] == novo["slot"]]
     if texto in lista:
@@ -782,7 +782,7 @@ POB_SLOTS = {"Weapon 1": "", "Weapon 2": "Shields", "Helmet": "Helmets", "Body A
 
 
 def _valor(linha):
-    """"{range:0.5}+(20-30) to X" -> "+25 to X"; tira também as outras etiquetas."""
+    """"{range:0.5}+(20-30) to X" -> "+25 to X"; also strips the other tags."""
     m = re.match(r"((?:\{[^}]*\})*)(.*)", linha)
     r = re.search(r"\{range:([\d.]+)", m[1])
 
@@ -794,11 +794,11 @@ def _valor(linha):
 
 
 def item_pob(raw, slot, bases):
-    """Texto do Path of Building -> o mesmo formato que o jogo copia."""
+    """Path of Building text -> the same format the game copies."""
     linhas = [l.strip() for l in raw.strip().splitlines() if l.strip()]
     fim = next((k for k, l in enumerate(linhas) if l.startswith("Implicits: ")), len(linhas))
     cab, mods = linhas[:fim], [_valor(l) for l in linhas[fim + 1:]]
-    mods = [(t, runa) for t, runa in mods if not t.startswith("Bonded:")]  # só contam para outra classe
+    mods = [(t, runa) for t, runa in mods if not t.startswith("Bonded:")]  # only count for another class
     raridade = cab[0].split(":", 1)[1].strip().capitalize()
     nomes = cab[1:3] if raridade in ("Rare", "Unique") else cab[1:2]
     base = max((b for b in bases if b in nomes[-1]), key=len, default="")
@@ -813,7 +813,7 @@ def item_pob(raw, slot, bases):
     for de, para in (("Armour", "Armour"), ("Evasion", "Evasion Rating"), ("Energy Shield", "Energy Shield")):
         if campo.get(de):
             out.append(f"{para}: {campo[de]}")
-    if len(info) >= 4:  # o ficheiro não traz o dano da arma: conta-se a partir da base
+    if len(info) >= 4:  # the file doesn't include the weapon's damage: work it out from the base
         mult = (1 + inc(r"(\d+)% increased Physical Damage$") / 100) * (1 + q / 100)
         mais = [[int(x) for x in m.groups()] for t, _ in mods if (m := re.match(r"Adds (\d+) to (\d+) Physical Damage$", t))]
         a, b = (int((info[k] + sum(x[k - 1] for x in mais)) * mult + .5) for k in (1, 2))
@@ -829,7 +829,7 @@ def item_pob(raw, slot, bases):
     if campo.get("Sockets"):
         out += ["--------", f"Sockets: {campo['Sockets']}"]
     out += ["--------", *(t + " (rune)" for t, runa in mods if runa), "--------"]
-    # shortcut: sem os afixos no ficheiro, cada mod conta como um; pode contar a mais num mod de duas linhas
+    # shortcut: without affixes in the file, each mod counts as one; a two-line mod may be counted twice
     afixos = [l.split(":")[0] for l in cab if re.match(r"(Prefix|Suffix): (?!None)", l)]
     normais = [t for t, runa in mods if not runa]
     if raridade in ("Magic", "Rare"):
@@ -839,9 +839,9 @@ def item_pob(raw, slot, bases):
 
 
 def mesmo_item(a, b):
-    """O mesmo item, sem ter sido mudado desde a última cópia do jogo."""
+    """The same item, unchanged since it was last copied from the game."""
     a, b = ler_item(a), ler_item(b)
-    if a["slot"] == b["slot"] == "Charm":  # o ficheiro não traz o efeito do charm
+    if a["slot"] == b["slot"] == "Charm":  # the file doesn't include the charm's effect
         return a["nome"] == b["nome"]
     fora = ("armadura", "evasao", "es")
     limpa = lambda i: {k: v for k, v in {**i["stats"], **{"r " + k: v for k, v in i["runas"].items()}}.items() if k not in fora}
@@ -851,7 +851,7 @@ def mesmo_item(a, b):
 
 
 def ler_pob(texto, personagem, bases):
-    """Lê uma build gravada pelo Path of Building. None se não for uma importação desta personagem."""
+    """Reads a build saved by Path of Building. None if it isn't an import of this character."""
     raiz = ET.fromstring(texto)
     imp = raiz.find("Import")
     if imp is None or not personagem or (imp.get("lastCharacterHash") or "").lower() != hashlib.sha1(personagem.encode()).hexdigest():
@@ -887,12 +887,12 @@ def ler_pob(texto, personagem, bases):
     return out
 
 
-# ---------- log do jogo ----------
+# ---------- game log ----------
 
 class Log:
-    """Lê só o que o jogo escreve em Client.txt; nunca escreve lá."""
-    # o que os outros escrevem no chat também vai para este ficheiro, sempre com o nome antes do texto:
-    # cada acontecimento tem de vir logo a seguir ao prefixo do jogo, senão qualquer pessoa o podia imitar
+    """Only reads what the game writes to Client.txt; never writes there."""
+    # what others type in chat also goes to this file, always with the name before the text:
+    # every event must come right after the game's prefix, or anyone could fake it
     RE_PREFIXO = re.compile(r"\S+ \S+ \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)", re.S)
     RE_ENTRADA = re.compile(r"Async connecting to \S*login")
     RE_NIVEL = re.compile(r": (\S+) \(([^)]+)\) (is now level|chegou ao nível) (\d+)\s*$")
@@ -924,7 +924,7 @@ class Log:
         return self.area.endswith("town") or self.area.startswith("Hideout")
 
     def _trocar(self, nome):
-        """Cada personagem tem o seu nível, árvore e zonas; ao voltar a uma antiga, está tudo como ficou."""
+        """Each character has its own level, tree and zones; going back to an old one finds everything as it was."""
         if self.nome:
             self.outras[self.nome] = {k: getattr(self, k) for k in self.DA_PERSONAGEM}
             if nome in self.outras:
@@ -934,7 +934,7 @@ class Log:
         self.nome, self.entrou = nome, False
 
     def linha(self, l):
-        """Processa uma linha; devolve o tipo de acontecimento, ou None."""
+        """Processes one line; returns the kind of event, or None."""
         if not (m := self.RE_PREFIXO.match(l)):
             return None
         l = m[1]
@@ -943,8 +943,8 @@ class Log:
             return "entrou"
         elif m := self.RE_NIVEL.match(l):
             if m[1] != self.nome:
-                # shortcut: o jogo não diz que personagem entrou. Um nome novo só conta depois de um login: antes disso é
-                # alguém do grupo. O que se faz entre o login e o primeiro nível ainda fica na personagem anterior.
+                # shortcut: the game doesn't say which character entered. A new name only counts after a login: before that it's
+                # someone in the party. Anything done between the login and the first level still goes to the previous character.
                 if self.nome and not self.entrou:
                     return None
                 self._trocar(m[1])
@@ -981,12 +981,12 @@ class Log:
             return "morte"
 
     def ler(self):
-        """Lê o que há de novo, aos bocados. Devolve a lista de acontecimentos."""
+        """Reads what is new, in chunks. Returns the list of events."""
         try:
             tam = self.f.stat().st_size
         except OSError:
             return []
-        if tam < self.pos:  # o jogo recomeçou o ficheiro
+        if tam < self.pos:  # the game restarted the file
             self.pos, self.resto = 0, b""
         if tam == self.pos:
             return []
@@ -1008,7 +1008,7 @@ def _limpo(s):
 
 
 def ler_gems(por_id):
-    """Dados das gems: (por id do ficheiro da build, por nome). Entre nomes iguais fica a que se cria com uma Uncut."""
+    """Gem data: (by the build file's id, by name). Among equal names, the one an Uncut can create stays."""
     return por_id, {g["nome"]: g for g in sorted(por_id.values(), key=lambda g: g["nivel"])}
 
 
@@ -1016,39 +1016,39 @@ ATR = {"Str": "Strength", "Dex": "Dexterity", "Int": "Intelligence"}
 
 
 def pede_gem(gem, nivel_personagem):
-    """Atributos que a gem pede. Fórmula do Path of Building, igual às tabelas do poe2db."""
+    """Attributes the gem asks for. Path of Building's formula, same as poe2db's tables."""
     return {a: int((5 + (nivel_personagem - 3) * 1.7) * (m / 100) ** .9 + .5) + 4
             for a, m in zip(ATR, gem["pede"] if gem else ()) if m}
 
 
 class BuildInvalida(ValueError):
-    """Com uma frase que se pode mostrar."""
+    """With a sentence that can be shown."""
 
 
-MAX_BUILD = 5_000_000  # um ficheiro .build normal tem 40 KB
+MAX_BUILD = 5_000_000  # a normal .build file is 40 KB
 
 
 def ligacao(x):
-    """Só endereços https normais chegam à janela ou ao browser."""
+    """Only normal https addresses reach the window or the browser."""
     return x if isinstance(x, str) and re.fullmatch(r"https://[\w.-]+(/[^\s\"'<>\\]*)?", x) and len(x) < 500 else ""
 
 
 def ler_build(f, gems, nos, bases):
-    """Ficheiro .build do jogo. Só "passives" e "skills" são precisos; o resto pode faltar.
+    """The game's .build file. Only "passives" and "skills" are needed; the rest may be missing.
 
-    Vem da internet: os números passam por int() e os textos por str(), e quem chama apanha qualquer erro."""
+    It comes from the internet: numbers go through int() and texts through str(), and the caller catches any error."""
     if Path(f).stat().st_size > MAX_BUILD:
         raise BuildInvalida(tr("ficheiro demasiado grande"))
     b = json.loads(Path(f).read_text(encoding="utf-8-sig"))
     if not isinstance(b, dict) or not (b.get("passives") or b.get("skills")):
         raise BuildInvalida(tr("não é uma build do Path of Exile 2"))
     por_id, por_nome = gems
-    sumiram = set()  # o que a build pede e o jogo já não tem: sinal de que é de antes de uma atualização
+    sumiram = set()  # what the build asks for and the game no longer has: a sign it predates an update
 
-    def ident(x):  # o formato aceita "id" ou {"id": "id", ...}
+    def ident(x):  # the format accepts "id" or {"id": "id", ...}
         return str(x["id"] if isinstance(x, dict) else x)
 
-    def niveis(x):  # [de, até], ou só o primeiro nível
+    def niveis(x):  # [from, to], or just the first level
         v = x.get("level_interval", (1, 100)) if isinstance(x, dict) else (1, 100)
         a, z = map(int, v if isinstance(v, (list, tuple)) else (v, 100))
         a = min(max(a, 1), 100)
@@ -1073,7 +1073,7 @@ def ler_build(f, gems, nos, bases):
     passos = {}
     for n, p in enumerate(b.get("passives", []), 1):
         (de, ate), i, p = niveis(p), ident(p), p if isinstance(p, dict) else {}
-        if i in passos:  # o mesmo nó em dois intervalos: vale do primeiro ao último nível
+        if i in passos:  # the same node in two ranges: valid from the first to the last level
             passos[i].update(de=min(de, passos[i]["de"]), ate=max(ate, passos[i]["ate"]))
             continue
         texto = _limpo(p.get("additional_text"))
@@ -1082,7 +1082,7 @@ def ler_build(f, gems, nos, bases):
         if i not in nos:
             sumiram.add(i)
         if nome == "Attribute":
-            diz = re.search("|".join(ATR.values()), texto)  # o Path of Building escreve qual se escolhe
+            diz = re.search("|".join(ATR.values()), texto)  # Path of Building writes which one is chosen
             nome = f"Attribute ({diz[0]})" if diz else tr("Attribute ({x}, se não te faltar outro)", x=ATR[atributo])
         passos[i] = {"n": n, "id": i, "num": int(num[1]) if num else n, "ws": ws if (ws := int(p.get("weapon_set") or 0)) in (1, 2) else 0,
                      "asc": i.startswith("Ascendancy"), "nome": nome, "de": de, "ate": ate}
@@ -1090,11 +1090,11 @@ def ler_build(f, gems, nos, bases):
     for s in b.get("inventory_slots", []):
         linhas = [x for x in (_limpo(x) for x in (s.get("additional_text") or s.get("unique_name") or "").splitlines()) if x]
         tipo = re.sub(r"\d", "", str(s.get("inventory_id") or ""))
-        if tipo == "Flask" and int(s.get("slot_x") or 0) >= 2:  # o Path of Building põe os charms ao lado dos frascos
+        if tipo == "Flask" and int(s.get("slot_x") or 0) >= 2:  # Path of Building puts charms next to the flasks
             tipo = "Trinket"
-        limpas = [re.sub(r" \([^)]*\)$", "", x) for x in linhas[:3]]  # num item raro a base vem depois do nome
+        limpas = [re.sub(r" \([^)]*\)$", "", x) for x in linhas[:3]]  # on a rare item the base comes after the name
         classe = next((bases[x][0] for x in limpas if x in bases), "")
-        if not classe and tipo in ("Weapon", "Offhand"):  # num item mágico a base vem no meio do nome
+        if not classe and tipo in ("Weapon", "Offhand"):  # on a magic item the base is in the middle of the name
             classe = next((bases[k][0] for k in sorted(bases, key=len, reverse=True) if any(k in x for x in limpas)), "")
         de, ate = niveis(s)
         slots.setdefault(tipo, []).append(
@@ -1106,10 +1106,10 @@ def ler_build(f, gems, nos, bases):
 
 
 def partir(pedidas):
-    """[(skill, de, até, [(support, de, até)])] -> fases seguidas do nível 1 ao 100, sem sobreposições.
+    """[(skill, from, to, [(support, from, to)])] -> consecutive phases from level 1 to 100, without overlaps.
 
-    Cada guia corta os níveis à sua maneira: por fases, skill a skill, com buracos. Aqui fica sempre uma só fase por nível.
-    Num buraco continua a valer o que havia antes."""
+    Every guide splits levels its own way: by phases, skill by skill, with gaps. Here there is always one phase per level.
+    In a gap, whatever came before still holds."""
     todas = [x[1:3] for x in pedidas] + [y[1:] for x in pedidas for y in x[3]]
     cortes = sorted({de for de, _ in todas} | {ate + 1 for _, ate in todas if ate < 100})
     out = []
@@ -1126,11 +1126,11 @@ def partir(pedidas):
     return out
 
 
-MARGEM = 3  # níveis: o que sai da build antes disto já não merece materiais nem pontos
+MARGEM = 3  # levels: anything leaving the build sooner than this no longer deserves materials or points
 
 
 def ultimos(fases):
-    """Até que nível a build pede cada skill, e cada "skill|support"."""
+    """Up to which level the build asks for each skill, and each "skill|support"."""
     out = {}
     for f in fases:
         for s in f["skills"]:
@@ -1140,17 +1140,17 @@ def ultimos(fases):
 
 
 def no_nivel(build, nivel, por_nome):
-    """O que a build pede ao equipamento neste nível: armas, outra mão, charms e o que vale mais num item."""
+    """What the build asks of the gear at this level: weapons, other hand, charms and what matters most on an item."""
     slots = {}
     for tipo, xs in build["slots"].items():
         agora = [x for x in xs if x["de"] <= nivel <= x["ate"]]
-        perto = min(xs, key=lambda x: (x["ate"] < nivel, abs(x["de"] - nivel)))  # num buraco vale o que vem a seguir
+        perto = min(xs, key=lambda x: (x["ate"] < nivel, abs(x["de"] - nivel)))  # in a gap, what comes next holds
         slots[tipo] = agora or [perto]
     fase = next((f["skills"] for f in build["fases"] if f["de"] <= nivel <= f["ate"]), [])
     skills = [por_nome[s["nome"]] for s in fase if s["nome"] in por_nome]
     armas = {x["classe"] for x in slots.get("Weapon", [])} & ARMAS
     aceita = [a for g in skills if (a := {{"Quarterstaff": "Quarterstaves", "Staff": "Staves"}.get(x, x + "s") for x in g.get("armas", [])} & ARMAS)]
-    if not armas:  # o ficheiro não diz a arma: serve a que todas as skills aceitam ou, com dois conjuntos de armas, a de cada uma
+    if not armas:  # the file doesn't name the weapon: use the one every skill accepts or, with two weapon sets, one for each
         armas = (set.intersection(*aceita) or set.union(*aceita)) if aceita else set()
     escudos = {x["classe"] for x in slots.get("Offhand", [])} - {""}
     corpo = slots.get("BodyArmour", [{"base": ""}])[0]["base"]
@@ -1161,7 +1161,7 @@ def no_nivel(build, nivel, por_nome):
 
 
 def e_elemental(skills):
-    """Se a maior parte dos ataques da build é de fogo, frio ou raio."""
+    """Whether most of the build's attacks are fire, cold or lightning."""
     ataques = [g for g in skills if "attack" in g["tags"]]
     return sum(bool({"fire", "cold", "lightning"} & set(g["tags"])) for g in ataques) * 2 > len(ataques)
 
@@ -1180,11 +1180,11 @@ FIXAS = ["Rato esq.", "Rato dir.", "Q", "E", "R", "T", "F", "Rato meio", "Ctrl+Q
 
 
 def juntar_dados(texto, build, gems, conselhos):
-    """Dados do jogo + o que se tira da build + os conselhos escritos à mão para ela, se houver."""
+    """Game data + what comes from the build + the hand-written advice for it, if any."""
     com_asc = lambda x: json.loads(json.dumps(traduzir(x)).replace("{asc}", build["asc"]))
     d = com_asc(json.loads(texto))
     por_nome = gems[1]
-    vida = {}  # skill -> (primeiro nível, último nível)
+    vida = {}  # skill -> (first level, last level)
     for f in build["fases"]:
         for s in f["skills"]:
             de, ate = vida.get(s["nome"], (f["de"], f["ate"]))
@@ -1209,20 +1209,20 @@ def juntar_dados(texto, build, gems, conselhos):
 
 
 def ordenar(passos, mapa, classe=""):
-    """Os nós por uma ordem que se possa clicar: cada um toca num que já se tem.
+    """The nodes in an order that can be clicked: each touches one already taken.
 
-    A ordem do ficheiro vale, se der. O Path of Building grava-os baralhados: aí segue-se sempre para o notável mais perto."""
+    The file's order holds, if it works. Path of Building saves them shuffled: then always go to the nearest notable."""
     dentro, viz = {p["id"]: p for p in passos}, lambda i: mapa.get(i, ())
 
     def alcance(raizes):
         visto, fila = {}, [(r, None) for r in raizes]
-        for i, de in fila:  # a fila cresce enquanto se percorre: do mais perto para o mais longe
+        for i, de in fila:  # the queue grows while being walked: nearest to farthest
             if i not in visto:
                 visto[i] = de
                 fila += [(v, i) for v in viz(i) if v in dentro and v not in visto]
         return visto
     asc = [i for i in mapa.get("*inicio", ()) if i.startswith("Ascendancy")]
-    # sem saber a classe, começa-se por onde se chega a mais nós
+    # without knowing the class, start from where the most nodes can be reached
     inicio = next(iter(mapa.get("*" + classe, ())), None) or max((i for i in mapa.get("*inicio", ()) if i not in asc), key=lambda i: len(alcance([i])), default=None)
     raizes = {*asc, inicio}
     chega, tem, serve = alcance(raizes), set(raizes), True
@@ -1243,19 +1243,19 @@ def ordenar(passos, mapa, classe=""):
             i = perto[i]
         ordem += reversed(caminho)
         tem.update(dict.fromkeys(caminho))
-    ordem = [i for i in ordem if i in dentro] + [i for i in dentro if i not in tem]  # no fim, os que a árvore que conheço não liga
+    ordem = [i for i in ordem if i in dentro] + [i for i in dentro if i not in tem]  # last, the ones the known tree doesn't connect
     return [{**dentro[i], "num": k} for k, i in enumerate(ordem, 1)]
 
 
 def passos_no_nivel(build, nivel, mapa, classe=""):
-    """(os nós para já, os que só vêm mais tarde ou estão de saída)"""
+    """(the nodes for now, the ones that only come later or are on their way out)"""
     limite = min(nivel + MARGEM, 100)
     ja = [p for p in build["passos"] if p["de"] <= nivel and p["ate"] >= limite]
     return ordenar(ja, mapa, build.get("classe") or classe), [p for p in build["passos"] if p["ate"] >= nivel and not (p["de"] <= nivel and p["ate"] >= limite)]
 
 
 def arvore(build, log, manual, mapa=None, passos=None):
-    """Junta o log com as correções do utilizador e diz o que falta."""
+    """Joins the log with the player's corrections and says what is missing."""
     feitos = {i for i in log.passivas if manual.get(i) is not False} | {i for i, v in manual.items() if v}
     ja, outros = passos or passos_no_nivel(build, log.nivel, mapa or {})
     marca = lambda ps: [{**p, "nome": log.passivas.get(p["id"]) or p["nome"], "feito": p["id"] in feitos} for p in ps]
@@ -1277,14 +1277,14 @@ def arvore(build, log, manual, mapa=None, passos=None):
 
 
 def classe_base(x, nos):
-    """"Titan" ou "Warrior1" -> "Warrior". Depois de ascender, o jogo escreve o nome da ascendência no lugar da classe."""
+    """"Titan" or "Warrior1" -> "Warrior". After ascending, the game writes the ascendancy's name in place of the class."""
     return re.sub(r"\d\w*$", "", next((k[4:] for k, v in nos.items() if k.startswith("asc:") and v == x), x))
 
 
 def outra_classe(build, log, nos):
-    """(classe da build, classe da personagem) quando não são a mesma; None se são, ou se não se sabe."""
+    """(build's class, character's class) when they differ; None if they match, or if unknown."""
     da_build, minha = classe_base(build.get("classe") or "", nos), classe_base(log.classe, nos)
-    conhecidas = {classe_base(k[4:], nos) for k in nos if k.startswith("asc:")}  # noutra língua o jogo escreve "Patrulheira": não dá para comparar
+    conhecidas = {classe_base(k[4:], nos) for k in nos if k.startswith("asc:")}  # in another language the game writes "Patrulheira": can't be compared
     return (da_build, minha) if da_build and minha in conhecidas and da_build != minha else None
 
 
@@ -1293,11 +1293,11 @@ def _z(s):
 
 
 def premiados(lista, log):
-    """Bónus de pontos que o log prova. O jogo diz quantos pontos deu, não por que missão."""
+    """Point bonuses the log proves. The game says how many points it gave, not for which quest."""
     feitos = set()
     com_pontos = [b for b in lista if b.get("pontos")]
     for ato, pontos_, ate in log.premios:
-        # só pode ser uma missão deste ato, com estes pontos, de uma zona onde já tinha estado; se houver dúvida, não marca
+        # it has to be a quest from this act, with this many points, in a zone already visited; if in doubt, don't tick it
         vistas = {_z(z) for z in log.zonas[:ate]}
         pode = [b["id"] for b in com_pontos if b["ato"] == ato and b["pontos"] == pontos_ and _z(b["zona"]) in vistas and b["id"] not in feitos]
         if len(pode) == 1:
@@ -1306,7 +1306,7 @@ def premiados(lista, log):
         do_ato = [b for b in com_pontos if b["ato"] == ato]
         if total >= sum(b["pontos"] for b in do_ato):
             feitos |= {b["id"] for b in do_ato}
-    asc = pontos_asc(log.passivas)  # quem gastou pontos da ascendência já acabou o Trial que os deu
+    asc = pontos_asc(log.passivas)  # whoever spent ascendancy points has already finished the Trial that gave them
     return feitos | {b["id"] for b in lista if asc >= b.get("asc", 99)}
 
 
@@ -1314,7 +1314,7 @@ def bonus(dados, log, marcados):
     out, provados, vistas = [], premiados(dados["bonus"], log), {_z(z) for z in log.zonas}
     feita = lambda i: marcados.get(i, i in provados)
     for b in dados["bonus"]:
-        if s := next((s for s in sorted(b.get("segue", []), key=lambda s: _z(s["zona"]) != _z(log.zona)) if _z(s["zona"]) in vistas), None):  # já fez a primeira parte
+        if s := next((s for s in sorted(b.get("segue", []), key=lambda s: _z(s["zona"]) != _z(log.zona)) if _z(s["zona"]) in vistas), None):  # the first part is already done
             b = {**b, "onde": "", **s}
         m, pelo_log = marcados.get(b["id"]), b["id"] in provados
         visitada, aqui = _z(b["zona"]) in vistas, _z(b["zona"]) == _z(log.zona)
@@ -1329,10 +1329,10 @@ def pontos_asc(passivas):
 
 
 def resistencias(equipados, lista_bonus, ato_max, mapas=False):
-    """Cada ato acabado tira 10%; em mapas são 60%."""
+    """Each finished act takes 10%; in maps it's 60%."""
     out = {}
     for e in ("Fogo", "Frio", "Raio"):
-        # a resistência de um charm só vale nos segundos em que está ativo
+        # a charm's resistance only holds for the seconds it's active
         eq = sum(i["stats"].get(e, 0) + i["runas"].get(e, 0) for i in equipados if i["slot"] != "Charm")
         bo = sum(b["res"].get(e, 0) for b in lista_bonus if b["feito"] and b.get("res"))
         out[e] = eq + bo - (60 if mapas else 10 * (ato_max - 1))

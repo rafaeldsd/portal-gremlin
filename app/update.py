@@ -1,10 +1,10 @@
-"""Atualiza os dados do jogo (gems, nós da árvore, bases) a partir do Path of Building (PoE2), projeto público com licença MIT.
+"""Updates the game data (gems, tree nodes, bases) from Path of Building (PoE2), a public project under the MIT licence.
 
-A aplicação corre isto sozinha, noutro processo e com prioridade baixa: python atualizar.py <pasta dos dados> <versão atual>
-Para atualizar os ficheiros do repositório: python atualizar.py --repositorio
+The app runs this on its own, in another process at low priority: python update.py <data folder> <current version>
+To update the repository's files: python update.py --repo
 
-Segurança: só pede ficheiros a dois endereços fixos do GitHub, com tamanho limitado. Os ficheiros são lidos como texto,
-nunca executados. O resultado só substitui o anterior se estiver completo.
+Security: it only asks two fixed GitHub addresses for files, with a size limit. The files are read as text and
+never run. The result only replaces the previous one if it is complete.
 """
 import json
 import math
@@ -21,16 +21,18 @@ API = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/
 RAW = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/"
 MAX_FICHEIRO, MAX_TOTAL = 12_000_000, 60_000_000
 UTEIS = {"melee", "spell", "attack", "projectile", "minion", "fire", "cold", "lightning", "chaos", "physical", "totem", "warcry"}
+# our name for each set of data -> its file in game/
+FICHEIROS = {"gems": "gems", "nos": "nodes", "ligacoes": "links", "bases": "bases", "posicoes": "positions", "imagens": "images"}
 CLASSES = {"Staff": "Staves", "Quarterstaff": "Quarterstaves", "Focus": "Foci"}
 
 
 def numero(v):
-    """"v0.28.1" -> (0, 28, 1); () se não for uma versão."""
+    """"v0.28.1" -> (0, 28, 1); () if it isn't a version."""
     m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", str(v or ""))
     return tuple(map(int, m.groups())) if m else ()
 
 
-# ---------- de onde vêm os ficheiros: cada fonte tem listar(pasta) e ler(ficheiro) ----------
+# ---------- where the files come from: each source has listar(folder) and ler(file) ----------
 class Local:
     def __init__(self, pasta=POB):
         self.pasta = Path(pasta)
@@ -50,17 +52,17 @@ class GitHub:
         self.total = 0
         self.versao = str(json.loads(self._pedir(API + "releases/latest")).get("tag_name", ""))
         if not numero(self.versao):
-            raise ValueError("versão desconhecida")
+            raise ValueError("unknown version")
 
     def _pedir(self, url):
         r = urllib.request.Request(url, headers={"User-Agent": "portal-gremlin"})
         with urllib.request.urlopen(r, timeout=20) as h:
             if urlsplit(h.url)[:2] != urlsplit(url)[:2]:
-                raise ValueError("endereço inesperado")
+                raise ValueError("unexpected address")
             dados = h.read(MAX_FICHEIRO + 1)
         self.total += len(dados)
         if len(dados) > MAX_FICHEIRO or self.total > MAX_TOTAL:
-            raise ValueError("ficheiro demasiado grande")
+            raise ValueError("file too large")
         return dados.decode("utf-8")
 
     def listar(self, pasta):
@@ -70,7 +72,7 @@ class GitHub:
         return self._pedir(f"{RAW}{self.versao}/src/{quote(f)}")
 
 
-# ---------- leitura ----------
+# ---------- reading ----------
 def campo(bloco, nome):
     m = re.search(r"\b" + nome + r' = "?([^",\n]+)', bloco)
     return m and m[1]
@@ -114,11 +116,11 @@ def arvore(fonte):
 
 
 def ligacoes(t):
-    """Que nós se tocam: {nó: [vizinhos]}, cada ligação uma vez. Mais "*inicio" (onde se começa) e "*notavel"."""
+    """Which nodes touch: {node: [neighbours]}, each link once. Plus "*inicio" (starting nodes) and "*notavel" (notables)."""
     nome = {k: str(x["stringId"]) for k, x in t["nodes"].items() if x.get("stringId")}
     out = {"*inicio": sorted(nome[k] for k, x in t["nodes"].items() if k in nome and (x.get("classesStart") or x.get("isAscendancyStart"))),
            "*notavel": sorted(nome[k] for k, x in t["nodes"].items() if k in nome and (x.get("isNotable") or x.get("isKeystone")))}
-    for k, x in t["nodes"].items():  # "*Warrior", "*Warrior1" e "*Titan": o nó onde começa cada classe
+    for k, x in t["nodes"].items():  # "*Warrior", "*Warrior1" and "*Titan": the node where each class starts
         for c in t["classes"] if k in nome and x.get("classesStart") else []:
             if c["name"] in x["classesStart"]:
                 out.update({"*" + str(y): [nome[k]] for y in (c["name"], *(z for a in c["ascendancies"] for z in (a.get("internalId"), a.get("name")) if z))})
@@ -135,7 +137,7 @@ def nos(t):
 
 
 def posicoes(t):
-    """Onde está cada nó no desenho da árvore e o que dá: {nó: [x, y, tipo, [efeitos]]}. Tipo: 0 pequeno, 1 notable, 2 keystone, 3 jewel."""
+    """Where each node is on the tree drawing and what it gives: {node: [x, y, type, [effects]]}. Type: 0 small, 1 notable, 2 keystone, 3 jewel."""
     c, out = t["constants"], {}
     for x in t["nodes"].values():
         if not x.get("stringId") or not x.get("group"):
@@ -149,14 +151,14 @@ def posicoes(t):
 
 
 def imagens():
-    """{nome: ficheiro} das imagens dos itens e das skills ("skill:Nome"), do RePoE. Só se usa para o repositório."""
+    """{name: file} of the item and skill pictures ("skill:Name"), from RePoE. Only used for the repository."""
     def ler(f):
         r = urllib.request.Request(f"https://repoe-fork.github.io/poe2/{f}.min.json", headers={"User-Agent": "portal-gremlin"})
         with urllib.request.urlopen(r, timeout=60) as h:
             return json.loads(h.read(MAX_FICHEIRO)).values()
     fora = re.compile(r"_OLD|Quest|Hidden|Heist|Microtransaction|Pantheon|Instance|Incursion|Convention|Trap|Delve|Incubator|GiftBox|Atlas")
     out, limpo = {}, lambda f: re.sub(r"^Art/|\.dds$", "", f)
-    for x in sorted(ler("base_items"), key=lambda x: x["release_state"] == "released"):  # em nomes repetidos ganha o que está no jogo
+    for x in sorted(ler("base_items"), key=lambda x: x["release_state"] == "released"):  # for repeated names, the one in the game wins
         f = (x.get("visual_identity") or {}).get("dds_file")
         if x["name"] and f and not fora.search(x["item_class"]) and "[" not in x["name"]:
             out[x["name"]] = limpo(f)
@@ -191,11 +193,11 @@ def bases(fonte):
 def gerar(fonte):
     t = arvore(fonte)
     d = {"gems": gems(fonte), "nos": nos(t), "ligacoes": ligacoes(t), "bases": bases(fonte), "posicoes": posicoes(t)}
-    for k, v in d.items():  # se o formato deles mudar, a leitura vem quase vazia: antes os dados velhos do que dados a menos
-        f = AQUI / "jogo" / f"{k}.json"
+    for k, v in d.items():  # if their format changes, the read comes back almost empty: better old data than missing data
+        f = AQUI / "game" / f"{FICHEIROS[k]}.json"
         antes = len(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else 0
         if len(v) < antes * .8:
-            raise ValueError(f"{k}: só {len(v)} de {antes}")
+            raise ValueError(f"{k}: only {len(v)} of {antes}")
     return d
 
 
@@ -206,7 +208,7 @@ def gravar(f, texto):
 
 
 def procurar(atual):
-    """A fonte mais nova do que a versão atual, ou None. Primeiro o Path of Building instalado: não precisa de internet."""
+    """The source that is newer than the current version, or None. Installed Path of Building first: it needs no internet."""
     perto = Local()
     if numero(perto.versao) > numero(atual):
         return perto
@@ -215,15 +217,15 @@ def procurar(atual):
 
 
 def main(args):
-    if args == ["--repositorio"]:
+    if args == ["--repo"]:
         fonte = Local()
         if not fonte.versao:
-            sys.exit(f"Não encontro o Path of Building em {POB}")
+            sys.exit(f"Path of Building not found in {POB}")
         for k, d in (gerar(fonte) | {"imagens": imagens()}).items():
             linhas = ",\n".join(f" {json.dumps(x, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for x, v in sorted(d.items()))
-            gravar(AQUI / "jogo" / f"{k}.json", "{\n" + linhas + "\n}\n")
+            gravar(AQUI / "game" / f"{FICHEIROS[k]}.json", "{\n" + linhas + "\n}\n")
             print(k, len(d))
-        gravar(AQUI / "jogo/versao.json", json.dumps({"dados": fonte.versao}) + "\n")
+        gravar(AQUI / "game/version.json", json.dumps({"dados": fonte.versao}) + "\n")
         return
     pasta, atual = Path(args[0]), args[1]
     fonte = procurar(atual)

@@ -6,7 +6,7 @@ A gremlin that lives in your town portal and nags you about your Path of Exile 2
 
 Made for people who are new to the game. You play; it only keeps track.
 
-![The home page](docs/janela.jpg)
+![The home page](docs/home.jpg)
 
 **Test version (0.9.0).** Only tried by its author so far, in the campaign, with one character. Expect rough edges and [report them](../../issues).
 
@@ -49,11 +49,11 @@ Made for people who are new to the game. You play; it only keeps track.
 You need Windows, [Python 3.12 or newer](https://www.python.org/downloads/), and the game **in English**. There is nothing else to install.
 
 1. On this page, click **Code**, then **Download ZIP**, and extract it.
-2. Open `Portal Gremlin.cmd`. To have it on your desktop with its own icon, open `Criar atalho.cmd` once.
+2. Open `Portal Gremlin.cmd`. To have it on your desktop with its own icon, open `Create shortcut.cmd` once.
    Windows may warn you, because the file came from the internet. If you trust it, choose **More info** and **Run anyway**. All the code is here for you to read first.
 3. On the home page, choose a suggested guide or paste the link of yours, and follow the instructions.
 
-Keep the game in **Windowed Fullscreen**, or the notices won't show on top of it.
+Keep the game in **Windowed Fullscreen**, or the messages won't show on top of it.
 
 ### Where builds come from
 
@@ -72,7 +72,7 @@ It doesn't download the build for you, because some of these sites don't allow p
 
 **For your computer.**
 
-- It has no account, no login and no tracking. Your data stays in `%LOCALAPPDATA%\Portal Gremlin`; delete that folder to start over. If you create a folder called `pessoal` next to `app`, it's kept there instead.
+- It has no account, no login and no tracking. Your data stays in `%LOCALAPPDATA%\Portal Gremlin`; delete that folder to start over. If you create a folder called `personal` next to `app`, it's kept there instead.
 - On its own it only connects to three places, never sends anything about you, and lets you turn each one off in Options:
   - GitHub, once a day, for Path of Building's public data files. They are read as text and never run.
   - [poe2scout.com](https://poe2scout.com), every 4 hours, for the price list. It asks for the whole list, not for your items.
@@ -83,7 +83,7 @@ It doesn't download the build for you, because some of these sites don't allow p
 
 ## Is it light?
 
-The app checks the log once a second, and does the rest only when something changes. On the test computer, the Python part used under 1% of one core and about 50 MB of memory. The window runs in Microsoft Edge, or in your default browser if you don't have it, and uses more memory than that. With the game open you can close the window: the notices keep working, and the app closes with the game.
+The app checks the log once a second, and does the rest only when something changes. On the test computer, the Python part used under 1% of one core and about 50 MB of memory. The window runs in Microsoft Edge, or in your default browser if you don't have it, and uses more memory than that. With the game open you can close the window: the messages keep showing, and the app closes with the game.
 
 ## What's next
 
@@ -98,7 +98,7 @@ The app checks the log once a second, and does the rest only when something chan
 
 ## Known limits
 
-- It only works with the game in English.
+- It only works with the game in English. The app itself is in English and Portuguese, and starts in your Windows language if it's one of those, otherwise in English.
 - It can't compare caster weapons (wands, staves, sceptres), and counts only one weapon when dual wielding.
 - Each character has its own gear, loot, stash, skills and build; orbs, runes and gems are shared by all of them.
 - The game doesn't log which character you entered with, so the app notices a change of character at its next level-up. You can change it by hand at the top of the window; on reopening, it goes back to the last one that levelled up.
@@ -111,7 +111,7 @@ Report a bug or ask for a feature under [Issues](../../issues). To translate the
 
 ## Licence
 
-[MIT](LICENSE). Gem, passive and item data come from Path of Building Community: see [THIRD_PARTY.md](THIRD_PARTY.md). The guides used for campaign advice are linked in the app's Guide tab. The gremlin, the icon and the landscapes in `app/arte/` were made with an AI image generator (Google Gemini); none of it comes from the game. Item and skill pictures belong to Grinding Gear Games: they are not in this repository, and the app downloads them to your computer when it needs them.
+[MIT](LICENSE). Gem, passive and item data come from Path of Building Community: see [THIRD_PARTY.md](THIRD_PARTY.md). The guides used for campaign advice are linked in the app's Guide tab. The gremlin, the icon and the landscapes in `app/art/` were made with an AI image generator (Google Gemini); none of it comes from the game. Item and skill pictures belong to Grinding Gear Games: they are not in this repository, and the app downloads them to your computer when it needs them.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 

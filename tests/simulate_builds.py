@@ -1,9 +1,9 @@
-"""Joga builds inventadas do nível 1 ao 100 e verifica os conselhos em cada nível.
+"""Plays made-up builds from level 1 to 100 and checks the advice at every level.
 
-Correr: python testes/simular_builds.py [quantas] [semente]
+Run: python tests/simulate_builds.py [how many] [seed]
 
-As regras são verificadas a partir do ficheiro .build em bruto, sem usar as contas da aplicação: se a aplicação
-se enganar, não pode concordar consigo própria. Não toca no jogo nem nos ficheiros de ninguém."""
+The rules are checked against the raw .build file, without using the app's own sums: if the app is wrong,
+it must not agree with itself. It touches neither the game nor anyone's files."""
 import json
 import os
 import random
@@ -14,15 +14,15 @@ from collections import Counter
 from pathlib import Path
 
 if __name__ == "__main__":
-    for x in ("PASTA", "POB", "BUILDS", "TRANSFERENCIAS"):
+    for x in ("DATA", "POB", "BUILDS", "DOWNLOADS"):
         os.environ["GREMLIN_" + x] = tempfile.mkdtemp()
-    os.environ["GREMLIN_PORTA"] = "8792"
+    os.environ["GREMLIN_PORT"] = "8792"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 import app as A  # noqa: E402
-import nucleo as n  # noqa: E402
+import core as n  # noqa: E402
 
-JOGO = Path(__file__).resolve().parent.parent / "app/jogo"
-MARGEM = 3  # níveis: o que sai da build antes disto já não merece materiais
+JOGO = Path(__file__).resolve().parent.parent / "app/game"
+MARGEM = 3  # levels: anything leaving the build sooner than this no longer deserves materials
 
 
 def ler(nome):
@@ -31,7 +31,7 @@ def ler(nome):
 
 class Mundo:
     def __init__(self):
-        self.gems, self.nos, mapa = ler("gems.json"), ler("nos.json"), ler("ligacoes.json")
+        self.gems, self.nos, mapa = ler("gems.json"), ler("nodes.json"), ler("links.json")
         self.viz = {}
         for a, bs in mapa.items():
             if a.startswith("*"):
@@ -45,11 +45,11 @@ class Mundo:
         unico = {}
         for k, g in self.gems.items():
             unico.setdefault(g["nome"], []).append(k)
-        self.ids = [k for k, g in self.gems.items() if len(unico[g["nome"]]) == 1]  # sem nomes repetidos: a regra tem de saber qual é
+        self.ids = [k for k, g in self.gems.items() if len(unico[g["nome"]]) == 1]  # no repeated names: the rule has to know which one it is
 
 
 def build_inventada(r, m):
-    """Um ficheiro .build de uma destas formas: por fases, uma vida por skill, sem níveis, com buracos."""
+    """A .build file in one of these shapes: by phases, one lifetime per skill, without levels, with gaps."""
     forma = r.choice(["fases", "por skill", "sem niveis", "buracos"])
     ativos = [k for k in m.ids if m.gems[k]["tipo"] != "support" and (m.gems[k]["nivel"] or r.random() < .08)]
     sups = [k for k in m.ids if m.gems[k]["tipo"] == "support"]
@@ -76,7 +76,7 @@ def build_inventada(r, m):
             skills += [skill(k, de, ate) for k in tem]
             tem = [k for k in tem if r.random() > .3] + r.sample(ativos, r.randint(1, 3))
             tem = list(dict.fromkeys(tem))
-    # uma árvore ligada desde o início de uma classe, por vezes sem ordem e por vezes com uma parte só para subir de nível
+    # a connected tree from a class's start, sometimes unordered and sometimes with a part only for levelling
     classe = r.choice(m.classes)
     raiz = m.inicio_de[classe]
     def passeio(quantos, dentro):
@@ -100,7 +100,7 @@ def build_inventada(r, m):
 
 
 def vida(b, chave, nivel_max=100):
-    """Do ficheiro em bruto: skill (ou skill e support) -> níveis em que a build a pede. Um buraco no guia mantém o que havia antes."""
+    """From the raw file: skill (or skill and support) -> levels the build asks for it. A gap in the guide keeps what came before."""
     usa = {}
     todos = [(s.get("level_interval", [1, 100]), s) for s in b["skills"]]
     cobertos = {x for (de, ate), _ in todos for x in range(de, ate + 1)}
@@ -124,7 +124,7 @@ class Erro(AssertionError):
 
 
 def jogar(a, m, b, raiz, r):
-    """Segue os conselhos à letra e rebenta no primeiro que não faz sentido."""
+    """Follows the advice to the letter and blows up at the first one that makes no sense."""
     nome = lambda x: m.gems[(x["id"] if isinstance(x, dict) else x).rsplit("/", 1)[-1]]["nome"]
     de_nome = {m.gems[k]["nome"]: m.gems[k] for k in m.ids}
     skills = vida(b, lambda s: [nome(s)])
@@ -135,10 +135,10 @@ def jogar(a, m, b, raiz, r):
     passivas = {p["id"]: p.get("level_interval", [1, 100]) for p in b["passives"]}
     a.sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {k: r.choice([15, 60, 400]) for k in n.ATR} if r.random() < .5 else {}, "atr_nos": 0}
     a.cfg["personagens"] = {}
-    a.log.passivas, a.log.pontos_ato, a.log.classe = {}, {}, b["classe do jogo"]  # quem não tem ascendência no ficheiro joga com ela
+    a.log.passivas, a.log.pontos_ato, a.log.classe = {}, {}, b["classe do jogo"]  # with no ascendancy in the file, play as this one
     primeira = next(iter(skills), None)
     if primeira:
-        a.sk["tenho"][primeira] = True  # sem nada marcado, a aplicação só pede para marcar
+        a.sk["tenho"][primeira] = True  # with nothing ticked, the app only asks to tick
     orbs = {}
     for nv in sorted({1, 100, *r.sample(range(2, 100), 14)}):
         a.log.nivel = nv
@@ -148,8 +148,8 @@ def jogar(a, m, b, raiz, r):
                        + [f"Uncut Support Gem (Level {r.randint(1, 5)})" for _ in range(r.randint(0, 4))] + ["Lesser Jeweller's Orb"] * (r.random() < .3))
         a.listas["materiais"] = [material("Stackable Currency", x, q) for x, q in saco.items()]
         def falha(x):
-            raise Erro(f"nível {nv}: {x}\n  materiais {dict(saco)}\n  tem {a.sk}\n  conselhos " + "\n            ".join(fazer))
-        ecra = json.loads(json.dumps(a.ver()))  # o que a janela recebe
+            raise Erro(f"level {nv}: {x}\n  materials {dict(saco)}\n  has {a.sk}\n  advice " + "\n            ".join(fazer))
+        ecra = json.loads(json.dumps(a.ver()))  # what the window receives
         fazer = ecra["tarefas_skills"]
         agora = [s for s, x in skills.items() if nv in x]
         fase = [f for f in ecra["fases"] if f["atual"]]
@@ -162,7 +162,7 @@ def jogar(a, m, b, raiz, r):
             falha("a lista de prioridades tem uma skill que vai sair")
 
         def conferir(x, saco, subiu):
-            """Um conselho: o que gasta tem de estar no saco e o que manda fazer tem de ser da build. Devolve se é uma subida."""
+            """One piece of advice: what it spends must be in the bag and what it says to do must be in the build. Returns whether it's a level-up."""
             def gasta(nome, minimo=1):
                 if not saco[nome]:
                     falha(f"manda usar {nome}, que ele não tem: {x}")
@@ -207,9 +207,9 @@ def jogar(a, m, b, raiz, r):
                 falha(f"conselho que o simulador não conhece: {x}")
             return subiu
         subiu, resto = False, Counter(saco)
-        for x in fazer:  # a lista inteira tem de caber no que ele tem
+        for x in fazer:  # the whole list must fit in what the player has
             subiu = conferir(x, resto, subiu)
-        for _ in range(80):  # e agora faz tudo, um de cada vez, com o botão da janela
+        for _ in range(80):  # and now do it all, one at a time, with the window's button
             if not ecra["com_botao"]:
                 break
             x = ecra["com_botao"][0]
@@ -227,8 +227,8 @@ def jogar(a, m, b, raiz, r):
                 falha(f"o botão gastou outra coisa: {x}")
         else:
             falha("a lista nunca acaba")
-        # nada do que ele podia fazer ficou por dizer
-        for y in ecra["espera"]:  # as gems guardadas para quando tiver o atributo não contam
+        # nothing that could be done was left unsaid
+        for y in ecra["espera"]:  # gems saved until the attribute is there don't count
             if c := re.search(r"^(.+?): .*Guarda a Uncut de nível (\d+) para ela", y["t"]):
                 saco[f"Uncut {de_nome[c[1]]['tipo'].title()} Gem (Level {c[2]})"] -= 1
         espera, dito = " ".join(y["t"] for y in ecra["espera"]), " ".join(fazer)
@@ -255,7 +255,7 @@ def jogar(a, m, b, raiz, r):
             s = e["t"].split(":")[0].split(" no ")[-1]
             if s in skills and not fica(skills[s], nv):
                 falha(f"pede atributos para {s}, que vai sair")
-        # a árvore: cada nó tem de se poder clicar agora e de ficar na build
+        # the tree: each node must be clickable now and stay in the build
         for _ in range(max(0, nv - 1 - len(a.log.passivas))):
             p = a.arvore()["proximos"]
             if not p:
@@ -273,7 +273,7 @@ def jogar(a, m, b, raiz, r):
             a.log.passivas.pop(i)
     faltou = [i for i, (de, ate) in passivas.items() if ate == 100 and i not in a.log.passivas]
     if faltou and len(a.log.passivas) < 99:
-        raise Erro(f"seguiu tudo e ficou sem {len(faltou)} nós")
+        raise Erro(f"followed everything and still lacks {len(faltou)} nodes")
 
 
 def correr(a, quantas, semente=1):
@@ -294,7 +294,7 @@ def correr(a, quantas, semente=1):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    A.achar_log = lambda: Path(os.environ["GREMLIN_PASTA"]) / "Client.txt"
+    A.achar_log = lambda: Path(os.environ["GREMLIN_DATA"]) / "Client.txt"
     A.k32.GetUserDefaultUILanguage = lambda: 0x816
     quantas, semente = (int(x) for x in (sys.argv[1:] + ["200", "1"][len(sys.argv) - 1:])[:2])
     app = A.App()
@@ -306,5 +306,5 @@ if __name__ == "__main__":
             erros.append(str(e))
     for e in erros[:4]:
         print(e, "\n")
-    print(f"{quantas} builds, {len(erros)} com conselhos errados")
+    print(f"{quantas} builds, {len(erros)} with wrong advice")
     sys.exit(bool(erros))

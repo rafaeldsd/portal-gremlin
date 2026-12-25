@@ -1,6 +1,6 @@
 # Third-party data
 
-The files in `app/jogo/` are generated from the data files of
+The files in `app/game/` are generated from the data files of
 [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), version 0.28.1,
 under this licence:
 
@@ -26,11 +26,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-`app/jogo/trade.json` (the trade site's number for each mod) comes from
+`app/game/trade.json` (the trade site's number for each mod) comes from
 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), under the MIT licence: Copyright (c) 2020 Alexander Drozdov.
 The text of the licence is the one above.
 
-`app/jogo/imagens.json` lists where each picture is on the [RePoE](https://github.com/repoe-fork/repoe-fork) site. The pictures
+`app/game/images.json` lists where each picture is on the [RePoE](https://github.com/repoe-fork/repoe-fork) site. The pictures
 themselves belong to Grinding Gear Games and are not included here. Prices come from [poe2scout](https://poe2scout.com).
 
 Path of Exile 2 names and game data belong to Grinding Gear Games.

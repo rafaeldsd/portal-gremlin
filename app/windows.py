@@ -1,6 +1,6 @@
-"""Tudo o que fala com o Windows e com a janela do jogo.
+"""Everything that talks to Windows and to the game's window.
 
-As regras da GGG no início de app.py valem também aqui: é este ficheiro que envia o atalho de copiar.
+The GGG rules at the top of app.py apply here too: this is the file that sends the copy shortcut.
 """
 import ctypes
 import re
@@ -35,7 +35,7 @@ class KEYBDINPUT(ctypes.Structure):
                 ("dwExtraInfo", ctypes.c_size_t)]
 
 
-class MOUSEINPUT(ctypes.Structure):  # só aqui para a união ter o tamanho certo
+class MOUSEINPUT(ctypes.Structure):  # only here so the union has the right size
     _fields_ = [("dx", w.LONG), ("dy", w.LONG), ("mouseData", w.DWORD), ("dwFlags", w.DWORD), ("time", w.DWORD),
                 ("dwExtraInfo", ctypes.c_size_t)]
 
@@ -52,10 +52,10 @@ u32.SendInput.argtypes = [w.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
 
 
 def so_eu():
-    """Só uma cópia pode ouvir os botões: com duas abertas, um clique mandava duas ações para o jogo."""
+    """Only one copy may listen to the buttons: with two open, one click would send two actions to the game."""
     k32.CreateMutexW.argtypes, k32.CreateMutexW.restype = [ctypes.c_void_p, w.BOOL, w.LPCWSTR], w.HANDLE
-    trava = k32.CreateMutexW(None, False, "Local\\PortalGremlinTeclas")  # o Windows larga-a quando o programa acaba
-    if ctypes.get_last_error() == 183:  # já existe
+    trava = k32.CreateMutexW(None, False, "Local\\PortalGremlinTeclas")  # Windows releases it when the program ends
+    if ctypes.get_last_error() == 183:  # already exists
         k32.CloseHandle(trava)
         return False
     return bool(trava)
@@ -71,19 +71,19 @@ def tecla(scan, solta=False):
 
 
 def copiar_item():
-    """Ctrl+Alt+C: o atalho do próprio jogo que copia o item com os tiers."""
+    """Ctrl+Alt+C: the game's own shortcut, which copies the item with its tiers."""
     ctrl, alt, c = 0x1D, 0x38, 0x2E
     try:
         for s in (ctrl, alt, c):
             tecla(s)
             time.sleep(.015)
-    finally:  # nunca deixar Ctrl ou Alt presos
+    finally:  # never leave Ctrl or Alt stuck down
         for s in (c, alt, ctrl):
             tecla(s, True)
 
 
 def jogo_a_frente():
-    """(janela, programa) do jogo, se for ele que está à frente; senão None."""
+    """(window, program) of the game, if it's in front; otherwise None."""
     pid, janela = w.DWORD(), u32.GetForegroundWindow()
     u32.GetWindowThreadProcessId(janela, ctypes.byref(pid))
     h = k32.OpenProcess(0x1000, False, pid.value)
@@ -98,7 +98,7 @@ def jogo_a_frente():
 
 
 def area(janela):
-    """(x, y, largura, altura) do jogo no ecrã, ou None se estiver minimizado ou fechado."""
+    """(x, y, width, height) of the game on screen, or None if minimised or closed."""
     r, p = w.RECT(), w.POINT(0, 0)
     if not (janela and u32.GetClientRect(janela, ctypes.byref(r)) and u32.ClientToScreen(janela, ctypes.byref(p))) or r.bottom < 300:
         return None
@@ -106,7 +106,7 @@ def area(janela):
 
 
 def ler_clipboard():
-    for _ in range(10):  # outra aplicação pode tê-la aberta por instantes
+    for _ in range(10):  # another app may hold it open for a moment
         if u32.OpenClipboard(None):
             break
         time.sleep(.01)

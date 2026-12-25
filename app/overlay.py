@@ -1,17 +1,17 @@
-"""O que aparece por cima do jogo: avisos curtos e o lembrete da zona.
+"""What appears on top of the game: short messages and the zone reminder.
 
-São janelas só para ver: os cliques passam para o jogo, e nada aqui lê o ecrã.
+These windows are only for looking: clicks go through to the game, and nothing here reads the screen.
 """
 import queue
 import time
 
-from nucleo import tr
+from core import tr
 from windows import area, u32
 
 FUNDO, TEXTO, FRACO = "#17130f", "#e9e2d4", "#a79f91"
 MARCAS = {"ir": ("➜", "#7cc7b2"), "bonus": ("★", "#e6c36a"), "boss": ("⚔", "#e0776a"), "ponto": ("●", "#7fd18b"),
           "risco": ("▲", "#e59a5e"), "fazer": ("•", "#7cc7b2"), "": ("", FRACO)}
-BREVE = 20  # segundos do lembrete, para quem não o quer sempre à vista
+BREVE = 20  # seconds the reminder stays, for those who don't want it always in view
 
 
 def nova_janela(tk, raiz, alfa):
@@ -21,13 +21,13 @@ def nova_janela(tk, raiz, alfa):
     j.attributes("-topmost", True, "-alpha", alfa)
     j.update_idletasks()
     h = u32.GetParent(j.winfo_id()) or j.winfo_id()
-    # transparente a cliques, sem roubar o foco ao jogo, fora da barra de tarefas
+    # clicks pass through, it never takes focus from the game, and it stays off the taskbar
     u32.SetWindowLongW(h, -20, u32.GetWindowLongW(h, -20) | 0x20 | 0x80 | 0x80000 | 0x08000000)
     return j
 
 
 def pintar(tk, j, titulo, linhas, cor, escala, largura, pe=""):
-    """Desenha um cartão: título, linhas [marca, texto] e uma nota pequena ao lado do título."""
+    """Draws a card: title, [mark, text] lines and a small note beside the title."""
     for x in j.winfo_children():
         x.destroy()
     px = lambda v: max(1, round(v * escala))
@@ -51,9 +51,9 @@ def pintar(tk, j, titulo, linhas, cor, escala, largura, pe=""):
 
 
 def sitio(lugar, cidade, jogo, larg, alt):
-    """Onde pôr o lembrete, longe do que o jogo desenha: mapa em cima à direita, vida e skills em baixo, boss em cima ao centro."""
+    """Where to put the reminder, away from what the game draws: map top right, life and skills at the bottom, boss bar top centre."""
     x, y, w, h = jogo
-    if cidade and lugar in ("esquerda", "direita"):  # o stash, os vendedores e o inventário abrem dos lados
+    if cidade and lugar in ("esquerda", "direita"):  # the stash, vendors and inventory open at the sides
         lugar = "cima"
     if lugar == "esquerda":
         return x + round(h * .012), y + round(h * .24)
@@ -75,7 +75,7 @@ def avisos(app):
         return area(app.janela_jogo) or (0, 0, raiz.winfo_screenwidth(), raiz.winfo_screenheight())
 
     def lembrete():
-        """O cartão da zona: só com o jogo à frente, e desaparece com a tecla de esconder."""
+        """The zone card: only with the game in front, and the hide key makes it go away."""
         agora, demo = time.time(), time.time() < app.demo_ate
         c = app.cartao or demo and {"titulo": tr("Exemplo"), "cidade": False, "linhas": [["ir", tr("É aqui que fica o lembrete de cada zona.")]]}
         a_frente = app.janela_jogo and u32.GetForegroundWindow() == app.janela_jogo
@@ -95,7 +95,7 @@ def avisos(app):
             fixo.deiconify()
             fixo.attributes("-topmost", True)
             em_cima = c["cidade"] and app.cfg["lugar"] != "baixo" or app.cfg["lugar"] == "cima"
-            estado["baixo"] = y + fixo.winfo_reqheight() + 8 if em_cima else 0  # os avisos ficam por baixo dele
+            estado["baixo"] = y + fixo.winfo_reqheight() + 8 if em_cima else 0  # messages go below it
 
     def passo():
         try:
@@ -106,7 +106,7 @@ def avisos(app):
         if time.time() - estado["visto"] > .3:
             estado["visto"] = time.time()
             lembrete()
-        # a resposta a um clique (até 6 s) aparece logo; os avisos longos esperam a sua vez
+        # the answer to a click (up to 6 s) shows at once; long messages wait their turn
         prox = next((x for x in reversed(fila) if x[3] <= 6), None)
         if prox:
             fila[:] = [x for x in fila if x[3] > 6]
@@ -122,7 +122,7 @@ def avisos(app):
             estado["fim"] = time.time() + seg
         elif time.time() >= estado["fim"]:
             j.withdraw()
-        # sem a janela gasta muito menos memória: enquanto o jogo estiver aberto, os avisos continuam
+        # without the window it uses far less memory: while the game is open, the messages go on
         sozinho = bool(app.sem_clientes_desde and not app.clientes and time.time() - app.sem_clientes_desde > 8)
         if sozinho and not estado["sozinho"] and app.jogo_aberto():
             app.avisar(tr("Continuo aqui"), [tr("Fechaste a janela, mas os avisos continuam. Fecho-me com o jogo.")], "#7cc7b2", 7)

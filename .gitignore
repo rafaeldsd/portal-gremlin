@@ -2,7 +2,8 @@ __pycache__/
 *.log
 *.tmp
 
-# dados de quem joga e notas de trabalho: nunca vão para o repositório
+# player data and work notes: never in the repository
+/personal/
 /pessoal/
 /CLAUDE.md
 /.claude/

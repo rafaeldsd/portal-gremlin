@@ -6,7 +6,7 @@ Um gremlin que vive no teu portal e te chateia por causa da tua build de Path of
 
 Feito para quem está a começar. Quem joga és tu; ele só toma conta.
 
-![A página de início, em inglês](docs/janela.jpg)
+![A página de início, em inglês](docs/home.jpg)
 
 **Versão de teste (0.9.0).** Até agora só o autor a usou, na campanha, com uma personagem. Conta com arestas por limar e [diz-nos quais](../../issues).
 
@@ -49,7 +49,7 @@ Feito para quem está a começar. Quem joga és tu; ele só toma conta.
 Precisas do Windows, do [Python 3.12 ou mais recente](https://www.python.org/downloads/) e do jogo **em inglês**. Não há mais nada para instalar.
 
 1. Nesta página, carrega em **Code**, depois em **Download ZIP**, e extrai o ficheiro.
-2. Abre `Portal Gremlin.cmd`. Para o teres no Ambiente de Trabalho, com o ícone dele, abre uma vez `Criar atalho.cmd`.
+2. Abre `Portal Gremlin.cmd`. Para o teres no Ambiente de Trabalho, com o ícone dele, abre uma vez `Create shortcut.cmd`.
    O Windows pode avisar-te, porque o ficheiro veio da internet. Se confias nele, escolhe **Mais informações** e **Executar mesmo assim**. O código está todo aqui para o leres antes.
 3. Na página de início, escolhe um guia sugerido ou cola o link do teu e segue as indicações.
 
@@ -72,7 +72,7 @@ Não descarrega a build por ti, porque alguns destes sites não deixam que um pr
 
 **Para o teu computador.**
 
-- Não tem conta, login nem rastreio. Os teus dados ficam em `%LOCALAPPDATA%\Portal Gremlin`; apaga essa pasta para recomeçar. Se criares uma pasta chamada `pessoal` ao lado de `app`, ficam lá.
+- Não tem conta, login nem rastreio. Os teus dados ficam em `%LOCALAPPDATA%\Portal Gremlin`; apaga essa pasta para recomeçar. Se criares uma pasta chamada `personal` ao lado de `app`, ficam lá.
 - Sozinha, só se liga a três sítios, nunca envia nada sobre ti, e podes desligar cada um em Opções:
   - GitHub, uma vez por dia, para os dados públicos do Path of Building. São lidos como texto e nunca executados.
   - [poe2scout.com](https://poe2scout.com), de 4 em 4 horas, para a lista de preços. Pede a lista toda, não os teus itens.
@@ -98,7 +98,7 @@ A aplicação vê o registo uma vez por segundo e só faz o resto quando algo mu
 
 ## Limites conhecidos
 
-- Só funciona com o jogo em inglês.
+- Só funciona com o jogo em inglês. A aplicação existe em inglês e português: abre em português num Windows em português, e em inglês em todos os outros.
 - Não compara armas de feitiços (wands, staves, sceptres) e, com duas armas, só conta uma.
 - Cada personagem tem o seu equipamento, loot, stash, skills e build; as orbs, runas e gems são comuns a todas.
 - O jogo não regista com que personagem entraste, por isso a aplicação só dá pela troca quando ela sobe de nível. Podes mudá-la à mão no topo da janela; ao reabrir, volta a contar a última que subiu de nível.
@@ -111,7 +111,7 @@ Conta um erro ou pede uma função em [Issues](../../issues). Para traduzir, esc
 
 ## Licença
 
-[MIT](LICENSE). Os dados de gems, passivas e itens vêm do Path of Building Community: ver [THIRD_PARTY.md](THIRD_PARTY.md). Os guias usados para os conselhos estão no separador Guia da aplicação. O gremlin, o ícone e as paisagens em `app/arte/` foram feitos com inteligência artificial (Google Gemini); nada disso vem do jogo. As imagens dos itens e das skills são da Grinding Gear Games: não estão neste repositório, e a aplicação descarrega-as para o teu computador quando precisa delas.
+[MIT](LICENSE). Os dados de gems, passivas e itens vêm do Path of Building Community: ver [THIRD_PARTY.md](THIRD_PARTY.md). Os guias usados para os conselhos estão no separador Guia da aplicação. O gremlin, o ícone e as paisagens em `app/art/` foram feitos com inteligência artificial (Google Gemini); nada disso vem do jogo. As imagens dos itens e das skills são da Grinding Gear Games: não estão neste repositório, e a aplicação descarrega-as para o teu computador quando precisa delas.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 

@@ -453,7 +453,7 @@
     "Troca de arma mais ou menos a cada 10 níveis. É o que mais dano te dá.",
     "Se eu disser VER PREÇO, não o destruas. Dos outros, com qualidade ou sockets: Salvage Bench. Azuis e amarelos: vende se faltar gold, senão disenchant."
    ],
-   "arte": "guia-cidade",
+   "arte": "guide-town",
    "imgs": [
     "Scroll of Wisdom",
     "Gold",
@@ -466,7 +466,7 @@
    "de": 1,
    "ate": 67,
    "linhas": [],
-   "arte": "guia-compras",
+   "arte": "guide-shopping",
    "niveis": [
     [
      8,
@@ -560,7 +560,7 @@
     "Ato 2: prioridade a fogo e raio, com frio acima de 0. Ato 4: as três em 75%.",
     "Um mod de leech de mana num anel ou nas luvas resolve a falta de mana."
    ],
-   "arte": "guia-defesa",
+   "arte": "guide-defence",
    "imgs": [
     "Prismatic Ring",
     "Ruby Ring",
@@ -576,7 +576,7 @@
     "Cada golpe que levas tira Honour. Se chegar a 0, falhas, mas podes repetir.",
     "Com melee é mais difícil. Se falhares, sobe uns níveis e volta."
    ],
-   "arte": "guia-trial",
+   "arte": "guide-trial",
    "imgs": [
     "Djinn Barya",
     "",
@@ -593,7 +593,7 @@
     "Se o ecrã está fluido mas a personagem salta, muda de servidor no login.",
     "Alt em cima do item mostra os mods com tiers."
    ],
-   "arte": "guia-opcoes"
+   "arte": "guide-settings"
   },
   {
    "titulo": "Antes de entrar em mapas",
@@ -609,7 +609,7 @@
     "Charms contra Freeze, Ignite e Bleed.",
     "Exalted, Chaos e Divine guardados para comprar as peças que faltam."
    ],
-   "arte": "guia-mapas",
+   "arte": "guide-maps",
    "imgs": [
     "Prismatic Ring",
     "",
