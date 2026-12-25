@@ -1,0 +1,1447 @@
+"""Correr: python testes/test_app.py (não toca no jogo nem nos teus ficheiros)."""
+import ast
+import ctypes
+import hashlib
+import http.client
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from urllib.parse import unquote
+
+TMP = tempfile.mkdtemp()
+os.environ["GREMLIN_PASTA"] = TMP
+os.environ["GREMLIN_PORTA"] = "8791"  # nunca a da aplicação aberta
+POB = tempfile.mkdtemp()
+os.environ["GREMLIN_POB"] = POB
+BUILDS = Path(tempfile.mkdtemp())
+os.environ["GREMLIN_BUILDS"] = str(BUILDS)
+BAIXADOS = Path(tempfile.mkdtemp())
+os.environ["GREMLIN_TRANSFERENCIAS"] = str(BAIXADOS)
+G = "Metadata/Items/Gems/"
+fase = lambda de, ate, *skills: [{"id": G + s, "level_interval": [de, ate], "support_skills": [{"id": G + x} for x in xs]} for s, *xs in skills]
+TITAN = {"name": "Titan", "link": "https://maxroll.gg/poe2/planner/exemplo1", "ascendancy": "Warrior1",
+         "passives": [{"id": "melee17", "additional_text": "<b>{<m>{Allocation Step #9}}"}],
+         "skills": fase(1, 22, ["SkillGemBoneshatter", "SupportGemImpactShockwave"], ["SkillGemRollingSlam"]),
+         "inventory_slots": [{"inventory_id": "Weapon1", "additional_text": "<b>{Leaden Greathammer (Str Base)}"}]}
+ARCO = {"name": "Arco", "passives": [{"id": "melee17"}, {"id": "nao_existe"}],  # o mínimo que um ficheiro pode trazer
+        "skills": fase(1, 30, ["SkillGemLightningArrow", "SupportGemMartialTempo"], ["SkillGemHeraldOfAsh"]) + fase(31, 100, ["SkillGemLightningArrow"])}
+(BUILDS / "arco.build").write_text(json.dumps(ARCO), encoding="utf-8")
+(BUILDS / "titan.build").write_text(json.dumps(TITAN), encoding="utf-8")
+os.utime(BUILDS / "arco.build", (1, 1))  # a mais recente é a do Titan
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+import app as A  # noqa: E402
+import atualizar as U  # noqa: E402
+import nucleo as n  # noqa: E402
+import rede  # noqa: E402
+import windows as W  # noqa: E402
+
+A.achar_log = lambda: Path(TMP) / "Client.txt"  # nunca o registo do jogo de quem corre os testes
+A.k32.GetUserDefaultUILanguage = lambda: 0x816  # os testes leem os textos em português, seja qual for o Windows
+
+
+def item(classe, raridade, nome, *linhas):
+    return "\n".join([f"Item Class: {classe}", f"Rarity: {raridade}", nome, "--------", *linhas])
+
+
+MACA = item("Two Hand Maces", "Rare", "Iron Verdict\nOak Greathammer", "Physical Damage: 24-44 (augmented)",
+            "Lightning Damage: 2-18 (lightning)", "Attacks per Second: 1.05", "--------", "Requires: Level 6, 11 Str",
+            "--------", "Sockets: S ", "--------", "56(50-64)% increased Physical Damage")
+BOTAS = item("Boots", "Rare", "Swift Path\nRough Greaves", "Armour: 27 (augmented)", "--------", "+26(20-29) to maximum Life",
+             "+8(6-10)% to Lightning Resistance", "+10% to Cold Resistance (rune)")
+GEM = item("Uncut Support Gems", "Currency", "Uncut Support Gem (Level 2)", "Creates a Support Gem")
+
+
+class Itens(unittest.TestCase):
+    def test_ler(self):
+        m, b = n.ler_item(MACA), n.ler_item(BOTAS)
+        self.assertEqual((m["dps"], m["sockets"], m["nivel"], m["slot"]), (46.2, 1, 6, "Arma"))
+        self.assertEqual((b["stats"]["vida"], b["stats"]["Raio"], b["runas"]["Frio"]), (26, 8, 10))
+        self.assertNotIn("Frio", b["stats"])
+        self.assertTrue(n.e_item("\ufeffItem Class: Rings"))
+        self.assertFalse(n.e_item("uma password qualquer"))
+
+    def test_veredictos(self):
+        eq = [n.ler_item(MACA), n.ler_item(BOTAS)]
+        v = lambda t, nv=19: n.avaliar(n.ler_item(t), eq, nv, build={"armas": {"Two Hand Maces"}, "charms": []})[0]
+        melhor = lambda req: item("Two Hand Maces", "Magic", "Boa", "Physical Damage: 50-80", "Attacks per Second: 1.05", f"Requires: Level {req}")
+        self.assertEqual(v(melhor(16)), "EQUIPAR")
+        self.assertEqual(v(melhor(28)), "GUARDAR")
+        self.assertEqual(v(item("Daggers", "Magic", "Faca", "Quality: +5% (augmented)")), "SALVAGE")
+        self.assertEqual(v(item("Daggers", "Magic", "Faca", "Sockets: S")), "SALVAGE")
+        self.assertEqual(v(item("Daggers", "Magic", "Faca")), "DISENCHANT")
+        self.assertEqual(v(item("Daggers", "Normal", "Faca")), "VENDER")
+        self.assertEqual(v(item("Daggers", "Unique", "Faca\nX")), "GUARDAR")
+        self.assertEqual(v(item("Boots", "Rare", "Botas", "Unidentified")), "IDENTIFICAR")
+        self.assertEqual(v(GEM), "GUARDAR")
+        self.assertEqual(v(BOTAS), "GUARDAR")  # já vestido
+        self.assertEqual(v(BOTAS.replace("Swift Path", "Irma")), "TALVEZ")
+        self.assertEqual(v(item("Boots", "Magic", "Falta", "Requires: Level 5, 90 (unmet) Str", "+80 to maximum Life")), "GUARDAR")
+
+    def test_runas_contam_dos_dois_lados(self):
+        """O que se perde com a troca inclui as runas do item antigo, nas armaduras e nas armas."""
+        meu = item("Body Armours", "Rare", "Stone Shell\nX", "Armour: 240", "+10 to maximum Life", "+60 to maximum Life (rune)")
+        novo = item("Body Armours", "Rare", "Novo\nX", "Armour: 300", "+30 to maximum Life")
+        v, r = n.avaliar(n.ler_item(novo), [n.ler_item(meu)])
+        self.assertEqual((v, "-40 vida" in r[0], "se lhe puseres runas" in " ".join(r)), ("TALVEZ", True, True))
+        self.assertIn(["vida", 30, 70], n.comparar(n.ler_item(novo), [n.ler_item(meu)])[1])
+        arma = lambda nome, dano, *m: n.ler_item(item("Two Hand Maces", "Rare", nome + "\nX", f"Physical Damage: {dano}", "Attacks per Second: 1.0", *m))
+        minha = arma("Minha", "70-82", "50% increased Physical Damage", "28% increased Physical Damage (rune)")
+        self.assertEqual((minha["dps"], minha["dps_sem_runas"]), (76, 64))
+        v, r = n.avaliar(arma("Nova", "68-76"), [minha])
+        self.assertEqual((v, "se lhe puseres runas" in " ".join(r)), ("TALVEZ", True))
+
+    def test_nao_destruir_o_que_vale(self):
+        mod = lambda *ts: [l for t in ts for l in (f'{{ Prefix Modifier "X" (Tier: {t}) }}', "+30 to maximum Life")]
+        v = lambda *a: n.avaliar(n.ler_item(item(*a)), [], build={"armas": {"Two Hand Maces"}, "charms": []})[0]
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", *mod(1, 2, 9)), "VER PREÇO")
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", "Sockets: S", *mod(3, 3, 3)), "VER PREÇO")
+        self.assertEqual(v("Bows", "Rare", "Fraco\nX", *mod(1, 5, 6)), "DISENCHANT")
+        self.assertEqual(v("Bows", "Normal", "Bow", "Quality: +25% (augmented)"), "VER PREÇO")
+        self.assertEqual(v("Bows", "Normal", "Bow", "Quality: +20% (augmented)"), "SALVAGE")
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", "Item Level: 82", *mod(1, 7, 8)), "DISENCHANT")  # só vida T1
+        self.assertEqual(v("Boots", "Rare", "Bom\nX", "Item Level: 82", '{ Prefix Modifier "X" (Tier: 1) }', "35% increased Movement Speed (fractured)"), "EQUIPAR")
+        self.assertIn("pseudo_total_elemental", str(n.filtros_trade(n.ler_item(item("Rings", "Rare", "A\nB", "+20% to all Elemental Resistances")), {"geral": {}, "local": {}})))
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", "Item Level: 82", *mod(5, 7, 8)), "DISENCHANT")
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", "+3(2-4) to Level of all Projectile Skills"), "VER PREÇO")
+        self.assertEqual(v("Bows", "Rare", "Bom\nX", "+30 to maximum Life (fractured)"), "VER PREÇO")
+        self.assertEqual((v("Bows", "Normal", "Bow", "Item Level: 82"), v("Bows", "Normal", "Bow", "Item Level: 80")), ("VER PREÇO", "VENDER"))
+
+    def test_arma_conta_niveis_e_separa_o_fisico(self):
+        arma = lambda nome, dano, *m: n.ler_item(item("Two Hand Maces", "Rare", nome + "\nX", f"Physical Damage: {dano}", "Attacks per Second: 1.0", *m))
+        minha, b = arma("Minha", "90-110", "+4 to Level of all Melee Skills"), {"armas": {"Two Hand Maces"}, "charms": []}
+        v = lambda x, e=minha, **k: n.avaliar(x, [e], build={**b, **k})
+        self.assertEqual(v(arma("Sem", "98-118"))[0], "TALVEZ")
+        self.assertEqual(v(arma("Mais", "88-108", "+7 to Level of all Melee Skills"))[0], "EQUIPAR")
+        fogo, lisa = arma("Fogo", "40-60", "Fire Damage: 80-120"), arma("Lisa", "70-90")
+        self.assertEqual((v(fogo, lisa)[0], "80 para 50" in " ".join(v(fogo, lisa)[1])), ("TALVEZ", True))
+        self.assertEqual(v(fogo, lisa, elemental=True)[0], "EQUIPAR")
+        self.assertIn(["DPS físico", 50, 80], n.comparar(fogo, [lisa])[1])
+
+    def test_perdas_de_resistencia_e_requisitos(self):
+        a, b = (n.ler_item(item("Gloves", "Rare", x + "\nX", *m)) for x, *m in (("Res", "+36% to Fire Resistance", "+6 to Intelligence"), ("Vida", "+600 to maximum Life")))
+        botas = n.ler_item(item("Boots", "Rare", "Ghost\nX", "Requires: Level 20, 14 Int"))
+        uso = lambda mapas: {"atr": {"Int": 18}, "pede": {}, "spirit": [], "mapas": mapas}
+        r = " ".join(n.perdas(b, a, {"Fogo": 72}, uso(True), [botas]))
+        self.assertEqual(("Fogo desce para 36%" in r, "Ghost pede 14" in r), (True, True))
+        self.assertEqual(n.perdas(b, a, {"Fogo": 72}, {**uso(False), "atr": {}}, [botas]), [])
+        self.assertIn("Fogo desce para 4%", " ".join(n.perdas(b, a, {"Fogo": 40}, uso(False))))
+
+    def test_perdas_e_spirit(self):
+        meu = item("Amulets", "Rare", "Meu\nX", "+22 to Dexterity", "+40 to Spirit", "+10 to maximum Life")
+        uso = {"atr": {"Dex": 29}, "pede": {"Str": 0, "Dex": 25, "Int": 0}, "spirit": ["Herald of Ash"]}
+        ava = lambda novo, velho=meu, res=None: n.avaliar(n.ler_item(novo), [n.ler_item(velho)], resist=res, uso=uso)
+        v, r = ava(item("Amulets", "Rare", "Vida\nX", "+120 to maximum Life"))
+        self.assertEqual((v, "Ficas com 7 Dex" in " ".join(r), "Perdes 40 Spirit" in " ".join(r)), ("TALVEZ", True, True))
+        self.assertEqual(ava(item("Amulets", "Rare", "Tudo\nX", "+120 to maximum Life", "+22 to Dexterity", "+40 to Spirit"))[0], "EQUIPAR")
+        v, r = ava(item("Body Armours", "Rare", "S\nX", "+36 to Spirit"), item("Body Armours", "Rare", "M\nX", "+150 to maximum Life"))
+        self.assertEqual((v, "36 Spirit" in " ".join(r)), ("TALVEZ", True))
+        fogo = item("Rings", "Rare", "F\nX", "+40% to Fire Resistance")
+        v, r = n.avaliar(n.ler_item(item("Rings", "Rare", "V\nX", "+150 to maximum Life")), [n.ler_item(fogo)] * 2, resist={"Fogo": 80}, uso=uso)
+        self.assertEqual((v, "Fogo desce para 40%" in " ".join(r)), ("TALVEZ", True))
+
+    def test_mods_que_nao_sabe_contar(self):
+        i = n.ler_item(item("Amulets", "Rare", "A\nX", "{ Suffix Modifier }", "20(10-28)% increased Cast Speed", "+20 to maximum Life", "--------", "Texto solto"))
+        self.assertEqual(i["outros"], ["20% increased Cast Speed"])
+        self.assertIn("Cast Speed", " ".join(n.avaliar(i, [n.ler_item(item("Amulets", "Rare", "B\nX", "+90 to maximum Life"))])[1]))
+        self.assertEqual(n.ler_item(item("Boots", "Rare", "A\nX", "{ Prefix Modifier }", "21% increased Armour"))["outros"], [])
+
+    def test_equipar_aneis(self):
+        an = [item("Rings", "Rare", f"A{i}", f"+{i}0 to maximum Life") for i in (1, 2, 3)]
+        l, s = n.equipar(an[:1], an[1])
+        self.assertEqual((len(l), s), (2, None))
+        l, s = n.equipar(l, an[2])
+        self.assertEqual((len(l), s), (2, an[0]))
+
+
+class Captura(unittest.TestCase):
+    def setUp(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        self.a = A.App()
+
+    def test_gems_repetidas_contam(self):
+        for _ in range(3):  # no modo Loot: as gems reconhecem-se sozinhas
+            self.a.receber(GEM)
+        self.assertEqual(n.contar_materiais(n.ler_lista(A.F["materiais"]))[0]["total"], 3)
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual(len(n.ler_lista(A.F["materiais"])), 2)
+        self.a.mudar_modo("equipado")  # e no outro modo também
+        self.a.receber(GEM)
+        self.assertEqual(len(n.ler_lista(A.F["materiais"])), 3)
+        self.assertTrue(self.a.acao({"a": "limpar_materiais"}))  # só o botão limpa, com cópia e com volta atrás
+        self.assertEqual((n.ler_lista(A.F["materiais"]), len(n.ler_lista(Path(TMP) / "materiais.anterior.txt"))), ([], 3))
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual(len(n.ler_lista(A.F["materiais"])), 3)
+
+    def test_precos_e_comparacao(self):
+        unico = item("Two Hand Maces", "Unique", "Hoghunt\nFelled Greatclub", "Physical Damage: 5-6", "Attacks per Second: 1.0", "--------", "Requires: Level 1")
+        self.a.listas["equipado"] = [MACA]
+        self.assertIn("Vê por quanto", " ".join(self.a.avaliar(unico)[2]))  # sem preço, manda ver
+        self.a.precos = {"liga": "Liga & Cia", "divine": 300.0, "quando": 1, "itens": {"Hoghunt": 1, "Exalted Orb": 1, "Iron Verdict": 9}}
+        self.assertEqual(self.a.avaliar(unico)[1], "TALVEZ")
+        self.a.precos["itens"]["Hoghunt"] = 450
+        _, v, r = self.a.avaliar(unico)
+        self.assertEqual((v, "1.5 Divine Orb" in " ".join(r)), ("GUARDAR", True))
+        self.a.listas["stash"] = [unico, MACA.replace("24-44", "1-2")]
+        x, raro = self.a.ver()["stash"]
+        self.assertEqual((x["contra"]["nome"], x["contra"]["linhas"][0][0], x["preco"]), ("Iron Verdict", "DPS", "1.5 Divine Orb"))
+        self.assertTrue(x["trade"].startswith("https://www.pathofexile.com/trade2/search/poe2/Liga%20%26%20Cia?q=%7B"))
+        self.assertIsNone(raro["preco"])  # um raro não tem preço certo, mesmo com o nome de outro item
+        self.a.acao({"a": "cfg", "k": "precos", "v": False})
+        self.assertIsNone(self.a.ver()["stash"][0]["preco"])
+
+    def test_trade_e_depois_da_troca(self):
+        filtro = lambda url: json.loads(unquote(url.split("?q=")[1]))["query"]
+        anel = item("Rings", "Rare", "Doom Loop\nRuby Ring", "+40 to maximum Life", "+30% to Fire Resistance", "10% increased Rarity of Items found")
+        meu = item("Rings", "Rare", "Old Loop\nSapphire Ring", "+20 to maximum Life", "+25% to Cold Resistance")
+        self.a.listas["equipado"], self.a.listas["loot"] = [meu, meu.replace("+20", "+90"), MACA], [anel, MACA.replace("Iron Verdict", "Outra")]
+        self.a.sk["atr"] = {"Str": 50}
+        v = self.a.ver()
+        arma, x = sorted(v["loot"], key=lambda i: i["slot"] != "Arma")
+        q = filtro(x["trade"])
+        self.assertEqual(q["filters"]["type_filters"]["filters"]["category"]["option"], "accessory.ring")
+        self.assertEqual({f["id"].split("_")[-1] if "life" in f["id"] else f["id"].split("_")[2]: f["value"]["min"] for f in q["stats"][0]["filters"]}, {"life": 32, "fire": 24})
+        self.assertIn("pdps", filtro(arma["trade"])["filters"]["equipment_filters"]["filters"])
+        d = {k: b - a for k, a, b in x["contra"]["depois"]}
+        self.assertEqual((d["Fogo"], d["Frio"], "Str" in d), (30, -25, False))
+        melhor = {s["slot"]: s["itens"][0]["trade"] for s in v["slots"] if s["itens"]}
+        self.assertGreater(filtro(melhor["Arma"])["filters"]["equipment_filters"]["filters"]["pdps"]["min"], self.a.item(MACA)["dps_fis"])
+
+    def test_conselhos_que_enganavam(self):
+        botas = lambda mov, vida, nome: item("Boots", "Rare", f"{nome}\nIron Greaves", f"{mov}% increased Movement Speed", f"+{vida} to maximum Life")
+        anel = lambda nome, vida: item("Rings", "Rare", f"{nome}\nIron Ring", f"+{vida} to maximum Life")
+        v = lambda t: self.a.avaliar(t)[1:]
+        self.a.listas["equipado"] = [botas(20, 10, "Velhas"), anel("Um", 10), MACA]
+        self.assertEqual(v(botas(10, 90, "Novas"))[0], "TALVEZ")
+        self.assertIn("velocidade de movimento", str(v(botas(10, 90, "Novas"))))
+        self.assertEqual(v(botas(30, 1, "Rapidas"))[0], "EQUIPAR" if n.pontos(n.ler_item(botas(30, 1, "x"))) > n.pontos(n.ler_item(botas(20, 10, "x"))) * 1.05 + 2 else "TALVEZ")
+        # dois lugares de anel e um vazio: não há troca nem comparação
+        self.a.listas["loot"] = [anel("Dois", 40)]
+        x = self.a.ver()["loot"][0]
+        self.assertEqual((x["v"], x["contra"], "lugar vazio" in str(x["r"])), ("EQUIPAR", None, True))
+        self.assertIsNone(x["contra2"])
+        self.a.listas["loot"], self.a.listas["equipado"] = [anel("Dois", 40), anel("Três", 50), anel("Quatro", 60)], [MACA]
+        self.assertEqual(sorted((x["nome"], x["v"]) for x in self.a.ver()["loot"]), [("Dois", "GUARDAR"), ("Quatro", "EQUIPAR"), ("Três", "EQUIPAR")])
+        self.assertEqual(n.ler_item(item("Rings", "Rare", "A\nB", "-10 to Strength"))["stats"], {"Strength": -10})
+        self.assertIn("Trial", str(v(item("Trial Coins", "Currency", "Djinn Barya"))))
+        way = item("Waystones", "Rare", "Mapa\nWaystone (Tier 10)", "-12% maximum Player Resistances", "Players are Cursed")
+        self.assertEqual((v(way)[0], "-12%" in str(v(way)), "Cursed" in str(v(way))), ("TALVEZ", True, False))
+
+    def test_armas_em_pe_de_igualdade(self):
+        arma = lambda nome, dano, *m: n.ler_item(item("Two Hand Maces", "Rare", nome + "\nX", f"Physical Damage: {dano}", "Attacks per Second: 1.0", *m))
+        v, r = n.avaliar(arma("Nova", "95-95"), [arma("Minha", "100-100", "Quality: +20% (augmented)")])
+        self.assertEqual((v, "114 DPS" in str(r)), ("TALVEZ", True))
+        # o Path of Building não traz o crítico: não é uma melhoria
+        v, r = n.avaliar(arma("Nova", "100-100", "Critical Hit Chance: 8.5%"), [arma("Minha", "100-100")])
+        self.assertEqual((v, "crítico" in str(r)), ("TALVEZ", False))
+        way = n.ler_item(item("Waystones", "Rare", "Mapa\nWaystone (Tier 15)", "-12% maximum Player Resistances"))
+        self.assertEqual(n.avaliar_stash(way, [], 85), n.avaliar(way, [], 85))
+
+    def test_novato_nao_guarda_lixo(self):
+        self.a.log.nivel = 10
+        self.assertEqual(self.a.atr_da_build(), {"Str"})
+        v = lambda t: self.a.avaliar(t)[1:]
+        luva = lambda pede, *m: item("Gloves", "Rare", "Grim\nLuvas", f"Requires: Level 8, {pede}", "+30 to maximum Life", *m)
+        x = v(luva("90 (unmet) Dex"))
+        self.assertEqual((x[0], "não usa" in str(x)), ("DISENCHANT", True))
+        self.assertEqual(v(luva("90 (unmet) Str"))[0], "GUARDAR")
+        self.assertEqual(v(item("Gloves", "Normal", "Luvas", "Requires: Level 28", "Armour: 90"))[0], "VENDER")
+        eq = [n.ler_item(item("Wands", "Rare", "Minha\nX"))]
+        self.assertIsNone(n.comparar(n.ler_item(item("Wands", "Rare", "Outra\nX")), eq))
+        ha = self.a.so_o_que_ja_ha(["Usa Earthshatter.", "Rola depois de atacar."])
+        self.assertEqual(ha, ["Rola depois de atacar."])
+
+    def test_quase_igual_avisa_do_que_se_perde(self):
+        self.a.log.nivel, self.a.sk["atr"] = 40, {"Str": 90}
+        amu = lambda nome, *m: item("Amulets", "Rare", f"{nome}\nAmber Amulet", *m)
+        maca = item("Two Hand Maces", "Rare", "Pesada\nX", "Requires: Level 30, 86 Str", "Physical Damage: 50-60", "Attacks per Second: 1.0")
+        self.a.listas["equipado"] = [maca, amu("Velho", "+80 to maximum Life", "+15 to Strength")]
+        x = self.a.avaliar(amu("Novo", "+86 to maximum Life"))[1:]
+        self.assertEqual((x[0], "deixas de o poder usar" in str(x), "Troca só se" in str(x)), ("TALVEZ", True, False))
+        # mapas: a maça de uma mão que o guia pede não é para destruir
+        self.a.log.mapas = True
+        self.a.dados["armas_mapas"] = ["One Hand Maces"]
+        uma = item("One Hand Maces", "Rare", "Curta\nX", "Physical Damage: 5-6", "Attacks per Second: 1.0")
+        self.assertEqual(self.a.avaliar(uma)[1], "GUARDAR")
+
+    def test_filtros_do_trade(self):
+        t = item("Amulets", "Rare", "Loath\nGold Amulet", "Item Level: 80", "--------", '{ Suffix Modifier "x" (Tier: 1) }', "19% increased Rarity of Items found",
+                 '{ Prefix Modifier "y" (Tier: 1) }', "25% increased Light Radius", '{ Suffix Modifier "z" (Tier: 3) }', "+15% to Cold Resistance")
+        i = n.ler_item(t)
+        f = {x[1]: x for x in n.filtros_trade(i, self.a.tab_trade)}
+        self.assertEqual((f["frio" if "frio" in f else "Frio"][2:], f["19% increased Rarity of Items found"][2:]), ([12, True], [15.2, True]))
+        self.assertIn("melhor tier", n.topo(i))
+        luz = n.ler_item(t.replace("19% increased Rarity of Items found", "+5 to maximum Mana"))
+        self.assertEqual(n.topo(luz), "")  # um T1 de luz não vale nada
+        peito = n.ler_item(item("Body Armours", "Rare", "Coat\nVaal Robe", "Energy Shield: 520 (augmented)", "+95 to maximum Energy Shield"))
+        self.assertIn('"es": {"min": 416}', json.dumps(n.parecidos(peito, [])))
+
+    def test_modo_equipado_nao_fica_esquecido(self):
+        self.a.listas["equipado"] = [MACA]
+        self.a.acao({"a": "modo", "v": "equipado"})
+        fraca = MACA.replace("24-44", "1-2").replace("Iron Verdict", "Bad Stick")
+        self.a.avisos.queue.clear()
+        self.a.receber(fraca)
+        self.assertIn("Iron Verdict era melhor", str(self.a.avisos.queue))
+        self.diz('Generating level 5 area "G1_4" with seed 1', "[SCENE] Set Source [The Grelwood]")
+        self.assertEqual(self.a.cfg["modo"], "loot")
+
+    def test_unico_caro_diz_sempre_o_preco(self):
+        self.a.precos = {"liga": "L", "divine": 300.0, "quando": 1, "itens": {"Headhunter": 90000}}
+        hh = item("Belts", "Unique", "Headhunter\nHeavy Belt", "+50 to maximum Life")
+        v, r = self.a.avaliar(hh)[1:]
+        self.assertEqual((v, "300.0 Divine Orb" in " ".join(r)), ("EQUIPAR", True))
+
+    def test_arma_por_agora(self):
+        self.a.log.nivel = 3
+        arma = lambda c, d, *m: item(c, "Magic", c, f"Physical Damage: {d}", "Attacks per Second: 1.0", *m)
+        self.a.listas["equipado"] = [arma("Two Hand Maces", "10-14")]
+        v = lambda *x: self.a.avaliar(arma(*x))[1]
+        self.assertEqual((v("One Hand Maces", "20-24"), v("One Hand Maces", "12-14"), v("Bows", "20-24"), v("One Hand Maces", "20-24", "Requires: Level 9")),
+                         ("USAR POR AGORA", "DISENCHANT", "DISENCHANT", "GUARDAR"))
+        self.a.listas["equipado"] = [arma("One Hand Maces", "20-24")]  # e depois compara com ela, em vez de dizer que não há arma
+        self.assertEqual((v("Two Hand Maces", "10-14"), v("Two Hand Maces", "30-34")), ("DISENCHANT", "EQUIPAR"))
+
+    def diz(self, *linhas):
+        """Passa estas linhas pelo registo e devolve o que apareceu por cima do jogo."""
+        self.a.cfg["lembrete"] = "nunca"  # com o lembrete ligado, os da zona, boss, bónus e cidade ficam só nele
+        ev = [e for l in linhas if (e := self.a.log.linha("2026/12/22 14:35:07 123 a1 [INFO Client 1] " + l))]
+        while not self.a.avisos.empty():
+            self.a.avisos.get()
+        self.a.novidades(ev)
+        out = []
+        while not self.a.avisos.empty():
+            t, l, *_ = self.a.avisos.get()
+            out.append(t + " | " + " ".join(l))
+        return out
+
+    def test_ajuda_nas_mortes(self):
+        cena = lambda z, area: (f'Generating level 5 area "{area}" with seed 1', f"[SCENE] Set Source [{z}]")
+        morre = ": Eu has been slain."
+        self.a.listas["materiais"], self.a.listas["equipado"] = [item("Augment", "Currency", "Lesser Desert Rune")], [MACA]
+        self.diz(": Eu (Warrior) is now level 5", *cena("The Red Vale", "G1_5"), *[morre] * 4, *cena("Hunting Grounds", "G1_7"), morre)
+        self.assertEqual([x for x in self.diz(morre) if "Já morreste" in x], [])
+        aviso = " ".join(self.diz(morre))  # terceira aqui, embora noutra zona tenha morrido mais
+        self.assertIn("Já morreste 3 vezes em Hunting Grounds", aviso)
+        self.assertIn("Lesser Desert Rune", aviso)
+        alerta = lambda: [x[1] for x in self.a.ver()["alertas"] if x[0] == "mortes"]
+        self.assertTrue(alerta())
+        self.diz(*cena("Clearfell Encampment", "G1_town"))
+        self.assertTrue(alerta())  # na cidade continua à vista
+        self.diz(*cena("Freythorn", "G1_8"))
+        self.assertEqual(alerta(), [])
+
+    def test_mortes_so_fala_do_dano_do_boss(self):
+        self.a.resist, self.a.listas["equipado"] = lambda: {"Fogo": -20, "Frio": 10, "Raio": 0}, [MACA]
+        def diz(dano):
+            b = next(b for b in self.a.dados["bosses"] if b["dano"] == dano)
+            self.a.log.morreu_em = b["zonas"][0]
+            return " ".join(self.a.ajuda_mortes())
+        self.assertIn("mais baixa é frio, cerca de 10%", diz("Físico, frio"))
+        self.assertIn("mais baixa é fogo, cerca de -20%", diz("Físico"))
+
+    def test_guia_diz_que_skills_faltam(self):
+        a, b = [x["skill"] for x in self.a.barra() if x["pode"]][:2]
+        g = {"linhas": [f"Usa {a} e depois {b}."]}
+        self.a.sk["tenho"] = {}
+        self.assertEqual(self.a.falta_no_guia(g), [])  # não marcou nada: não se sabe
+        self.a.sk["tenho"] = {a: True}
+        self.assertEqual(self.a.falta_no_guia(g), [b])
+
+    def test_build_de_outra_classe(self):
+        fala = lambda classe: " ".join(self.diz("Async connecting to a.login.com", f": {classe} ({classe}) is now level 4"))
+        self.assertNotIn("não é para a tua", fala("Warrior"))
+        self.assertNotIn("não é para a tua", fala("Titan"))  # depois de ascender
+        self.assertNotIn("não é para a tua", fala("Patrulheira"))  # jogo noutra língua: não sabe, não acusa
+        aviso = fala("Sorceress")
+        self.assertIn("A build é de Warrior e tu jogas com Sorceress", aviso)
+        self.assertNotIn("Próximo ponto", aviso)
+        self.assertEqual((self.a.ver()["inicio"]["diz"][1][0], self.a.ver()["alertas"][0][0]), ("Esta build não é para a tua personagem.", "build"))
+        self.assertIn("Sorceress", fala("Stormweaver"))
+
+    def test_skill_nova_diz_o_que_gasta(self):
+        self.a.sk["atr"] = {"Str": 10}
+        x = self.a.precisa("Herald of Ash")
+        self.assertEqual([p in x for p in ("Uncut Spirit Gem de nível 4", "21 Str", "Gasta 30 Spirit", "Só tens 10 Str")], [True] * 4)
+
+    def test_nao_se_contradiz_com_a_arma(self):
+        self.a.log.nivel = 15
+        velha = item("Two Hand Maces", "Normal", "Wooden Club", "Physical Damage: 5-6", "Attacks per Second: 1.0")
+        self.a.listas["equipado"], self.a.listas["materiais"] = [velha], [item("Stackable Currency", "Currency", "Orb of Transmutation")]
+        v = self.a.ver()
+        self.assertEqual(([x[0] for x in v["alertas"] if x[0] in ("arma", "vestir")], len(v["melhorias"])), (["arma"], 1))
+        self.a.listas["loot"] = [MACA]
+        v = self.a.ver()
+        self.assertEqual(([x[0] for x in v["alertas"] if x[0] in ("arma", "vestir")], v["melhorias"]), (["vestir"], []))
+        self.assertIn("Veste Iron Verdict.", [x[0] for x in v["inicio"]["diz"]])
+
+    def test_diz_onde_arranjar_a_arma(self):
+        self.a.log.nivel, self.a.log.ato_max, self.a.sk["atr"] = 28, 2, {"Str": 63}
+        self.a.listas["equipado"] = [item("Two Hand Maces", "Rare", "Old Hammer", "Studded Greatclub", "Physical Damage: 53-79", "Attacks per Second: 1.15", "--------", "Requires: Level 16, 31 Str")]
+        diz = lambda: next(x[1] for x in self.a.ver()["alertas"] if x[0] == "arma")
+        self.assertEqual([x in diz() for x in ("Temple Maul (nível 28)", "76 DPS", "Shambrin", "Risu", "Transmutation")], [True] * 4 + [False])
+        self.a.listas["materiais"] = [item("Stackable Currency", "Currency", "Orb of Transmutation")]
+        self.assertIn("a tua Orb of Transmutation", diz())
+        self.a.sk["atr"] = {"Str": 45}  # não manda procurar o que ele ainda não pode usar
+        self.assertIn("Cultist Greathammer (nível 22)", diz())
+        self.a.bases = {k: v[:4] for k, v in self.a.bases.items()}  # dados guardados por uma versão antiga
+        self.a.log.ato_max = 5
+        self.assertIn("Vê os vendedores da cidade", diz())
+        self.assertNotIn("Procura uma", diz())
+        self.assertEqual(n.melhor_base({"X": ["Wands", 0, 0, 1.4, [1, 0, 0, 0]]}, {"Wands"}, 50, {}), None)
+
+    def test_ficou_para_tras_so_ao_sair_a_serio(self):
+        cena = lambda z: f"[SCENE] Set Source [{z}]"
+        self.diz(": Eu (Warrior) is now level 2", cena("Clearfell"))
+        self.assertNotIn("Ficou para trás", " ".join(self.diz(cena("Mud Burrow"))))
+        self.assertNotIn("Ficou para trás", " ".join(self.diz(cena("The Grelwood"), cena("The Red Vale"))))  # a meio do caminho não interrompe
+        self.assertIn("Beira", " ".join(x for x in self.diz('Generating level 1 area "G1_town" with seed 1', cena("Clearfell Encampment")) if "Ficou para trás" in x))
+
+    def test_trial(self):
+        b = lambda: next(x for x in self.a.bonus() if x["id"] == "a2-sekhemas")
+        self.diz(": Eu (Warrior) is now level 22", "[SCENE] Set Source [Traitor's Passage]", "[SCENE] Set Source [Trial of the Sekhemas]")
+        self.assertEqual((b()["aqui"], b()["falhou"], "Balbala" in b()["como"]), (True, False, False))
+        self.diz("[SCENE] Set Source [The Ardura Caravan]")
+        self.assertEqual((b()["zona"], b()["falhou"]), ("Trial of the Sekhemas", True))
+        self.diz("Successfully allocated passive skill id: AscendancyWarrior1Notable1, name: X")
+        self.assertTrue(b()["feito"])
+
+    def test_nos_de_atributo(self):
+        no = lambda i: f"Successfully allocated passive skill id: strength{i}, name: Attribute"
+        pede = lambda: [x for x in self.a.ver()["alertas"] if x[0] == "atributos"]
+        self.diz(": Eu (Warrior) is now level 9", no(1))
+        self.a.acao({"a": "atr", "k": "Str", "v": 30})
+        self.assertEqual(pede(), [])
+        self.diz(no(2))
+        self.assertIn("atributos: 1.", pede()[0][1])
+        self.a.acao({"a": "atr", "k": "Str", "v": 35})
+        self.assertEqual(pede(), [])
+
+    def test_em_mapas(self):
+        self.assertEqual(n.resistencias([], [], 6)["Fogo"], -50)
+        self.assertIn("campanha", self.a.uso("Vaal Orb"))
+        self.a.listas["equipado"] = [item("Two Hand Maces", "Rare", "Velha\nX", "Physical Damage: 500-600", "Attacks per Second: 1.0", "Requires: Level 78")]
+        self.diz(": Eu (Titan) is now level 92", 'Generating level 79 area "MapSteppe" with seed 1', "[SCENE] Set Source [Steppe]")
+        v = self.a.ver()
+        self.assertEqual((v["jogo"]["mapas"], v["resist"]["Fogo"], [x for x in v["alertas"] if x[0] == "arma"]), (True, -60, []))
+        self.assertIn("Corrompe", self.a.uso("Vaal Orb"))
+
+    def test_quanto_ja_jogaste(self):
+        """O nível muda a quantidade de ajuda e nunca o veredicto."""
+        cena = "[SCENE] Set Source [Clearfell]"
+        self.assertEqual(self.a.ver()["cfg"]["ajuda"], "")  # pergunta uma vez
+        self.assertFalse(self.a.acao({"a": "ajuda", "v": "mestre"}))
+        faca, vistos, avisos = item("Daggers", "Magic", "Faca"), [], {}
+        for k in ("novo", "joguei", "experiente"):
+            self.assertTrue(self.a.acao({"a": "ajuda", "v": k}))
+            vistos.append(self.a.avaliar(faca)[1])
+            self.a.log.zona = ""
+            avisos[k] = [self.diz(": Eu (Warrior) is now level 2", cena)]
+            avisos[k].append(self.diz(": Eu (Warrior) is now level 3"))
+        self.assertEqual(vistos, ["DISENCHANT"] * 3)
+        self.assertIn("tecla P", str(avisos["novo"]))
+        self.assertIn("ouves a Beira", str(avisos["novo"]))
+        self.assertIn("Mata Beira", str(avisos["joguei"]))
+        self.assertNotIn("ouves a Beira", str(avisos["joguei"]))
+        self.assertIn("Próximo ponto", str(avisos["joguei"]))
+        self.assertEqual([len(x) for x in avisos["experiente"]], [1, 0])  # só o bónus
+        self.assertEqual(json.loads((Path(TMP) / "config.json").read_text(encoding="utf-8"))["ajuda"], "experiente")
+        self.assertEqual(A.App().cfg["avisos"]["boss"], False)
+
+    def test_ajuda_ao_gosto(self):
+        self.a.acao({"a": "ajuda", "v": "joguei"})
+        self.a.acao({"a": "ajuda", "v": "experiente"})
+        self.a.acao({"a": "aviso", "k": "boss", "v": True})
+        self.assertFalse(A.AJUDA["experiente"]["avisos"]["boss"])  # mexer numa opção não estraga o nível de origem
+        self.assertEqual([self.a.acao({"a": "cfg", "k": "bosses", "v": v}) and self.a.cfg["bosses"] for v in ("principais", "x")], ["principais", "principais"])
+        op = next(b for b in self.a.dados["bosses"] if b.get("opcional"))
+        self.assertFalse(self.a.quer_boss(op))
+        self.a.log.mortes = {op["zonas"][0]: 1}
+        self.assertTrue(self.a.quer_boss(op))  # já morreu lá: volta a ver a dica
+        self.a.acao({"a": "cfg", "k": "explicar", "v": True})
+        faca = item("Daggers", "Magic", "Faca")
+        self.assertIn("vendedor", self.a.avaliar(faca)[2][-1])
+        self.assertIn("Como se faz no jogo", [g["titulo"] for g in self.a.ver()["guia"]])
+        self.a.acao({"a": "cfg", "k": "explicar", "v": False})
+        self.assertNotIn("vendedor", self.a.avaliar(faca)[2][-1])
+        self.assertNotIn("Como se faz no jogo", [g["titulo"] for g in self.a.ver()["guia"]])
+        self.a.log.ato_max = 2
+        self.assertTrue(self.a.acao({"a": "bonus_ato", "ato": 1}))
+        self.assertEqual({b["feito"] for b in self.a.bonus() if b["ato"] == 1}, {True})
+        self.assertFalse(self.a.acao({"a": "bonus_ato", "ato": 9}))
+
+    def test_sugestoes_de_build(self):
+        classes = lambda: {x["classe"] for x in self.a.ver()["sugestoes"]}
+        self.assertGreater(len(classes()), 8)
+        self.a.log.classe = "Deadeye"
+        self.assertEqual(classes(), {"Ranger"})
+        self.assertTrue(all(x["link"].startswith("https://maxroll.gg/poe2/build-guides/") for x in self.a.dados["sugestoes"]))
+
+    def test_registar_guarda_a_peca_que_sai(self):
+        outra = MACA.replace("Iron Verdict", "Outra Maca")
+        self.a.mudar_modo("equipado")
+        for t in (MACA, outra, outra.replace("24-44", "30-50")):  # a última é a mesma, melhorada: não deixa cópia no loot
+            self.a.receber(t)
+        self.assertEqual((self.a.listas["loot"] + self.a.listas["stash"], len(self.a.listas["equipado"])), ([MACA], 1))
+
+    def test_o_que_tiras_recebe_destino(self):
+        self.a.log.nivel = 11
+        fraca, meia = MACA.replace("Iron Verdict", "Fraca").replace("24-44", "2-4"), MACA.replace("Iron Verdict", "Meia").replace("24-44", "23-43")
+        for velha, lista, v in ((fraca, "loot", self.a.avaliar(fraca, [n.ler_item(MACA)])[1]), (meia, "stash", "TALVEZ")):
+            self.a.listas.update(equipado=[velha], loot=[MACA], stash=[])
+            self.a.acao({"a": "vestir", "t": MACA})
+            x = self.a.ver()["saiu"]
+            self.assertEqual((x["t"], x["de"], x["v"], self.a.listas[lista]), (velha, lista, v, [velha]))
+            self.assertEqual(n.ler_lista(A.F[lista]), [velha])
+        self.assertTrue(self.a.acao({"a": "visto"}))
+        self.assertEqual((self.a.ver()["saiu"], self.a.listas["stash"]), (None, [meia]))
+        self.a.listas.update(equipado=[fraca], loot=[MACA])
+        self.a.acao({"a": "vestir", "t": MACA})
+        self.a.acao({"a": "stash", "t": fraca})  # preferiu guardar: já está tratada
+        self.assertEqual((self.a.ver()["saiu"], fraca in self.a.listas["stash"]), (None, True))
+        self.a.listas.update(equipado=[fraca], loot=[MACA], stash=[])
+        self.a.acao({"a": "vestir", "t": MACA})
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual((self.a.ver()["saiu"], self.a.listas["equipado"]), (None, [fraca]))
+
+    def test_loja(self):
+        self.a.log.nivel = 20
+        faca = item("Daggers", "Magic", "Faca", "Quality: +5% (augmented)")
+        velha = MACA.replace("Iron Verdict", "Velha").replace("24-44", "2-4")
+        self.a.listas["equipado"] = [velha]
+        self.a.mudar_modo("loja")
+        for t in (MACA, MACA, faca, GEM):
+            self.a.receber(t)
+        self.assertEqual((self.a.listas["loja"], self.a.listas["loot"], self.a.listas["materiais"]), ([MACA, faca, GEM], [], []))
+        v = self.a.ver()
+        loja = {x["t"]: x for x in v["loja"]}
+        self.assertEqual([loja[t]["v"] for t in (MACA, faca, GEM)], ["COMPRAR", "NÃO COMPRAR", "TALVEZ"])
+        self.assertEqual(loja[MACA]["contra"]["nome"], "Velha")
+        self.assertNotIn("qualidade", " ".join(loja[faca]["r"]))  # isso é para quem já o tem
+        self.assertNotIn("vestir", [x[0] for x in v["alertas"]])  # ainda não é da pessoa
+        self.assertTrue(self.a.acao({"a": "comprei", "t": GEM}))
+        self.assertTrue(self.a.acao({"a": "vestir", "de": "loja", "t": MACA}))
+        self.assertEqual([self.a.listas[k] for k in ("loja", "materiais", "equipado", "loot")], [[faca], [GEM], [MACA], [velha]])
+        self.assertTrue(self.a.acao({"a": "limpar_loja"}))
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual(n.ler_lista(A.F["loja"]), [faca])
+        self.a.receber(MACA)  # a que tem vestida, à venda
+        self.diz('Generating level 5 area "G1_town" with seed 1', "[SCENE] Set Source [Clearfell Encampment]")
+        self.assertEqual(self.a.cfg["modo"], "loja")
+        self.diz('Generating level 5 area "G1_2" with seed 1', "[SCENE] Set Source [Clearfell]")
+        self.assertEqual(self.a.cfg["modo"], "loot")
+        self.a.mudar_modo("loja")
+        a = A.App()
+        self.assertEqual((a.cfg["modo"], a.listas["loja"]), ("loot", []))
+
+    def test_loja_base_branca(self):
+        self.a.log.nivel = 28
+        arma = lambda r, nome, dano, pede: item("Two Hand Maces", r, nome, f"Physical Damage: {dano}", "Attacks per Second: 1.2", "--------", f"Requires: Level {pede}")
+        self.a.listas["equipado"] = [arma("Magic", "Heavy Studded Greatclub", "53-79", 16)]
+        v = lambda *x: self.a.avaliar_loja(arma("Normal", *x))[1]
+        self.assertEqual(v("Temple Maul", "32-66", 28), "NÃO COMPRAR")  # não tem com que a melhorar
+        self.a.listas["materiais"] = [item("Stackable Currency", "Currency", "Orb of Transmutation")]
+        self.assertEqual((v("Temple Maul", "32-66", 28), v("Oak Greathammer", "14-25", 4)), ("TALVEZ", "NÃO COMPRAR"))
+
+    def test_loja_nao_manda_comprar_o_que_nao_serve_ja(self):
+        velha = n.ler_item(MACA.replace("24-44", "2-4"))
+        v = lambda t, nivel=20, **k: n.avaliar_loja({**n.ler_item(t), **k}, [velha], nivel, None, self.a.build)
+        self.assertEqual(v(MACA, 1)[0], "TALVEZ")
+        self.assertEqual(v(MACA, por_identificar=True)[0], "TALVEZ")
+        x, r = v(MACA.replace("24-44", "1-2"), tiers=[1, 1])
+        self.assertEqual((x, "destruir" in " ".join(r)), ("TALVEZ", False))
+
+    def test_anel_comparado_e_o_que_sai(self):
+        anel = lambda nome, *m: item("Rings", "Rare", nome + "\nX", *m)
+        a, b = anel("Fogo", "+29% to Fire Resistance"), anel("Vida", "+37 to maximum Life")  # sem resistências sai o do fogo, com elas o da vida
+        novo = anel("Novo", "+90 to maximum Life", "+20% to Cold Resistance")
+        self.a.listas.update(equipado=[a, b], loot=[novo])
+        self.assertEqual(n.trocado([n.ler_item(a), n.ler_item(b)])["nome"], "Fogo")
+        contra = self.a.ver()["loot"][0]["contra"]["nome"]
+        self.a.acao({"a": "vestir", "t": novo})
+        x = self.a.ver()["saiu"]
+        self.assertEqual((contra, x["nome"], x["outro"]), ("Vida", "Vida", "Fogo"))
+        self.assertTrue(self.a.acao({"a": "outro_anel"}))  # no jogo tirou o outro
+        self.assertEqual((sorted(self.a.listas["equipado"]), self.a.ver()["saiu"]["nome"]), (sorted([b, novo]), "Fogo"))
+        self.assertEqual((self.a.listas["loot"] + self.a.listas["stash"]), [a])
+
+    def test_um_so_por_lugar(self):
+        self.a.log.nivel = 20
+        m = lambda nome, dano: item("Two Hand Maces", "Rare", nome + "\nX", f"Physical Damage: {dano}", "Attacks per Second: 1.05")
+        self.a.listas.update(equipado=[MACA], loot=[m("Um", "60-90")], stash=[m("Dois", "70-99")], loja=[m("Cara", "80-120"), m("Barata", "65-95")])
+        v = self.a.ver()
+        self.assertEqual([x[0] for x in v["na_cidade"] if x[0].startswith("Veste")], ["Veste: Dois."])
+        self.assertEqual((v["loot"][0]["v"], {x["nome"]: x["v"] for x in v["loja"]}), ("GUARDAR", {"Cara": "COMPRAR", "Barata": "TALVEZ"}))
+        self.a.mudar_modo("loot")
+        self.a.avisos.get()
+        self.a.receber(m("Tres", "50-70"))
+        self.assertIn("GUARDAR", self.a.avisos.get()[0])
+        self.a.listas["loot"].append(m("Dois", "70-99"))
+        self.a.acao({"a": "vestir", "de": "stash", "t": m("Dois", "70-99")})  # estava nos dois: não fica cópia
+        self.assertNotIn(m("Dois", "70-99"), self.a.listas["loot"] + self.a.listas["stash"])
+
+    def test_branca_diz_o_mesmo_em_todo_o_lado(self):
+        self.a.log.nivel = 28
+        arma = lambda r, nome, dano, pede: item("Two Hand Maces", r, nome, f"Physical Damage: {dano}", "Attacks per Second: 1.2", "--------", f"Requires: Level {pede}")
+        t = arma("Normal", "Temple Maul", "32-66", 28)
+        self.a.listas.update(equipado=[arma("Magic", "Heavy Studded Greatclub", "53-79", 16)], loot=[t], stash=[t], loja=[t],
+                             materiais=[item("Stackable Currency", "Currency", "Orb of Transmutation")])
+        v = self.a.ver()
+        self.assertEqual([v[k][0]["v"] for k in ("loot", "stash", "loja")], ["TALVEZ"] * 3)
+
+    def test_modo_antigo(self):
+        (Path(TMP) / "config.json").write_text('{"modo": "materiais"}', encoding="utf-8")
+        self.assertEqual(A.App().cfg["modo"], "loot")
+
+    def test_so_o_ultimo_monte(self):
+        monte = lambda q: item("Stackable Currency", "Currency", "Regal Orb", f"Stack Size: {q}/20")
+        for q in (10, 11):
+            self.a.receber(monte(q))
+        tem = lambda: {m["nome"]: m["total"] for m in self.a.ver()["materiais"]}
+        self.assertEqual(tem(), {"Regal Orb": 21})
+        self.a.acao({"a": "so_ultimo", "nome": "Regal Orb"})
+        self.assertEqual(tem(), {"Regal Orb": 11})
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual(tem(), {"Regal Orb": 21})
+        self.assertFalse(self.a.acao({"a": "so_ultimo", "nome": "Nada"}))
+
+    def test_lembrete(self):
+        def ir(z, area, nivel=12):
+            for l in (f'Generating level {nivel} area "{area}" with seed 1', f"[SCENE] Set Source [{z}]"):
+                self.a.log.linha("2026/12/22 14:35:07 123 a1 [INFO Client 1] " + l)
+            self.a.mudou()
+            self.a.ver_cartao()
+            return self.a.cartao
+        self.a.listas["equipado"] = [BOTAS]
+        c = ir("Freythorn", "G1_8")
+        marcas, texto = [m for m, _ in c["linhas"]], " ".join(t for _, t in c["linhas"])
+        self.assertEqual((c["titulo"], c["cidade"], marcas.count("ir"), marcas.count("bonus"), marcas.count("boss")), ("Freythorn", False, 1, 1, 1))
+        self.assertIn("+30 Spirit", texto)
+        self.assertLessEqual(max(len(t) for _, t in c["linhas"]), 96)
+        self.a.escondido = True
+        self.assertIs(ir("Freythorn", "G1_8"), c)
+        self.assertTrue(self.a.escondido)  # na mesma zona, quem o escondeu não o volta a ver
+        self.a.acao({"a": "bonus", "id": "a1-king", "v": True})
+        self.a.ver_cartao()
+        self.assertEqual([t for m, t in self.a.cartao["linhas"] if m in ("boss", "bonus")], [])  # prémio marcado: o boss já morreu
+        c = ir("Ogham Manor", "G1_14")
+        self.assertFalse(self.a.escondido)
+        self.assertIn("frio (tens 10%)", str(c["linhas"]))  # Geonor bate com frio; as botas dão 10%
+        self.a.listas["loot"] = [item("Daggers", "Magic", f"Faca {i}") for i in range(9)] + [item("Daggers", "Normal", "Lisa"), item("Daggers", "Magic", "S", "Sockets: S")]
+        self.a.log.nivel = 40
+        c = ir("Clearfell Encampment", "G1_town")
+        self.assertTrue(c["cidade"])
+        self.assertLessEqual(len(c["linhas"]), 4)
+        self.a.acao({"a": "cfg", "k": "lembrete", "v": "nunca"})
+        self.a.ver_cartao()
+        self.assertIsNone(self.a.cartao)
+
+    def test_configuracao_antiga_ganha_os_avisos_novos(self):
+        (Path(TMP) / "config.json").write_text(json.dumps({"ajuda": "novo", "avisos": {"boss": False}}), encoding="utf-8")
+        self.assertEqual({k: v for k, v in A.App().cfg["avisos"].items() if k in ("boss", "zona")}, {"boss": False, "zona": True})
+
+    def test_dicas_batem_certo_com_os_bosses(self):
+        d = json.loads((A.AQUI / "dados.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(d["dicas_bosses"]), {b["nome"] for b in d["bosses"]})
+        self.assertEqual([x for v in (*d["dicas_zonas"].values(), *d["dicas_bosses"].values()) for x in v if len(x) > 75], [])
+        dicas = {n._z(z) for z in d["dicas_zonas"]}
+        sem = {z for b in d["bosses"] for z in b["zonas"] if "(Past)" not in z and n._z(z) not in dicas}
+        self.assertEqual(sem, {"Dreadnought Vanguard", "Trial of the Ancestors"})
+
+    def test_na_cidade(self):
+        cena = lambda z, area: (f'Generating level 5 area "{area}" with seed 1', f"[SCENE] Set Source [{z}]")
+        faca = item("Daggers", "Magic", "Faca")
+        self.a.log.nivel = 20
+        self.a.listas["loot"], self.a.listas["stash"] = [MACA, faca], [faca.replace("Faca", "Outra")]
+        linhas = {x[0]: x[1:] for x in self.a.ver()["na_cidade"]}
+        self.assertEqual(linhas["Veste: Iron Verdict."], ["loot", "", "Veste: Iron Verdict."])
+        self.assertEqual(linhas["Faz Disenchant num vendedor: Faca, Outra."], ["loot", "DISENCHANT", "Faz Disenchant num vendedor: Faca (+1)."])
+        self.assertIn("por tratar: 4", str([x for x in self.diz(*cena("Clearfell Encampment", "G1_town")) if "Na cidade" in x]))
+        self.assertNotIn("Na cidade", str(self.diz(*cena("Clearfell", "G1_2"))))
+        self.assertNotIn("Na cidade", str(self.diz(*cena("Clearfell Encampment", "G1_town"))))  # nada mudou: não repete
+        self.assertTrue(self.a.acao({"a": "tratados", "v": "DISENCHANT"}))
+        self.assertEqual((self.a.listas["loot"], self.a.listas["stash"]), ([MACA], []))
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual((len(self.a.listas["loot"]), len(self.a.listas["stash"])), (2, 1))
+        self.assertFalse(self.a.acao({"a": "tratados", "v": "EQUIPAR"}))  # só o que é para destruir ou vender
+        self.assertIn("Na cidade", str(self.a.ver()["avisos"]))
+
+    LOGIN = "Async connecting to a.login.com"
+
+    def entra(self, nome, classe, nivel):
+        """Login e subida de nível, como o ciclo do registo os trata."""
+        with open(Path(TMP) / "Client.txt", "a", encoding="utf-8") as h:
+            for l in (self.LOGIN, f": {nome} ({classe}) is now level {nivel}"):
+                h.write("2026/12/22 14:35:07 123 a1 [INFO Client 1] " + l + "\n")
+        self.a.log.ler()
+        if self.a.acertar_personagem():
+            self.a.trocou()
+
+    def test_cada_personagem_com_os_seus_dados(self):
+        orb = item("Stackable Currency", "Currency", "Regal Orb")
+        self.entra("Eu", "Titan", 20)
+        self.a.mudar_modo("equipado")
+        self.a.receber(MACA)
+        self.a.receber(orb)
+        self.a.acao({"a": "tenho", "k": "Boneshatter", "v": True})
+        self.a.listas["stash"] = [BOTAS]
+        self.a.gravar_lista("stash")
+        meus = {f: (Path(TMP) / f).read_bytes() for f in ("inventario.txt", "stash.txt", "skills.json")}
+        self.entra("Alt", "Ranger", 2)
+        v = self.a.ver()
+        self.assertEqual((self.a.listas["equipado"], self.a.listas["stash"], v["tenho"], len(v["materiais"])), ([], [], {}, 1))  # as orbs são da conta
+        self.assertEqual((v["build"]["nome"], v["vida"], [x for x in v["alertas"] if x[0] == "build"]), ("Titan", 0, [["build", self.a.outra_classe()]]))
+        self.a.receber(BOTAS)
+        self.a.acao({"a": "tenho", "k": "Lightning Arrow", "v": True})
+        self.assertFalse(self.a.desfazer and self.a.desfazer["equipado"])  # o Desfazer não atravessa personagens
+        self.assertEqual({f: (Path(TMP) / f).read_bytes() for f in meus}, meus)  # a principal ficou como estava
+        self.entra("Eu", "Titan", 21)
+        self.assertEqual((self.a.listas["equipado"], self.a.listas["stash"], self.a.sk["tenho"]), ([MACA], [BOTAS], {"Boneshatter": True}))
+        b = A.App()  # reabrir: continua na última, com tudo no sítio
+        self.assertEqual((b.dono, b.listas["equipado"]), ("Eu", [MACA]))
+        self.assertTrue(b.acao({"a": "personagem", "v": "Alt"}))
+        self.assertEqual((b.listas["equipado"], b.sk["tenho"], b.log.nivel), ([BOTAS], {"Lightning Arrow": True}, 2))
+        self.assertFalse(b.acao({"a": "personagem", "v": "../Alt"}))
+        json.dumps(b.ver())
+
+    def test_quem_ja_usava_fica_com_os_ficheiros(self):
+        """Quem atualiza depois de já ter criado outra personagem não perde os dados da primeira para ela."""
+        n.gravar_lista(Path(TMP) / "inventario.txt", [MACA])
+        (Path(TMP) / "config.json").write_text(json.dumps({"personagens": {"Eu": {"bonus": {}}}}), encoding="utf-8")
+        P = "2026/12/22 14:35:07 123 a1 [INFO Client 1] "
+        (Path(TMP) / "Client.txt").write_text("".join(P + l + "\n" for l in (": Eu (Titan) is now level 20", self.LOGIN, ": Alt (Ranger) is now level 2")), encoding="utf-8")
+        a = A.App()
+        self.assertEqual((a.dono, a.cfg["principal"], a.listas["equipado"]), ("Alt", "Eu", []))
+        a.acao({"a": "personagem", "v": "Eu"})
+        self.assertEqual(a.listas["equipado"], [MACA])
+
+    def test_build_por_personagem(self):
+        antes = {f.name for f in BUILDS.iterdir()}
+        try:
+            (BUILDS / "ranger.build").write_text(json.dumps({**ARCO, "name": "Ranger", "ascendancy": "Ranger1"}), encoding="utf-8")
+            os.utime(BUILDS / "ranger.build", (2, 2))
+            self.entra("Eu", "Titan", 20)
+            self.assertEqual(self.a.build["nome"], "Titan")
+            self.entra("Alt", "Ranger", 2)
+            self.assertEqual(self.a.build["nome"], "Ranger")  # a que há para a classe dela
+            self.a.acao({"a": "build", "v": "arco.build"})
+            self.entra("Eu", "Titan", 21)
+            self.assertEqual(self.a.build["nome"], "Titan")
+            self.entra("Alt", "Ranger", 3)
+            self.assertEqual(self.a.build["nome"], "Arco")
+        finally:
+            for f in BUILDS.iterdir():
+                if f.name not in antes:
+                    f.unlink()
+
+    def test_painel_de_permanentes(self):
+        cena = "2026/12/22 14:35:07 123 a1 [INFO Client 1] "
+        self.entra("Eu", "Titan", 20)
+        for i in (1, 2):
+            self.a.log.linha(cena + f"Successfully allocated passive skill id: AscendancyWarrior1Notable{i}, name: X")
+        self.a.log.linha(cena + "[SCENE] Set Source [Clearfell]")
+        self.a.log.linha(cena + "[SCENE] Set Source [The Grelwood]")
+        self.a.acao({"a": "bonus", "id": "a1-king", "v": True})
+        self.entra("Alt", "Ranger", 2)
+        p = {x["nome"]: x for x in self.a.ver()["personagens"]}
+        self.assertEqual((p["Eu"]["asc"], p["Eu"]["feitos"], p["Eu"]["atual"], p["Alt"]["feitos"], p["Alt"]["atual"]), (2, 2, False, 0, True))
+        self.assertIn("Clearfell", p["Eu"]["faltam"][0])
+        self.assertIn("Continuas com Alt?", str(self.diz(self.LOGIN)))
+
+    def test_seis_charms(self):
+        l = []
+        for i in range(6):
+            l, saiu = n.equipar(l, item("Charms", "Magic", f"Charm {i}"))
+        self.assertEqual((len(l), saiu), (6, None))
+        self.assertEqual(next(s["cabe"] for s in self.a.ver()["slots"] if s["slot"] == "Charm"), 1)  # não diz que faltam 5: nem todos os têm
+
+    def test_imagens(self):
+        azul = n.ler_item(item("Boots", "Magic", "Runner's Padded Leggings of the Flatworm", "Armour: 20"))
+        self.assertEqual(self.a.imagem(azul), "Padded Leggings")
+        self.assertEqual(self.a.imagem_em("Cria Boneshatter com a tua gem."), "skill:Boneshatter")
+        pedidos, certo = [], rede.pedir
+        rede.pedir = lambda url, maximo: pedidos.append(url) or b"RIFF0000WEBP" if "Briskwrap" in url else b"<html>"
+        try:
+            self.assertEqual([rede.imagem("Briskwrap") for _ in range(2)], [b"RIFF0000WEBP"] * 2)
+            self.assertEqual(len(pedidos), 1)  # a segunda vem do disco
+            self.assertIsNone(rede.imagem("Ruby Ring"))  # não é uma imagem
+            self.assertIsNone(rede.imagem("../config.json"))
+        finally:
+            rede.pedir = certo
+            shutil.rmtree(Path(TMP) / "imagens")
+
+    def test_equipamento_e_unico(self):
+        self.a.mudar_modo("loot")
+        self.a.receber(MACA)
+        self.a.receber(MACA)
+        self.a.receber("texto qualquer")
+        self.assertEqual(len(self.a.listas["loot"]), 1)
+        self.a.acao({"a": "vestir", "t": MACA})
+        self.assertEqual((self.a.listas["loot"], self.a.listas["equipado"]), ([], [MACA]))
+        self.a.receber(MACA)  # o que já tem vestido não vai para o loot
+        self.assertEqual((self.a.listas["loot"], self.a.listas["materiais"]), ([], []))
+        json.dumps(self.a.ver())
+
+    def test_uma_so_copia_ouve_os_botoes(self):
+        fora = "import app; print(app.so_eu())"
+        corre = lambda: subprocess.run([sys.executable, "-c", fora], cwd=A.AQUI, capture_output=True, text=True, timeout=30).stdout.strip()
+        if corre() == "False":
+            self.skipTest("a aplicação está aberta")
+        p = subprocess.Popen([sys.executable, "-c", fora + "; import sys; sys.stdout.flush(); input()"], cwd=A.AQUI, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual((p.stdout.readline().strip(), corre()), ("True", "False"))
+        finally:
+            p.communicate("")
+        self.assertEqual(corre(), "True")
+
+    def test_estrutura_do_windows(self):
+        self.assertEqual(ctypes.sizeof(W.INPUT), 40)
+
+
+    def test_stash(self):
+        self.a.log.nivel = 20
+        velha = BOTAS.replace("Swift Path", "Irma").replace("+26(20-29)", "+27(20-29)")
+        self.a.listas["equipado"] = [BOTAS]
+        self.a.listas["loot"] = [velha.replace("Armour: 27", "Requires: Level 15\nArmour: 27"), item("Daggers", "Magic", "Faca")]
+        self.assertTrue(self.a.acao({"a": "stash_todos"}))
+        self.assertEqual((len(self.a.listas["loot"]), len(self.a.listas["stash"])), (1, 1))
+        self.assertEqual(len(n.ler_lista(A.F["stash"])), 1)
+        while not self.a.avisos.empty():
+            self.a.avisos.get()
+        self.a.log.nivel = 27  # 12 níveis acima: deixa de fazer sentido e avisa uma só vez
+        self.a.rever_stash()
+        self.a.rever_stash()
+        self.assertEqual(self.a.avisos.qsize(), 1)
+        self.assertIn("DISENCHANT", self.a.avisos.get()[0])
+        self.assertEqual(self.a.ver()["stash"][0]["v"], "DISENCHANT")
+        t = self.a.listas["stash"][0]
+        self.a.acao({"a": "vestir", "de": "stash", "t": t})
+        self.assertEqual((self.a.listas["stash"], self.a.listas["equipado"]), ([BOTAS], [t]))  # trocaram de lugar
+
+    def test_charm_nao_conta_como_resistencia(self):
+        c = n.ler_item(item("Charms", "Normal", "Sapphire Charm", "+25% to Cold Resistance"))
+        self.assertEqual(n.resistencias([c], [], 1)["Frio"], 0)
+
+    def test_teclas_trocam(self):
+        self.a.log.nivel = 20
+        self.a.acao({"a": "barra", "skill": "Boneshatter", "v": "Q"})
+        b = {x["skill"]: x["tecla"] for x in self.a.barra()}
+        self.assertEqual((b["Boneshatter"], b["Rolling Slam"]), ("Q", "Rato dir."))
+
+    def test_supports_e_atributos(self):
+        self.a.log.nivel = 20
+        self.a.build["fases"] = [{"de": 16, "ate": 100, "skills": [
+            {"nome": "Mace Strike", "supports": ["Concentrated Area"]}, {"nome": "Rolling Slam", "supports": ["Rapid Attacks I"]},
+            {"nome": "Boneshatter", "supports": ["Magnified Area I"]}, {"nome": "Leap Slam", "supports": ["Brink I"]}]}]
+        self.a.sk["tenho"] = {k: True for k in ("Mace Strike", "Rolling Slam", "Boneshatter", "Boneshatter|Magnified Area I", "Rolling Slam|Brink I", "Perfect Strike")}
+        self.a.sk["atr"] = {"Int": 7}
+        self.a.listas["materiais"] = [item("Uncut Support Gems", "Currency", f"Uncut Support Gem (Level {i})") for i in (1, 1, 2, 5)]
+        fazer, espera = self.a.tarefas_skills()
+        self.assertFalse([x for x in fazer if "Brink" in x or "Concentrated" in x or "Frost" in x])
+        self.assertEqual(sorted(x["falta"] for x in espera), [3])  # Concentrated Area pede 10
+        self.a.acao({"a": "atr", "k": "Int", "v": 12})
+        fazer, espera = self.a.tarefas_skills()
+        self.assertEqual(espera, [])
+        self.assertTrue([x for x in fazer if "Concentrated Area no Mace Strike" in x])
+        self.a.log.nivel = 22  # agora o Leap Slam já pode receber o Brink I
+        self.a.sk["tenho"]["Leap Slam"] = True
+        self.assertIn("Muda Brink I de Rolling Slam para Leap Slam.", self.a.tarefas_skills()[0])
+
+    def test_requisitos_das_gems(self):
+        self.a.log.nivel = 23
+        self.assertEqual((self.a.pede("Earthshatter", 7), self.a.pede("War Banner", 4)), ({"Str": 41}, {"Str": 13, "Dex": 13}))
+        self.a.build["fases"] = [{"de": 23, "ate": 100, "skills": [
+            {"nome": x, "supports": []} for x in ("Boneshatter", "Earthshatter", "Leap Slam")]}]
+        self.a.sk.update(tenho={"Boneshatter": True}, gem={"Boneshatter": 5}, atr={"Str": 40, "Int": 7})
+        self.a.listas["materiais"] = [item("Uncut Skill Gems", "Currency", f"Uncut Skill Gem (Level {i})") for i in (6, 7)]
+        fazer, espera = self.a.tarefas_skills()
+        self.assertTrue([x for x in fazer if "Boneshatter de 5 para 6" in x])
+        self.assertFalse([x for x in fazer if "Earthshatter" in x or "Leap Slam" in x or "para 7" in x])
+        self.assertEqual(espera[0]["a"], "Str")
+        self.assertTrue([x for x in espera if "Earthshatter" in x["t"] and "41 Str" in x["t"] and "Guarda" in x["t"]])
+        self.assertIn("41 Str", self.a.uso("Uncut Skill Gem (Level 7)"))
+        self.a.sk["atr"]["Str"] = 41
+        fazer = self.a.tarefas_skills()[0]
+        self.assertTrue([x for x in fazer if "Cria Earthshatter" in x])
+        self.assertTrue([x for x in fazer if "Boneshatter de 5 para 6" in x])  # a de 7 fica para a skill nova
+        json.dumps(self.a.ver())
+
+    def test_nada_se_gasta_no_que_vai_sair(self):
+        """A build troca o Rolling Slam: com as skills novas à mão, as gems não podem ir para ele."""
+        f = lambda de, ate, *xs: {"de": de, "ate": ate, "skills": [{"nome": x, "supports": ["Brink I"] if x == "Rolling Slam" else []} for x in xs]}
+        self.a.build["fases"] = [f(1, 15, "Boneshatter", "Rolling Slam", "Frost Bomb"), f(16, 22, "Boneshatter", "Rolling Slam", "Earthshatter", "Leap Slam"),
+                                 f(23, 100, "Boneshatter", "Earthshatter", "Leap Slam")]
+        self.a.sk.update(tenho={"Boneshatter": True, "Rolling Slam": True}, gem={"Boneshatter": 7, "Rolling Slam": 5}, atr={"Str": 60, "Int": 7})
+        self.a.listas["materiais"] = [item("Uncut Skill Gems", "Currency", f"Uncut Skill Gem (Level {i})") for i in (6, 7)]
+        for nivel in (22, 24, 100):
+            self.a.log.nivel = nivel
+            fazer, espera = self.a.tarefas_skills()
+            self.assertNotIn("Rolling Slam", str(fazer), nivel)
+            self.assertEqual(espera, [], nivel)  # nem um nó em Int por causa da Frost Bomb
+            self.assertEqual(fazer, ["Cria Earthshatter com a tua Uncut Skill Gem de nível 7."], nivel)  # para o Leap Slam não há gem: não aparece
+            self.assertNotIn("Rolling Slam", self.a.uso("Uncut Skill Gem (Level 6)") + str(self.a.ver()["gems"]["prioridade"]))
+        self.a.log.nivel = 18  # longe da troca ainda vale a pena
+        self.assertIn("Sobe Rolling Slam de 5 para 6", str(self.a.tarefas_skills()[0]))
+        self.assertIn("Rolling Slam", self.a.uso("Uncut Skill Gem (Level 6)"))
+        self.assertIn("Earthshatter (nível 22+)", self.a.ver()["gems"]["prioridade"])
+
+    def test_so_manda_fazer_o_que_se_pode(self):
+        """Sem a gem não aparece; com ela aparece, e "Já fiz" gasta-a."""
+        um = lambda nome, q=1: item("Stackable Currency", "Currency", nome, f"Stack Size: {q}/20")
+        self.a.log.nivel = 25
+        self.a.build["fases"] = [{"de": 1, "ate": 100, "skills": [{"nome": "Boneshatter", "supports": ["Impact Shockwave", "Magnified Area I", "Heavy Swing"]},
+                                                                  {"nome": "Leap Slam", "supports": []}, {"nome": "Herald of Ash", "supports": []}]}]
+        self.a.sk.update(tenho={"Boneshatter": True}, gem={"Boneshatter": 6}, atr={})
+        self.a.listas["materiais"] = []
+        self.assertIn("Conta os teus materiais", self.a.tarefas_skills()[0][0])
+        self.a.listas["materiais"] = [um("Uncut Skill Gem (Level 6)"), um("Exalted Orb", 3)]
+        self.assertEqual(self.a.tarefas_skills(), ([], []))
+        self.a.listas["materiais"] += [um("Uncut Skill Gem (Level 7)", 2), um("Uncut Spirit Gem (Level 5)"), um("Uncut Support Gem (Level 4)", 3)]
+        fazer = self.a.tarefas_skills()[0]
+        self.assertEqual(sorted(x.split(" com ")[0] for x in fazer), ["Cria Herald of Ash", "Cria Leap Slam", "Põe Impact Shockwave no Boneshatter",
+                                                                      "Põe Magnified Area I no Boneshatter", "Sobe Boneshatter de 6 para 7"])  # o terceiro support não tem lugar
+        self.assertFalse(self.a.acao({"a": "fiz", "t": "outra coisa"}))
+        for x in fazer:
+            self.assertTrue(self.a.acao({"a": "fiz", "t": x}), x)
+        tem = lambda: {m["nome"]: m["total"] for m in n.contar_materiais(self.a.listas["materiais"])}
+        self.assertEqual(tem(), {"Exalted Orb": 3, "Uncut Skill Gem (Level 6)": 1, "Uncut Support Gem (Level 4)": 1})
+        self.assertEqual((self.a.sk["gem"]["Leap Slam"], self.a.sk["gem"]["Boneshatter"], self.a.tarefas_skills()[0]), (7, 7, []))
+        self.a.listas["materiais"].append(um("Lesser Jeweller's Orb"))
+        self.assertIn("Abre primeiro o lugar", self.a.tarefas_skills()[0][0])
+        self.a.acao({"a": "fiz", "t": self.a.tarefas_skills()[0][0]})
+        self.assertEqual(tem(), {"Exalted Orb": 3, "Uncut Skill Gem (Level 6)": 1})
+        self.a.acao({"a": "tenho", "k": "War Banner", "v": True})
+        self.a.acao({"a": "desfazer"})  # volta atrás no "Já fiz" e não no que marcou depois
+        self.assertEqual((self.a.sk["tenho"].get("Boneshatter|Heavy Swing"), self.a.sk["tenho"]["War Banner"], self.a.sk["tenho"]["Leap Slam"]), (None, True, True))
+
+    def test_supports_somam_o_pedido(self):
+        self.a.log.nivel = 23
+        self.a.build["fases"] = [{"de": 23, "ate": 100, "skills": [{"nome": "Boneshatter", "supports": ["Impact Shockwave", "Heavy Swing"]}]}]
+        self.a.sk.update(tenho={"Boneshatter": True}, gem={"Boneshatter": 1}, atr={"Str": 9})
+        self.a.listas["materiais"] = [item("Uncut Support Gems", "Currency", f"Uncut Support Gem (Level {i})") for i in (1, 4)]
+        fazer, espera = self.a.tarefas_skills()
+        self.assertEqual((len([x for x in fazer if x.startswith("Põe")]), len([x for x in espera if "supports" in x["t"]])), (1, 1))
+
+    def test_onde_na_zona(self):
+        self.a.log.zona = "Clearfell"
+        b = next(b for b in self.a.ver()["bonus"] if b["aqui"])
+        self.assertIn("neve", b["onde"])
+
+    def test_nivel_extra(self):
+        self.a.listas["equipado"] = [item("Gloves", "Rare", "Talons", "+1 to Level of all Melee Skills"), BOTAS]
+        self.assertEqual((self.a.nivel_extra("Boneshatter"), self.a.nivel_extra("Frost Bomb")), (1, 0))
+
+    def test_unmet_com_atributos_novos(self):
+        t = item("Boots", "Rare", "Spur", "Requires: Level 16, 14 (unmet) Int")
+        self.a.sk["atr"] = {"Int": 7}
+        self.assertTrue(self.a.item(t)["falta_atributo"])
+        self.a.sk["atr"] = {"Int": 14}
+        self.assertEqual(self.a.item(t)["falta_atributo"], [])
+
+    def test_melhorias(self):
+        maca = item("Two Hand Maces", "Magic", "Serrated", "Requires: Level 16", "{ Prefix Modifier }", "60% increased Physical Damage")
+        m = n.melhorias([n.ler_item(maca)], {"Orb of Augmentation": 5, "Artificer's Orb": 1, "Lesser Iron Rune": 2}, 20, {"Fogo": 40, "Frio": 30, "Raio": 40})
+        self.assertEqual([p[0] for p in m[0]["passos"]], ["Orb of Augmentation", "Artificer's Orb", "Lesser Iron Rune"])
+        self.assertEqual(n.melhorias([n.ler_item(maca)], {}, 20, {"Fogo": 0, "Frio": 0, "Raio": 0}), [])
+
+
+def pob_xml(nome="Eu", nos="1,2,3", vida="{range:0.667}+(20-29) to maximum Life"):
+    """Recorte do que o Path of Building 0.27.0 grava."""
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+<Build className="Warrior" level="23"><PlayerStat stat="Str" value="55"/><PlayerStat stat="Dex" value="45"/><PlayerStat stat="Int" value="7"/></Build>
+<Import lastCharacterHash="{hashlib.sha1(nome.encode()).hexdigest()}"/>
+<Items activeItemSet="1">
+<Item id="1">
+Rarity: RARE
+Old Hammer
+Studded Greatclub
+Unique ID: 8
+Quality: 0
+Sockets: S S
+Rune: Lesser Iron Rune
+Rune: Lesser Iron Rune
+LevelReq: 16
+Implicits: 2
+{{enchant}}{{rune}}28% increased Physical Damage
+{{enchant}}{{rune}}Bonded: 40% increased effect of Fully Broken Armour
+60% increased Physical Damage
+Gain 5 Mana per enemy killed
+<ModRange id="1" range="0.5"/></Item>
+<Item id="2">
+Rarity: RARE
+Swift Path
+Rough Greaves
+Armour: 27
+LevelReq: 4
+Implicits: 0
+{vida}
++8% to Lightning Resistance
+</Item>
+<Item id="3">
+Rarity: MAGIC
+Opaque Grand Life Flask of the Constant
+Quality: 0
+LevelReq: 16
+Implicits: 0
+43% increased Amount Recovered
+</Item>
+<ItemSet id="1"><Slot itemId="1" name="Weapon 1"/><Slot itemId="0" name="Weapon 2"/><Slot itemId="2" name="Boots"/><Slot itemId="3" name="Flask 1"/></ItemSet></Items>
+<Skills activeSkillSet="1"><SkillSet id="1">
+<Skill source="Default Attack"><Gem level="7" nameSpec="Mace Strike"/></Skill>
+<Skill><Gem level="6" nameSpec="Boneshatter"/><Gem level="1" nameSpec="Impact Shockwave"/></Skill>
+<Skill source="Item:1:Apron"><Gem level="3" nameSpec="Guillotine"/></Skill>
+</SkillSet></Skills>
+<Tree activeSpec="1"><Spec nodes="{nos}"/></Tree>
+</PathOfBuilding2>"""
+
+
+class Pob(unittest.TestCase):
+    def setUp(self):
+        for f in (*Path(TMP).iterdir(), *Path(POB).iterdir()):
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        self.a = A.App()
+        self.a.log.nome, self.a.log.nivel, self.a.log.passivas = "Eu", 23, {"a": "A", "b": "B"}
+        self.a.sk.update(tenho={"Frost Bomb": True}, gem={}, atr={"Str": 40})
+
+    def test_importa(self):
+        (Path(POB) / "eu.xml").write_text(pob_xml(), encoding="utf-8")
+        self.a.ver_pob()
+        eq = {i["slot"]: i for i in self.a.equipados()}
+        self.assertEqual((eq["Arma"]["dps"], eq["Arma"]["sockets"], eq["Arma"]["n_runas"], eq["Arma"]["nivel"]), (75.9, 2, 1, 16))
+        self.assertEqual((eq["Botas"]["stats"]["vida"], eq["Botas"]["stats"]["Raio"], eq["Botas"]["stats"]["armadura"]), (26, 8, 27))
+        self.assertEqual(eq["Frasco de vida"]["recupera"], 372)
+        self.assertEqual(self.a.sk["tenho"], {"Mace Strike": True, "Boneshatter": True, "Boneshatter|Impact Shockwave": True})
+        self.assertEqual((self.a.sk["gem"]["Boneshatter"], self.a.sk["atr"]["Str"]), (6, 55))
+        json.dumps(self.a.ver())
+        self.a.sk["atr"]["Str"] = 60  # o mesmo ficheiro não volta a passar por cima do que ele escreveu
+        self.a.ver_pob()
+        self.assertEqual(self.a.sk["atr"]["Str"], 60)
+
+    def test_texto_do_jogo_vale_mais(self):
+        jogo = item("Boots", "Rare", "Swift Path\nRough Greaves", "Armour: 27 (augmented)", "+26(20-29) to maximum Life", "+8(6-10)% to Lightning Resistance")
+        self.a.listas["loot"] = [jogo, MACA]
+        (Path(POB) / "eu.xml").write_text(pob_xml(), encoding="utf-8")
+        self.a.ver_pob()
+        self.assertIn(jogo, self.a.listas["equipado"])
+        self.assertEqual(self.a.listas["loot"], [MACA])
+        (Path(POB) / "eu.xml").write_text(pob_xml(vida="+90 to maximum Life"), encoding="utf-8")
+        self.a.cfg["pob"]["visto"] = 0
+        self.a.ver_pob()  # o item mudou: já não vale o texto antigo
+        self.assertNotIn(jogo, self.a.listas["equipado"])
+
+    def test_o_que_nao_importa(self):
+        self.a.listas["equipado"] = [BOTAS]
+        (Path(POB) / "guia.xml").write_text(pob_xml(nome="Outro"), encoding="utf-8")
+        (Path(POB) / "meio.xml").write_text(pob_xml()[:300], encoding="utf-8")
+        self.a.ver_pob()
+        self.assertEqual((self.a.listas["equipado"], self.a.sk["tenho"], self.a.sk["atr"]), ([BOTAS], {"Frost Bomb": True}, {"Str": 40}))
+        (Path(POB) / "meio.xml").write_text(pob_xml(nos="1"), encoding="utf-8")  # árvore por importar
+        self.a.ver_pob()
+        self.assertEqual((self.a.sk["atr"], len(self.a.listas["equipado"])), ({"Str": 40}, 3))
+        self.assertIn("árvore", self.a.cfg["pob"]["msg"])
+
+
+def frases():
+    """Tudo o que a aplicação pode mostrar e que passa pela tradução."""
+    out = set()
+    for f in ("nucleo.py", "app.py", "avisos.py"):
+        for x in ast.walk(ast.parse((A.AQUI / f).read_text(encoding="utf-8"))):
+            if isinstance(x, ast.Call) and getattr(x.func, "id", "") == "tr" and isinstance(x.args[0], ast.Constant):
+                out.add(x.args[0].value)
+    h = (A.AQUI / "janela.html").read_text(encoding="utf-8")
+    out |= {x.replace("\\'", "'") for x in re.findall(r"\bL\('((?:[^'\\]|\\.)*)'", h)}
+    out |= {x for bloco in re.findall(r"const (?:ABAS|MODOS|AVISOS|NIVEIS)=\{(.*?)\};", h) for x in re.findall(r"[:\[,]'(.*?)'", bloco)}
+    out |= {*n.ORDEM, *n.NOME_ARMA.values(), *n.MOSTRAR.values(), *n.PESOS, *n.ELEM.values(), *A.CORES, *A.NOME_MODO.values()}
+
+    def junta(x):
+        if isinstance(x, (dict, list)):
+            for v in x.values() if isinstance(x, dict) else x:
+                junta(v)
+        elif isinstance(x, str):
+            out.add(x)
+    for f in [A.AQUI / "dados.json", *(A.AQUI / "conselhos").glob("*.json")]:
+        junta(json.loads(f.read_text(encoding="utf-8")))
+    return out
+
+
+class Linguas(unittest.TestCase):
+    PT = re.compile(r"[ãõçáéíóúâêôà]|\b(de|da|dos|das|na|com|para|um|uma|os|teu|tua|mata|sem|que|por|ponto|Rato|Arma)\b", re.I)
+
+    def tearDown(self):
+        n.usar_lingua(None)
+
+    def test_ficheiros_completos(self):
+        todas, marcas = frases(), lambda x: sorted(re.findall(r"\{\w+\}", x))
+        self.assertGreater(len(todas), 500)
+        for f in (A.AQUI / "linguas").glob("*.json"):
+            t = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual([x for x in todas if x not in t and not x.startswith("http") and self.PT.search(x)], [], f"{f.name}: falta traduzir")
+            self.assertEqual([x for x in t if x not in todas and x != "_nome"], [], f"{f.name}: frases que já não existem")
+            self.assertEqual([x for x, y in t.items() if x != "_nome" and marcas(x) != marcas(y)], [], f"{f.name}: chavetas diferentes")
+
+    def test_tudo_em_ingles(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        a = A.App()
+        a.log.nivel = 23
+        a.listas["equipado"], a.listas["loot"] = [MACA], [BOTAS]
+        a.sk["tenho"] = {"Boneshatter": True}
+        a.sk["atr"] = {"Str": 10}
+        tecla = a.barra()[0]["tecla"]
+        self.assertFalse(a.acao({"a": "lingua", "v": "../en"}))
+        self.assertTrue(a.acao({"a": "lingua", "v": "en"}))
+        v = a.ver()
+        self.assertEqual(a.barra()[0]["tecla"], tecla)  # o que se grava não muda com a língua
+        for k in ("txt", "teclas_jogo", "barra", "linguas", "resist", "alertas", "slots", "loot", "cores", "bonus", "jogo"):
+            v.pop(k)
+        achou = [m for m in re.findall(r'"([^"]*)"', json.dumps(v, ensure_ascii=False)) if " " in m and self.PT.search(m)]
+        self.assertEqual(achou, [])
+        v = a.ver()
+        self.assertEqual([x for x in [t for x in v["alertas"] for t in x[1:]] + v["loot"][0]["r"] + [b["da"] + b["como"] for b in v["bonus"]] if self.PT.search(x)], [])
+        self.assertIn("# Status", (Path(TMP) / "estado.md").read_text(encoding="utf-8"))
+        self.assertEqual(A.App().cfg["lingua"], "en")  # a escolha fica guardada
+
+
+class Builds(unittest.TestCase):
+    def setUp(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        self.a = A.App()
+        self.a.log.nivel = 20
+
+    def tearDown(self):
+        self.a.acao({"a": "build", "v": "titan.build"})  # os pesos dos itens são da build aberta
+
+    def test_titan_com_conselhos(self):
+        # conselhos escritos à mão, na pasta dos dados da própria pessoa
+        (Path(TMP) / "conselhos").mkdir()
+        (Path(TMP) / "conselhos/meus.json").write_text(json.dumps({"builds": ["planner/exemplo1"], "guia": [{"titulo": "Combate agora", "de": 1, "ate": 100, "linhas": ["Rola."]}]}), encoding="utf-8")
+        self.a = A.App()
+        self.a.log.nivel = 20
+        b = self.a.build
+        self.assertEqual((b["asc"], b["armas"], b["atributo"], b["passos"][0]["nome"], b["passos"][0]["num"]), ("Titan", {"Two Hand Maces"}, "Str", "Melee Damage", 9))
+        self.assertTrue([g for g in self.a.ver()["guia"] if g["titulo"] == "Combate agora"])
+        self.assertIn("pontos de Titan", str(self.a.dados["bonus"]))
+
+    def test_outra_build(self):
+        self.assertFalse(self.a.acao({"a": "build", "v": "../fora.build"}))
+        self.assertTrue(self.a.acao({"a": "build", "v": "arco.build"}))
+        b = self.a.build
+        self.assertEqual((b["armas"], b["atributo"], [p["nome"] for p in b["passos"]]), ({"Bows"}, "Dex", ["Melee Damage", "nao_existe"]))
+        v = lambda c: self.a.avaliar(item(c, "Magic", "X", "Physical Damage: 50-80", "Attacks per Second: 1.2", "Requires: Level 5"))[1]
+        self.assertEqual((v("Bows"), v("Two Hand Maces")), ("EQUIPAR", "DISENCHANT"))
+        self.a.sk.update(tenho={"Lightning Arrow": True}, gem={"Lightning Arrow": 1}, atr={"Dex": 30})
+        self.a.listas["materiais"] = [item("Uncut Skill Gems", "Currency", "Uncut Skill Gem (Level 6)"), item("Uncut Spirit Gems", "Currency", "Uncut Spirit Gem (Level 4)")]
+        fazer, espera = self.a.tarefas_skills()
+        self.assertIn("35 Dex", espera[0]["t"])
+        self.assertTrue([x for x in fazer if "Cria Herald of Ash" in x and "30 Spirit" in x])
+        self.assertEqual({x["skill"]: x["tecla"] for x in self.a.barra()}, {"Lightning Arrow": "Rato esq.", "Herald of Ash": "sem tecla"})
+        tudo = json.dumps({k: v for k, v in self.a.ver().items() if k != "sugestoes"}, ensure_ascii=False)
+        self.assertEqual([x for x in ("Titan)", "de Titan", "Boneshatter", "Earthshatter", "maça de duas") if x in tudo], [])
+        self.assertEqual(A.App().build["nome"], "Arco")  # a escolha fica guardada
+
+    def ler(self, **b):
+        f = Path(tempfile.mkdtemp()) / "x.build"
+        f.write_text(json.dumps({"name": "x", "skills": [], "passives": [], **b}), encoding="utf-8")
+        return n.ler_build(f, self.a.gems, self.a.nos, self.a.bases)
+
+    def test_builds_inventadas(self):
+        """Todas as classes de build, do nível 1 ao 100: os conselhos nunca se contradizem."""
+        import simular_builds
+        simular_builds.correr(self.a, 12, "testes")
+
+    def test_uma_fase_por_nivel(self):
+        """Guias que dão os níveis skill a skill: conta tudo o que se usa nesse nível, e não só a primeira linha."""
+        b = self.ler(skills=fase(1, 100, ["SkillGemBoneshatter"]) + fase(1, 30, ["SkillGemRollingSlam"]) + fase(33, 90, ["SkillGemEarthshatter"]))
+        self.assertEqual([(f["de"], f["ate"], [s["nome"] for s in f["skills"]]) for f in b["fases"]],
+                         [(1, 30, ["Boneshatter", "Rolling Slam"]), (31, 32, ["Boneshatter"]), (33, 90, ["Boneshatter", "Earthshatter"]), (91, 100, ["Boneshatter"])])
+
+    def test_fica_ate_ter_a_que_a_troca(self):
+        self.a.usar_build(self.ler(skills=fase(1, 15, ["SkillGemRollingSlam"]) + fase(16, 100, ["SkillGemEarthshatter"])))
+        self.a.sk["tenho"] = {"Rolling Slam": True}
+        nota = lambda nv: (setattr(self.a.log, "nivel", nv), [s.get("nota", "") for f in self.a.fases() if f["atual"] for s in f["skills"] if s["nome"] == "Rolling Slam"])[1]
+        self.assertIn("nível 22", nota(17)[0])
+        self.assertIn("até teres Earthshatter", nota(22)[0])
+        self.assertEqual([b["skill"] for b in self.a.barra()], ["Earthshatter"])
+        self.a.sk["tenho"]["Earthshatter"] = True
+        self.assertEqual(nota(22), [])
+
+    def test_arvore_baralhada(self):
+        """O Path of Building grava os nós sem ordem: o primeiro tem de tocar no início da classe."""
+        mapa = {"*inicio": ["ini"], "*notavel": ["C"], "ini": ["a"], "a": ["ini", "b", "x"], "b": ["a", "C"], "C": ["b"], "x": ["a", "y"], "y": ["x"]}
+        p = lambda s: [{"id": i, "num": 0} for i in s]
+        self.assertEqual([x["id"] for x in n.ordenar(p("yCxbaz"), mapa)], ["a", "b", "C", "x", "y", "z"])
+        self.assertEqual([x["id"] for x in n.ordenar(p("axybC"), mapa)], list("axybC"))  # uma ordem que serve não se mexe
+
+    def test_equipamento_por_nivel(self):
+        arma = lambda de, ate, base: {"inventory_id": "Weapon1", "level_interval": [de, ate], "additional_text": base}
+        self.a.log.nivel = 5
+        self.a.usar_build(self.ler(skills=fase(1, 100, ["SkillGemHeraldOfAsh"]), inventory_slots=[
+            arma(1, 20, "Leaden Greathammer"), arma(21, 100, "<rgb(1,2,3)>{<b>{Foe Song\nWarden Bow}}"), {"inventory_id": "Flask1", "slot_x": 2, "additional_text": "Stone Charm"}]))
+        self.assertEqual((self.a.build["armas"], self.a.build["charms"]), ({"Two Hand Maces"}, ["Stone Charm"]))
+        self.a.log.nivel = 30
+        self.assertEqual(self.a.no_nivel()["armas"], {"Bows"})
+        v = lambda c: self.a.avaliar(item(c, "Rare", "X", "+30 to maximum Life"))[1]
+        self.assertEqual((v("Quivers"), v("Tower Shields")), ("EQUIPAR", "DISENCHANT"))
+
+    def test_pesos_nao_passam_de_uma_build_para_outra(self):
+        ataque = self.ler(skills=fase(1, 100, ["SkillGemBoneshatter"]))
+        self.a.usar_build(ataque)
+        antes = dict(n.PESOS)
+        self.a.usar_build(self.ler(skills=fase(1, 100, ["SkillGemFrostBomb"])))
+        self.assertEqual(n.PESOS["dano fisico"], 0)
+        self.a.usar_build(ataque)
+        self.assertEqual(n.PESOS, antes)
+
+    def test_conselhos_sem_logica(self):
+        """Os textos de uma build não podem decidir por ela: as regras saem do ficheiro."""
+        for f in (Path(A.__file__).parent / "conselhos").glob("*.json"):
+            self.assertFalse({"ajustes", "prioridade_gem"} & set(json.loads(f.read_text(encoding="utf-8"))))
+
+    def test_ficheiro_estragado(self):
+        (BUILDS / "ma.build").write_text("{", encoding="utf-8")
+        try:
+            self.a.acao({"a": "build", "v": "ma.build"})
+            self.assertIn("ma.build", self.a.ver()["erro_build"])
+        finally:
+            (BUILDS / "ma.build").unlink()
+
+    def test_requisitos_batem_com_poe2db(self):
+        nv = self.a.dados["gem_nivel"]
+        self.assertEqual([n.pede_gem({"pede": [100, 0, 0]}, x)["Str"] for x in nv],
+                         [4, 9, 14, 21, 28, 35, 41, 48, 57, 65, 74, 82, 92, 103, 113, 116, 126, 137, 147, 157])
+        self.assertEqual(n.pede_gem({"pede": [50, 50, 0]}, 10), {"Str": 13, "Dex": 13})
+
+
+class Pastas(unittest.TestCase):
+    def test_dados_fora_do_codigo(self):
+        """Quem instala de novo começa vazio, e nada dele fica ao lado do código."""
+        aqui, novo = Path(tempfile.mkdtemp()) / "app", tempfile.mkdtemp()
+        shutil.copytree(A.AQUI, aqui, ignore=shutil.ignore_patterns("__pycache__"))  # sem a pasta pessoal/ de quem corre os testes
+        antes = {f.name for f in aqui.iterdir()}
+        amb = {k: v for k, v in os.environ.items() if k != "GREMLIN_PASTA"} | {"LOCALAPPDATA": novo}
+        r = subprocess.run([sys.executable, "-c", "import app; a = app.App(); a.guardar_cfg(); print(app.PASTA); print(len(a.listas['equipado']))"],
+                           cwd=aqui, env=amb, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split()[-1], "0")
+        self.assertTrue((Path(novo) / "Portal Gremlin" / "config.json").exists())
+        self.assertEqual({f.name for f in aqui.iterdir()} - antes - {"__pycache__"}, set())
+        (aqui.parent / "pessoal").mkdir()  # com ela, é aí que ficam
+        r = subprocess.run([sys.executable, "-c", "import app; print(app.PASTA)"], cwd=aqui, env=amb, capture_output=True, text=True, timeout=30)
+        self.assertEqual(Path(r.stdout.strip()), (aqui.parent / "pessoal").resolve())
+
+
+class Registo(unittest.TestCase):
+    def test_log(self):
+        f = Path(TMP) / "Client.txt"
+        P = "2026/12/22 14:35:07 123 a1 [INFO Client 1] "
+        f.write_text(P + ": Velho (Ranger) is now level 9\n" + P + "Successfully allocated passive skill id: proj1, name: X\n" +
+                     P + "Async connecting to mil.login.pathofexile2.com:21270\n" + P + ": Novo (Guerreiro) chegou ao nível 2\n" + P + 'Generating level 10 area "G1_11" with seed 1\n' +
+                     P + "[SCENE] Set Source [Hunting Grounds]\n" + P + ": You have received 2 Passive Skill Points.\n" +
+                     P + "Successfully allocated passive skill id: melee17, name: Melee\n" + P + ": Novo has been sl", encoding="utf-8")
+        l = n.Log(f)
+        l.ler()
+        self.assertEqual((l.nome, l.nivel, l.zona, l.passivas, l.pontos_ato), ("Novo", 2, "Hunting Grounds", {"melee17": "Melee"}, {1: 2}))
+        with open(f, "a", encoding="utf-8") as h:
+            h.write("ain.\n")  # a linha estava a meio
+        self.assertEqual(l.ler(), ["morte"])
+
+    def linhas(self, *ls):
+        l = n.Log("nao_existe")
+        for x in ls:
+            l.linha("2026/12/22 14:35:07 123 a1 [INFO Client 1] " + x + "\r")
+        return l
+
+    def test_chat_nao_engana(self):
+        """O que outra pessoa escreve no chat vai para o mesmo ficheiro e não pode mexer em nada."""
+        P = "2026/12/22 14:35:07 123 a1 [INFO Client 1] "
+        falsas = [": Eu (Warrior) is now level 99", ": Mau (Warrior) is now level 2", 'Generating level 1 area "G9_1"', "[SCENE] Set Source [Fora]",
+                  "Successfully allocated passive skill id: x, name: y", ": You have received 50 Passive Skill Points", ": Eu has been slain", "Async connecting to a.login"]
+        l = self.linhas(": Eu (Warrior) is now level 5", "[SCENE] Set Source [Clearfell]", *[c + "Mau: " + x for x in falsas for c in ("", "#", "@From ")],
+                        *["Mau: " + P + x for x in falsas])
+        self.assertEqual((l.nome, l.nivel, l.zona, l.ato_max, l.passivas, l.pontos_ato, l.mortes, l.entrou), ("Eu", 5, "Clearfell", 1, {}, {}, {}, False))
+
+    def test_personagens(self):
+        no = "Successfully allocated passive skill id: a1, name: A"
+        l = self.linhas(": Eu (Warrior) is now level 5", no, ": Amigo (Ranger) is now level 9")
+        self.assertEqual((l.nome, l.nivel), ("Eu", 5))  # sem novo login, é alguém do grupo
+        login = "Async connecting to mil.login.pathofexile2.com:21270"
+        l = self.linhas(": Eu (Warrior) is now level 5", no, login, ": Outra (Ranger) is now level 2")
+        self.assertEqual((l.nome, l.passivas), ("Outra", {}))
+        for x in (login, ": Eu (Warrior) is now level 6"):
+            l.linha("2026/12/22 14:35:07 123 a1 [INFO Client 1] " + x)
+        self.assertEqual((l.nome, l.nivel, l.passivas), ("Eu", 6, {"a1": "A"}))  # voltou, com tudo como estava
+
+    def test_bonus_pelo_log(self):
+        d = {"bonus": [{"id": i, "ato": 1, "zona": z, "pontos": 2} for i, z in (("a", "Um"), ("b", "Dois"))] + [{"id": "c", "ato": 1, "zona": "Um"}]}
+        ponto = ": You have received 2 Passive Skill Points."
+        v = lambda l: {b["id"]: (b["feito"], b["falhou"]) for b in n.bonus(d, l, {})}
+        s = lambda z: f"[SCENE] Set Source [{z}]"
+        self.assertEqual(v(self.linhas(s("Um"), ponto, s("Dois"))), {"a": (True, False), "b": (False, False), "c": (False, True)})
+        self.assertEqual(v(self.linhas(s("Um"), s("Dois"), ponto, s("Cidade"))), {"a": (False, True), "b": (False, True), "c": (False, True)})  # em dúvida não marca
+        self.assertEqual(v(self.linhas(s("Um"), s("Dois"), ponto, ponto))["a"], (True, False))
+        d["bonus"][2]["depois_de"] = ["b"]  # ainda não dá para fazer: não manda voltar
+        self.assertEqual(v(self.linhas(s("Um"), s("Dois")))["c"], (False, False))
+
+
+class Importar(unittest.TestCase):
+    def setUp(self):
+        for f in (*Path(TMP).iterdir(), *BAIXADOS.iterdir()):
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        self.antes = {f.name for f in BUILDS.iterdir()}
+        self.a = A.App()
+        self.abertos = []
+        self.velho, A.webbrowser.open = A.webbrowser.open, self.abertos.append
+
+    def tearDown(self):
+        A.webbrowser.open = self.velho
+        for f in BUILDS.iterdir():
+            if f.name not in self.antes:
+                f.unlink()
+        self.a.acao({"a": "build", "v": "titan.build"})
+
+    def test_ficheiro(self):
+        novo = json.dumps({**ARCO, "name": "Novo"}).encode()
+        self.assertEqual(self.a.importar_build("..\\..\\con.build", novo), "")
+        self.assertEqual((self.a.build["nome"], self.a.f_build), ("Novo", "______con.build"))
+        self.assertEqual(self.a.importar_build("outro.build", novo), "")  # o mesmo conteúdo não faz cópias
+        self.assertEqual(len(list(BUILDS.iterdir())), len(self.antes) + 1)
+        self.assertEqual(self.a.importar_build("titan.build", novo + b" "), "")  # não escreve por cima
+        self.assertEqual((self.a.f_build, json.loads((BUILDS / "titan.build").read_text())["name"]), ("titan (2).build", "Titan"))
+        for mau in (b"", b"{", b"[]", b"null", b"{}", b"\xff\xfe", b"[" * 100_000, b" " * (n.MAX_BUILD + 1)):
+            self.assertTrue(self.a.importar_build("mau.build", mau))
+        self.assertEqual(self.a.importar_build("con.build", novo + b"  "), "")
+        self.assertEqual(self.a.f_build, "build con.build")
+
+    def test_link_e_transferencias(self):
+        for mau in ("", "javascript:alert(1)", "http://maxroll.gg/x", "https://maxroll.gg.mau.com/x", "https://mau.com/maxroll.gg", "https://a@maxroll.gg/", "file:///c:/x", 5, None):
+            self.assertFalse(self.a.acao({"a": "guia", "v": mau}), mau)
+        (BAIXADOS / "velha.build").write_text(json.dumps({**ARCO, "name": "Velha"}))
+        os.utime(BAIXADOS / "velha.build", (1, 1))
+        self.a.ver_builds()
+        self.assertTrue(self.a.acao({"a": "guia", "v": "maxroll.gg/poe2/planner/exemplo1"}))
+        self.assertEqual((self.abertos, self.a.ver()["procura"]), (["https://maxroll.gg/poe2/planner/exemplo1"], "maxroll"))
+        self.a.ver_builds()
+        self.assertEqual(self.a.build["nome"], "Titan")  # o que já lá estava não conta
+        (BAIXADOS / "meio.build").write_text("{")
+        futuro = self.a.procura["desde"] + 5
+        os.utime(BAIXADOS / "meio.build", (futuro, futuro))
+        self.a.ver_builds()
+        (BAIXADOS / "nova.build").write_text(json.dumps({**ARCO, "name": "Nova"}))
+        os.utime(BAIXADOS / "nova.build", (futuro, futuro))
+        self.a.ver_builds()
+        self.assertEqual((self.a.build["nome"], self.a.procura), ("Nova", None))
+        self.assertTrue((BAIXADOS / "nova.build").exists())  # copia, não mexe nas Transferências
+
+    def test_formatos(self):
+        """O formato oficial aceita textos simples e um só nível; um ficheiro feito por mal não pode chegar à janela."""
+        b = {"name": "<img src=x onerror=alert(1)>", "link": "javascript:alert(1)", "passives": ["melee17", {"id": "AscendancyWarrior1Small5", "weapon_set": "<b>"}],
+             "skills": [G + "SkillGemBoneshatter", {"id": G + "SkillGemRollingSlam", "level_interval": 9, "support_skills": [G + "SupportGemMartialTempo"]}]}
+        self.assertTrue(self.a.importar_build("x.build", json.dumps(b).encode()))
+        b["passives"][1]["weapon_set"] = 7
+        self.assertEqual(self.a.importar_build("x.build", json.dumps(b).encode()), "")
+        v = self.a.ver()
+        self.assertEqual((v["build"]["link"], {p["ws"] for p in v["arvore"]["passos"]}, v["build"]["sumiram"]), ("", {0}, 0))
+        self.assertEqual([(f["de"], f["ate"]) for f in v["fases"]], [(1, 8), (9, 100)])
+
+    def test_ficheiros_estragados_nao_impedem_abrir(self):
+        for f, t in (("config.json", b"null"), ("skills.json", b"[1]"), ("stash.txt", "maçã".encode("latin-1")), ("jogo.json", b'{"dados": "9.9.9"}')):
+            (Path(TMP) / f).write_bytes(t)
+        (BUILDS / "zz.build").write_text(json.dumps({"passives": [{"id": 5, "weapon_set": []}], "skills": [{"level_interval": "a"}]}))
+        a = A.App()  # a mais recente está estragada: usa a seguinte
+        self.assertEqual(a.build["nome"], "Titan")
+        json.dumps(a.ver())
+
+
+class Avisos(unittest.TestCase):
+    def test_ficou_para_tras(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        a = A.App()
+        for z in ("Clearfell", "The Grelwood", "The Red Vale"):  # a zona de onde acabou de sair ainda não conta
+            a.log.linha(f"2026/12/22 14:35:07 123 a1 [INFO Client 1] [SCENE] Set Source [{z}]")
+        while not a.avisos.empty():
+            a.avisos.get()
+        a.lembrar()
+        a.lembrar()  # só uma vez
+        self.assertEqual(a.avisos.qsize(), 1)
+        self.assertIn("Beira", str(a.avisos.get()))
+        self.assertIn("Clearfell", str(a.ver()["inicio"]["diz"]))
+        a.acao({"a": "bonus", "id": "a1-beira", "v": True})
+        self.assertNotIn("Beira", str(a.ver()["inicio"]["diz"]))
+
+    def test_rapido_com_muito_loot(self):
+        a = A.App()
+        a.listas["equipado"] = [MACA, BOTAS]
+        a.listas["loot"] = [BOTAS.replace("Swift Path", f"Bota {i}") for i in range(300)]
+        a.ver()
+        t = time.perf_counter()
+        a.ver()
+        self.assertLess(time.perf_counter() - t, .3)  # antes: 1,6 s, e parava a captura
+
+
+class Atualizar(unittest.TestCase):
+    class Fonte:
+        def __init__(self, v="v9.0.0"):
+            self.versao = v
+
+        def listar(self, p):
+            return ["1_0"] if p == "TreeData" else ["../x.lua", "a.lua"]
+
+        def ler(self, f):
+            assert ".." not in f
+            return '{"nodes": {}, "classes": [], "constants": {}, "groups": []}' if f.endswith("json") else ""
+
+    def test_versoes(self):
+        self.assertTrue(U.numero("v0.28.10") > U.numero("0.28.9"))
+        self.assertEqual(U.numero("mau"), ())
+
+    def test_dados_a_menos_nao_passam(self):
+        with self.assertRaises(ValueError):
+            U.gerar(self.Fonte())
+
+
+class Servidor(unittest.TestCase):
+    def test_portas_fechadas(self):
+        srv = A.servidor()
+        srv.app = A.App()
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        def pede(metodo, caminho, corpo=None, **cab):
+            c = http.client.HTTPConnection("127.0.0.1", A.PORTA, timeout=5)
+            c.request(metodo, caminho, corpo, {k.replace("_", "-"): v for k, v in cab.items()})
+            r = c.getresponse()
+            return r.status, r.getheader("Content-Security-Policy") or "", r.read()
+        try:
+            cod, csp, pagina = pede("GET", "/")
+            nonce = re.search(r"nonce-([\w-]+)", csp)[1]
+            self.assertEqual((cod, pagina.count(f'<script nonce="{nonce}">'.encode()), pagina.count(b"<script")), (200, 1, 1))
+            self.assertIn("frame-ancestors 'none'", csp)
+            self.assertEqual(pede("GET", "/api/estado")[0], 200)
+            self.assertEqual(pede("GET", "/api/estado", Host="mau.com")[0], 403)
+            self.assertEqual(pede("GET", "/api/eventos", Sec_Fetch_Site="cross-site")[0], 403)
+            for x in ("/../app.py", "/arte/../app.py", "/arte/%2e%2e/app.py", "/arte/"):
+                self.assertEqual(pede("GET", x)[0], 404)
+            usadas = set(re.findall(r"/arte/(\w+)\.webp", pagina.decode())) | set(re.findall(r"(?:pose|vazio)\('(\w+)'", pagina.decode())) | {f"ato{i}" for i in range(1, 7)}
+            for x in usadas - {"ato"}:
+                self.assertEqual(pede("GET", f"/arte/{x}.webp")[2][8:12], b"WEBP", x)
+            self.assertEqual(pede("POST", "/api/accao", "{}")[0], 403)  # um site não consegue pôr este cabeçalho
+            self.assertEqual(pede("POST", "/api/accao", "[" * 50_000, X_Gremlin="1")[0], 400)
+            self.assertEqual(pede("POST", "/api/accao", b"", X_Gremlin="1", Content_Length="-1")[0], 413)
+            self.assertEqual(pede("POST", "/api/importar", '{"nome": 1}', X_Gremlin="1")[0], 400)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,31 @@
+name: Bug / Defeito
+description: Something is wrong or doesn't work / Algo está errado ou não funciona
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu, e o que esperavas?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again / Como repetir
+  - type: textarea
+    id: item
+    attributes:
+      label: Item text / Texto do item
+      description: If it's about an item, copy it in the game with Ctrl+Alt+C and paste it here. / Se for sobre um item, copia-o no jogo com Ctrl+Alt+C e cola aqui.
+      render: text
+  - type: input
+    id: build
+    attributes:
+      label: Build and character level / Build e nível da personagem
+      placeholder: Link to the guide, level 23
+  - type: textarea
+    id: log
+    attributes:
+      label: Last lines of erros.log / Últimas linhas do erros.log
+      description: "It is in %LOCALAPPDATA%\\Portal Gremlin, if it exists. Remove your Windows user name before you paste it. / Se existir, apaga o teu nome de utilizador antes de colar."
+      render: text

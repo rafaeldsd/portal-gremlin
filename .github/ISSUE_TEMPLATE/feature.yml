@@ -1,0 +1,15 @@
+name: Feature / Pedido
+description: Something you'd like the app to do / Algo que gostavas que a aplicação fizesse
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do in the game? / O que queres conseguir no jogo?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could the app help? / Como podia a aplicação ajudar?
+      description: The app can't read the game's memory or screen, or click for you. / A aplicação não pode ler a memória nem o ecrã do jogo, nem clicar por ti.
