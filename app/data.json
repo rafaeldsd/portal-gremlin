@@ -83,7 +83,7 @@
   "Jamanra, Risen King": ["Espada cravada no chão: corre para o círculo dela", "Com 25%, abriga-te atrás do escudo da Asala"],
   "Kabala": ["Jaula de ossos: sai pela única abertura antes de rebentar"],
   "Azarian": ["Armas a rodar em fogo: rola quando ele começa", "Parte os 4 potes dos cantos: o centro fica seguro"],
-  "Iktab e Ekbab": ["Mata Iktab primeiro", "O que ficar vivo fica mais forte"],
+  "Iktab and Ekbab": ["Mata Iktab primeiro", "O que ficar vivo fica mais forte"],
   "Zalmarath": ["Com 50% lança um raio: fica atrás da adaga", "Com 35%, destrói as peças que voam"],
   "Tor Gul": ["O fogo varre um terço da arena: anda com ele", "Com 50% há tornados e caveiras atrás de ti"],
   "Jamanra, the Abomination": ["Levanta a espada: passa para trás dele", "Tempestade: esconde-te atrás do escudo da Asala"],
@@ -198,6 +198,14 @@
    "onde": "Num fosso assinalado, a meio da zona, com um checkpoint à entrada. A luta é debaixo da terra."
   },
   {
+   "id": "a2-kabala-relic",
+   "ato": 2,
+   "zona": "Keth",
+   "como": "Apanha a Kabala Clan Relic",
+   "da": "Peça para o altar de Valley of the Titans",
+   "onde": "Não tem sítio fixo: cai dos inimigos ao acaso. Limpa a zona até aparecer."
+  },
+  {
    "id": "a2-relic",
    "ato": 2,
    "zona": "The Bone Pits",
@@ -214,7 +222,7 @@
    "onde": "O altar das relíquias fica perto do waypoint da zona.",
    "depois_de": [
     "a2-relic",
-    "a2-kabala"
+    "a2-kabala-relic"
    ]
   },
   {
@@ -286,6 +294,7 @@
    "ato": 3,
    "zona": "Chimeral Wetlands",
    "como": "Mata Xyclucian e faz o Trial of Chaos",
+   "boss": "Xyclucian, The Chimera",
    "da": "+2 pontos de {asc}",
    "onde": "O Xyclucian está bem no fundo da zona. O waypoint fica no Temple of Chaos.",
    "asc": 3,
@@ -296,6 +305,7 @@
    "ato": 3,
    "zona": "The Molten Vault",
    "como": "Mata Mektul e fala com Oswald",
+   "boss": "Mektul, the Forgemaster",
    "da": "Reforging Bench: 3 itens iguais dão 1 novo",
    "onde": "Puxa a alavanca e apanha o elevador. Para cá chegar, entra na Drowned City e segue sempre uma parede até à saída."
   },
@@ -351,7 +361,7 @@
    "ato": 4,
    "zona": "Whakapanu Island",
    "como": "Mata o Great White One e leva a barbatana a Kaimana",
-   "da": "Escolhes: 30% mais armadura, evasão e energy shield, ou armadura e deflection contra dano elemental"
+   "da": "Escolhes para sempre: 30% mais armadura, evasão e energy shield; ou parte da armadura conta contra dano elemental, ganhas deflection e o energy shield recarrega mais cedo"
   },
   {
    "id": "a5-cisterns",
@@ -451,7 +461,7 @@
     "Identifica tudo de graça no The Hooded One.",
     "Vê os vendedores a cada nível: arma, botas com movimento, frasco novo.",
     "Troca de arma mais ou menos a cada 10 níveis. É o que mais dano te dá.",
-    "Se eu disser VER PREÇO, não o destruas. Dos outros, com qualidade ou sockets: Salvage Bench. Azuis e amarelos: vende se faltar gold, senão disenchant."
+    "Destrói só o que eu marcar como SALVAGE, DISENCHANT ou VENDER. Com qualidade ou sockets: Salvage Bench. Azuis e amarelos: vende se faltar gold, senão disenchant."
    ],
    "arte": "guide-town",
    "imgs": [
@@ -984,7 +994,7 @@
    "zonas": [
     "The Bone Pits"
    ],
-   "nome": "Iktab e Ekbab",
+   "nome": "Iktab and Ekbab",
    "dano": "Físico, raio, fogo",
    "como": "Mata Iktab primeiro."
   },

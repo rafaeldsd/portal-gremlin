@@ -6,6 +6,7 @@ import queue
 import time
 
 from core import tr
+from config import registar_erro
 from windows import area, u32
 
 FUNDO, TEXTO, FRACO = "#17130f", "#e9e2d4", "#a79f91"
@@ -98,40 +99,45 @@ def avisos(app):
             estado["baixo"] = y + fixo.winfo_reqheight() + 8 if em_cima else 0  # messages go below it
 
     def passo():
-        try:
-            while True:
-                fila.append(app.avisos.get_nowait())
-        except queue.Empty:
-            pass
-        if time.time() - estado["visto"] > .3:
-            estado["visto"] = time.time()
-            lembrete()
-        # the answer to a click (up to 6 s) shows at once; long messages wait their turn
-        prox = next((x for x in reversed(fila) if x[3] <= 6), None)
-        if prox:
-            fila[:] = [x for x in fila if x[3] > 6]
-        elif fila and time.time() >= estado["fim"]:
-            prox = fila.pop(0)
-        if prox:
-            t, linhas, cor, seg = prox
-            jogo = ecra()
-            pintar(tk, j, t, [["", x] for x in linhas], cor, jogo[3] / 1080, 460)
-            j.geometry(f"+{jogo[0] + (jogo[2] - j.winfo_reqwidth()) // 2}+{estado['baixo'] or jogo[1] + round(jogo[3] * .09)}")
-            j.deiconify()
-            j.attributes("-topmost", True)
-            estado["fim"] = time.time() + seg
-        elif time.time() >= estado["fim"]:
-            j.withdraw()
-        # without the window it uses far less memory: while the game is open, the messages go on
-        sozinho = bool(app.sem_clientes_desde and not app.clientes and time.time() - app.sem_clientes_desde > 8)
-        if sozinho and not estado["sozinho"] and app.jogo_aberto():
-            app.avisar(tr("Continuo aqui"), [tr("Fechaste a janela, mas os avisos continuam. Fecho-me com o jogo.")], "#7cc7b2", 7)
-        estado["sozinho"] = sozinho
+        wait, sozinho = 60, False
+        try:  # one bad message must not stop every message, nor "Close everything"
+            try:
+                while True:
+                    fila.append(app.avisos.get_nowait())
+            except queue.Empty:
+                pass
+            if time.time() - estado["visto"] > .3:
+                estado["visto"] = time.time()
+                lembrete()
+            # the answer to a click (up to 6 s) shows at once; long messages wait their turn
+            prox = next((x for x in reversed(fila) if x[3] <= 6), None)
+            if prox:
+                fila[:] = [x for x in fila if x[3] > 6]
+            elif fila and time.time() >= estado["fim"]:
+                prox = fila.pop(0)
+            if prox:
+                t, linhas, cor, seg = prox
+                jogo = ecra()
+                pintar(tk, j, t, [["", x] for x in linhas], cor, jogo[3] / 1080, 460)
+                j.geometry(f"+{jogo[0] + (jogo[2] - j.winfo_reqwidth()) // 2}+{estado['baixo'] or jogo[1] + round(jogo[3] * .09)}")
+                j.deiconify()
+                j.attributes("-topmost", True)
+                estado["fim"] = time.time() + seg
+            elif time.time() >= estado["fim"]:
+                j.withdraw()
+            # without the window it uses far less memory: while the game is open, the messages go on
+            sozinho = bool(app.sem_clientes_desde and not app.clientes and time.time() - app.sem_clientes_desde > 8)
+            if sozinho and not estado["sozinho"] and app.jogo_aberto():
+                app.avisar(tr("Continuo aqui"), [tr("Fechaste a janela, mas os avisos continuam. Fecho-me com o jogo.")], "#7cc7b2", 7)
+            estado["sozinho"] = sozinho
+        except Exception:
+            registar_erro()
+            wait = 1000  # don't fill the log if it repeats
         fechou = app.sair or sozinho and not app.jogo_aberto()
         if fechou:
             raiz.destroy()
         else:
-            raiz.after(60, passo)
+            raiz.after(wait, passo)
 
     passo()
     raiz.mainloop()

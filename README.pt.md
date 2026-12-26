@@ -37,7 +37,7 @@ Feito para quem está a começar. Quem joga és tu; ele só toma conta.
 - Procurar itens parecidos no site oficial de trade: a aplicação escreve a pesquisa e abre a página no teu browser.
 - Waystones: aponta os mods que tornam o mapa perigoso.
 - Mouse 4: muda entre avaliar o que apanhas, ver se compras e registar o que vestes.
-- F9: esconde e mostra o lembrete, um cartão pequeno por cima do jogo com o que fazer na zona, os bónus e como lutar com o boss. Na cidade diz o que tratar. Em Opções escolhes o sítio ou desliga-lo.
+- F9: esconde e mostra o lembrete, um cartão pequeno por cima do jogo com o que fazer na zona, os bónus e como lutar com o boss. Na cidade diz o que tratar. Em Opções escolhes o sítio ou desligá-lo.
 
 **À mão, por agora**
 

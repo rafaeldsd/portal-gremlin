@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import unquote
 
 TMP = tempfile.mkdtemp()
@@ -899,6 +901,7 @@ class Captura(unittest.TestCase):
         self.a.log.nivel = 25
         self.a.build["fases"] = [{"de": 1, "ate": 100, "skills": [{"nome": "Boneshatter", "supports": ["Impact Shockwave", "Magnified Area I", "Heavy Swing"]},
                                                                   {"nome": "Leap Slam", "supports": []}, {"nome": "Herald of Ash", "supports": []}]}]
+        self.a.meu("bonus")["a1-king"] = True  # they have Spirit
         self.a.sk.update(tenho={"Boneshatter": True}, gem={"Boneshatter": 6}, atr={})
         self.a.listas["materiais"] = []
         self.assertIn("Conta os teus materiais", self.a.tarefas_skills()[0][0])
@@ -1050,6 +1053,170 @@ class Pob(unittest.TestCase):
         self.assertIn("árvore", self.a.cfg["pob"]["msg"])
 
 
+def ring(name, *lines):
+    return item("Rings", "Rare", name, *lines)
+
+
+def weapon(cls, name, damage, level=0):
+    return item(cls, "Rare", name, f"Physical Damage: {damage}", "Attacks per Second: 1.20", "--------", f"Requires: Level {level}")
+
+
+SHIELD = item("Shields", "Rare", "Old Wall\nTower Shield", "+90 to maximum Life", "+40% to Cold Resistance")
+
+
+class ReviewItems(unittest.TestCase):
+    """Advice that must never destroy or mislead: review wave 2."""
+    def test_stash_keeps_jewellery_and_better_items(self):
+        worn = [n.ler_item(ring("Old\nSapphire Ring", "+20 to maximum Life", "+30% to Fire Resistance"))] * 2
+        stored = n.ler_item(ring("Doom\nRuby Ring", "+30 to maximum Life", "+20% to Cold Resistance"))
+        res = {"Fogo": 30, "Frio": 0, "Raio": 0, "Caos": 0}
+        self.assertEqual(n.avaliar_stash(stored, worn, 40, res)[0], n.avaliar(stored, worn, 40, res)[0])
+
+    def test_second_weapon_set_is_never_junk(self):
+        build = {"armas": {"Bows", "Spears"}, "charms": []}
+        spear = [n.ler_item(weapon("Spears", "Big\nSpear", "60-90", 30))]
+        bow = n.ler_item(weapon("Bows", "Plain\nBow", "10-20", 1))
+        self.assertEqual(n.avaliar(bow, spear, 40, build=build)[0], "TALVEZ")
+        self.assertEqual(n.avaliar_stash(bow, spear, 40, build=build)[0], "TALVEZ")
+
+    def test_two_hands_and_shield(self):
+        maul, shield = weapon("Two Hand Maces", "Big\nMaul", "60-90"), SHIELD
+        one = weapon("One Hand Maces", "Small\nMace", "30-40")
+        two_handed = {"armas": {"Two Hand Maces"}, "charms": []}
+        self.assertEqual(n.equipar([one, shield], maul, build=two_handed)[0], [maul])
+        self.assertEqual(n.equipar([maul], shield, build=two_handed)[0], [shield])
+        both = {"armas": {"Two Hand Maces"}, "escudos": {"Shields"}, "charms": []}  # the build uses both
+        self.assertEqual(n.equipar([shield], maul, build=both)[0], [shield, maul])
+        v, r = n.avaliar(n.ler_item(shield.replace("Old Wall", "New Wall")), [n.ler_item(maul)], 40, build={"armas": set(), "charms": []})
+        self.assertNotEqual(v, "EQUIPAR")
+        v, r = n.avaliar(n.ler_item(maul), [n.ler_item(one), n.ler_item(shield)], 40, build={"armas": {"Two Hand Maces", "One Hand Maces"}, "charms": []})
+        self.assertEqual(v, "TALVEZ")
+        self.assertIn("Old Wall", " ".join(r))
+
+    def test_spell_weapon_is_not_swapped_for_dps(self):
+        wand = [n.ler_item(item("Wands", "Rare", "Spell\nWand", "+3 to Level of all Spell Skills"))]
+        club = n.ler_item(item("One Hand Maces", "Normal", "Wooden Club", "Physical Damage: 6-10", "Attacks per Second: 1.45"))
+        self.assertEqual(n.avaliar(club, wand, 10, build={"armas": set(), "charms": []})[0], "GUARDAR")
+
+    def test_corrupted_and_socket_limits(self):
+        chest = item("Body Armours", "Rare", "Bad\nPlate", "Armour: 100", "--------", "Requires: Level 30", "--------", "Corrupted")
+        mats = {"Artificer's Orb": 3, "Orb of Augmentation": 1}
+        res = {"Fogo": 0, "Frio": 0, "Raio": 0}
+        self.assertEqual(n.melhorias([n.ler_item(chest)], mats, 32, res), [])
+        mace = n.ler_item(weapon("One Hand Maces", "Small\nMace", "30-40", 30))
+        got = n.melhorias([mace], {"Artificer's Orb": 3}, 32, res)
+        self.assertEqual(len(got[0]["passos"]), 1)
+        two = item("One Hand Maces", "Normal", "Exceptional Mace", "Physical Damage: 3-4", "Attacks per Second: 1.20", "--------", "Sockets: S S")
+        self.assertEqual(n.descartar(n.ler_item(two))[0], "VER PREÇO")
+
+    def test_random_items_keep_the_safety_rules(self):
+        rnd = random.Random(1)
+        classes = ["Rings", "Boots", "Helmets", "Two Hand Maces", "One Hand Maces", "Shields", "Amulets"]
+
+        def one(i):
+            cls = rnd.choice(classes)
+            lines = [f"+{rnd.randint(5, 90)} to maximum Life", f"+{rnd.randint(5, 40)}% to {rnd.choice(['Fire', 'Cold', 'Lightning'])} Resistance"]
+            if cls.endswith("Maces"):
+                lines += [f"Physical Damage: {rnd.randint(5, 40)}-{rnd.randint(41, 90)}", "Attacks per Second: 1.20"]
+            return n.ler_item(item(cls, rnd.choice(["Normal", "Magic", "Rare"]), f"Item {i}\nBase", *lines, "--------", f"Requires: Level {rnd.randint(1, 40)}"))
+        for i in range(600):
+            worn, x, level = [one(-k) for k in range(rnd.randint(1, 4))], one(i), rnd.randint(1, 60)
+            loot, stored = n.avaliar(x, worn, level)[0], n.avaliar_stash(x, worn, level)[0]
+            if stored in n.LIXO and loot not in n.LIXO:  # only age may demote, never jewellery nor something worth more points
+                same = [e for e in worn if e["slot"] == x["slot"]]
+                self.assertNotIn(x["slot"], ("Anel", "Amuleto", "Cinto"))
+                self.assertGreaterEqual(level - x["nivel"], 12)
+                self.assertTrue(same and not n.clearly_better(x, n.trocado(same)), x["texto"])
+            if x["slot"] == "Escudo" and any(e["classe"] in n.DUAS_MAOS for e in worn):
+                self.assertNotEqual(loot, "EQUIPAR")
+
+
+class ReviewData(unittest.TestCase):
+    def setUp(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+
+    def test_endgame_town_and_hideout_count_as_town(self):
+        log = n.Log("x")
+        for area, town in (("G_Endgame_Town", True), ("GuildHideout__", True), ("G1_town", True), ("MapHideoutX", False), ("G1_1", False)):
+            log.linha(f'2026/12/22 14:35:07 1 a [INFO Client 1] Generating level 65 area "{area}" with seed 1')
+            self.assertEqual(log.na_cidade(), town, area)
+
+    def test_every_boss_has_tips_in_english(self):
+        n.usar_lingua(A.AQUI / "languages/en.json")
+        self.addCleanup(n.usar_lingua, None)
+        d = n.juntar_dados((A.AQUI / "data.json").read_text(encoding="utf-8"), {"nome": "", "link": "", "fases": [], "asc": "x"}, ({}, {}), [])
+        self.assertEqual([b["nome"] for b in d["bosses"] if b["nome"] not in d["dicas_bosses"]], [])
+
+    def test_bad_advice_file_does_not_stop_the_app(self):
+        (Path(TMP) / "advice").mkdir()
+        (Path(TMP) / "advice/broken.json").write_text("{,}", encoding="utf-8")
+        (Path(TMP) / "advice/no_builds.json").write_text("{}", encoding="utf-8")
+        (Path(TMP) / "advice/bom.json").write_text('{"builds": []}', encoding="utf-8-sig")
+        a = A.App()
+        self.assertEqual(a.build["nome"], "Titan")
+        self.assertIn("broken.json", a.ver()["erro_build"])
+
+
+class ReviewFailures(unittest.TestCase):
+    def setUp(self):
+        for f in Path(TMP).iterdir():
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+        self.a = A.App()
+
+    def test_interrupted_character_switch_keeps_both_apart(self):
+        self.a.cfg["principal"] = "Alice"
+        other = Path(TMP) / "personagem-Bob"
+        other.mkdir()
+        (other / "loot.txt").write_text("x\n=====\n", encoding="utf-8")
+        before, real = self.a.pasta, n.ler_lista
+        with mock.patch.object(n, "ler_lista", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                self.a.abrir_dados("Bob")
+        self.assertEqual((self.a.pasta, A.F["equipado"].parent), (before, before))
+        self.a.abrir_dados("Bob")
+        self.assertEqual(self.a.pasta, other)
+
+    def test_state_file_that_cannot_be_written_does_not_stop_anything(self):
+        with mock.patch.object(n, "gravar", side_effect=PermissionError):
+            self.a.resumo()
+
+    def test_spirit_skill_waits_for_spirit(self):
+        self.a.build["fases"] = [{"de": 1, "ate": 100, "skills": [{"nome": "Herald of Ash", "supports": []}]}]
+        self.a.sk.update(tenho={"Boneshatter": True})
+        self.a.listas["materiais"] = [item("Uncut Spirit Gems", "Currency", "Uncut Spirit Gem (Level 5)")]
+        self.a.log.nivel = 25
+        fazer = self.a.tarefas_skills()[0]
+        self.assertIn("ainda não te vejo Spirit", fazer[0])
+        self.assertNotIn(fazer[0], self.a.como)  # no "Done" button for something that wasn't made
+        self.a.meu("bonus")["a1-king"] = True
+        self.assertTrue(self.a.tarefas_skills()[0][0].startswith("Cria Herald of Ash"))
+
+    def test_done_on_an_upgrade_spends_what_was_shown(self):
+        orb = item("Stackable Currency", "Currency", "Orb of Transmutation", "Stack Size: 2/40")
+        self.a.listas["equipado"] = [item("Boots", "Normal", "Rough Greaves", "Armour: 20")]
+        self.a.listas["materiais"] = [orb]
+        key = next(m["slot"] + "|" + m["nome"] for m in self.a.ver()["melhorias"])
+        self.assertTrue(self.a.acao({"a": "melhorei", "t": key}))
+        self.assertIn("Stack Size: 1/", self.a.listas["materiais"][0])
+        self.assertFalse(self.a.acao({"a": "melhorei", "t": "Luvas|nada"}))
+
+    def test_two_handed_weapon_takes_the_shield_to_the_stash(self):
+        mace = weapon("One Hand Maces", "Small\nMace", "30-40")
+        self.a.listas["equipado"] = [mace, SHIELD]
+        self.a.listas["loot"] = [weapon("Two Hand Maces", "Big\nMaul", "60-90")]
+        self.assertTrue(self.a.acao({"a": "vestir", "t": self.a.listas["loot"][0]}))
+        self.assertEqual(len(self.a.listas["equipado"]), 1)
+        self.assertIn(SHIELD, self.a.listas["loot"] + self.a.listas["stash"])  # sorted, never lost
+
+    def test_log_found_later_is_read_quietly(self):
+        line = "2026/12/22 14:35:07 1 a [INFO Client 1] : Bob has been slain\n"
+        self.a.log.nome = "Bob"
+        self.a.log.morreu_em = "nowhere"
+        self.a.log.mortes = {}
+        self.a.novidades(["morte"])  # must not raise
+
+
 def frases():
     """Everything the app can show that goes through translation."""
     out = set()
@@ -1073,6 +1240,20 @@ def frases():
     return out
 
 
+SAME_IN_BOTH = {"mana"}
+
+
+def literals():
+    """Every sentence written directly inside tr() or L(): all of them need a translation."""
+    out = set()
+    for f in A.AQUI.glob("*.py"):
+        for x in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(x, ast.Call) and getattr(x.func, "id", "") == "tr" and x.args and isinstance(x.args[0], ast.Constant):
+                out.add(x.args[0].value)
+    h = (A.AQUI / "window.html").read_text(encoding="utf-8")
+    return out | {x.replace("\\'", "'") for x in re.findall(r"\bL\('((?:[^'\\]|\\.)*)'", h)}
+
+
 class Linguas(unittest.TestCase):
     PT = re.compile(r"[ãõçáéíóúâêôà]|\b(de|da|dos|das|na|com|para|um|uma|os|teu|tua|mata|sem|que|por|ponto|Rato|Arma)\b", re.I)
 
@@ -1085,6 +1266,7 @@ class Linguas(unittest.TestCase):
         for f in (A.AQUI / "languages").glob("*.json"):
             t = json.loads(f.read_text(encoding="utf-8"))
             self.assertEqual([x for x in todas if x not in t and not x.startswith("http") and self.PT.search(x)], [], f"{f.name}: falta traduzir")
+            self.assertEqual([x for x in literals() if x not in t and x not in SAME_IN_BOTH], [], f"{f.name}: missing")
             self.assertEqual([x for x in t if x not in todas and x != "_nome"], [], f"{f.name}: frases que já não existem")
             self.assertEqual([x for x, y in t.items() if x != "_nome" and marcas(x) != marcas(y)], [], f"{f.name}: chavetas diferentes")
 
@@ -1101,7 +1283,7 @@ class Linguas(unittest.TestCase):
         self.assertTrue(a.acao({"a": "lingua", "v": "en"}))
         v = a.ver()
         self.assertEqual(a.barra()[0]["tecla"], tecla)  # what is saved doesn't change with the language
-        for k in ("txt", "teclas_jogo", "barra", "linguas", "resist", "alertas", "slots", "loot", "cores", "bonus", "jogo"):
+        for k in ("txt", "teclas_jogo", "barra", "linguas", "resist", "alertas", "slots", "loot", "cores", "bonus", "jogo", "lixo", "guardaveis"):
             v.pop(k)
         achou = [m for m in re.findall(r'"([^"]*)"', json.dumps(v, ensure_ascii=False)) if " " in m and self.PT.search(m)]
         self.assertEqual(achou, [])
@@ -1140,6 +1322,7 @@ class Builds(unittest.TestCase):
         v = lambda c: self.a.avaliar(item(c, "Magic", "X", "Physical Damage: 50-80", "Attacks per Second: 1.2", "Requires: Level 5"))[1]
         self.assertEqual((v("Bows"), v("Two Hand Maces")), ("EQUIPAR", "DISENCHANT"))
         self.a.sk.update(tenho={"Lightning Arrow": True}, gem={"Lightning Arrow": 1}, atr={"Dex": 30})
+        self.a.meu("bonus")["a1-king"] = True  # they have Spirit
         self.a.listas["materiais"] = [item("Uncut Skill Gems", "Currency", "Uncut Skill Gem (Level 6)"), item("Uncut Spirit Gems", "Currency", "Uncut Spirit Gem (Level 4)")]
         fazer, espera = self.a.tarefas_skills()
         self.assertIn("35 Dex", espera[0]["t"])
@@ -1643,6 +1826,24 @@ class AtualizarDados(unittest.TestCase):
         finally:
             U.procurar, U.gerar = certas
         self.assertEqual(len(chamadas), 2)
+
+
+class Window(unittest.TestCase):
+    def test_every_action_and_field_the_window_uses_exists(self):
+        h, py = (A.AQUI / "window.html").read_text(encoding="utf-8"), (A.AQUI / "app.py").read_text(encoding="utf-8")
+        sent = set(re.findall(r"\ba:'(\w+)'", h))
+        self.assertEqual([x for x in sent if not re.search(rf'"{x}"', py)], [])
+        view = A.App().ver()
+        read = set(re.findall(r"(?<![\w.])S\.(\w+)", h))
+        self.assertEqual([x for x in read if x not in view and x not in ("codigo", "versao")], [])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node, which GitHub's runners have")
+    def test_the_script_parses(self):
+        h = (A.AQUI / "window.html").read_text(encoding="utf-8")
+        f = Path(tempfile.mkdtemp()) / "window.js"
+        f.write_text(h[h.index("<script>") + 8:h.rindex("</script>")], encoding="utf-8")
+        r = subprocess.run([shutil.which("node"), "--check", str(f)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 class Servidor(unittest.TestCase):

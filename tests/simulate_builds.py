@@ -178,6 +178,10 @@ def jogar(a, m, b, raiz, r):
                 if pede(k) > nv or not de_nome[k]["nivel"] or de_nome[k]["tipo"] != c[2].lower():
                     falha(f"cria {k}, que não se pode criar assim")
                 gasta(f"Uncut {c[2]} Gem (Level {c[3]})", de_nome[k]["nivel"])
+            elif c := re.match(r"Guarda a Uncut Spirit Gem de nível (\d+) para (.+?): ainda não te vejo Spirit", x):
+                if any(b["feito"] and "Spirit" in b["da"] for b in ecra["bonus"]):
+                    falha(f"diz que não há Spirit, e há: {x}")
+                gasta(f"Uncut Spirit Gem (Level {c[1]})", de_nome[c[2]]["nivel"])
             elif c := re.match(r"Guarda a Uncut (Skill|Spirit) Gem de nível (\d+) para (.+?), que entra no nível (\d+)", x):
                 gasta(f"Uncut {c[1]} Gem (Level {c[2]})", de_nome[c[3]]["nivel"])
                 if int(c[4]) not in skills[c[3]] or not nv < int(c[4]) <= nv + MARGEM:

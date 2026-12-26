@@ -235,7 +235,7 @@ main{padding:18px 16px 50px}.item{grid-template-columns:minmax(0,1fr)}.acoes{jus
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="dica" role="status" hidden></div>
-<div id="ligacao" role="alert">A aplicação fechou. Abre-a outra vez para continuar.</div>
+<div id="ligacao" role="alert">Portal Gremlin closed. Open it again.</div>
 <script>
 const $=id=>document.getElementById(id);
 // a picture the app is still fetching answers 404: ask again a few times
@@ -251,7 +251,7 @@ let atrasada=false;  // a hidden window costs nothing: it updates when it's seen
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atrasada)puxar()});
 const MODOS={loot:'Avaliar o que apanho',loja:'Ver se compro',equipado:'Registar o que visto'};
 async function enviar(o){await fetch('/api/accao',{method:'POST',headers:{'X-Gremlin':'1','Content-Type':'application/json'},body:JSON.stringify(o)});await puxar()}
-async function puxar(){if(document.hidden){atrasada=true;return}atrasada=false;const r=await fetch('/api/estado');if(!r.ok)return;const antes=S?.codigo;S=await r.json();if(antes&&antes!==S.codigo){location.reload();return}if(!S.stash){$('main').textContent='Versão antiga ainda aberta. Fecha esta janela, espera 10 segundos e abre outra vez.';return}desenhar()}
+async function puxar(){if(document.hidden){atrasada=true;return}atrasada=false;const r=await fetch('/api/estado');if(!r.ok)return;const antes=S?.codigo;S=await r.json();if(antes&&antes!==S.codigo){location.reload();return}if(!S.stash){$('main').textContent=L('Versão antiga ainda aberta. Fecha esta janela, espera 10 segundos e abre outra vez.');return}desenhar()}
 
 const comoApanhar=()=>S.cfg.ativo&&S.cfg.apanhar?L('rato em cima do item e <b>{x}</b>',{x:e(S.cfg.apanhar)}):L('rato em cima do item e <b>{x}</b>',{x:'Ctrl+C'});
 const so=s=>s.atr?L('Só no nível {n}, com Uncut nível {g} e {atr}',{n:s.pede,g:s.gem,atr:s.atr}):L('Só no nível {n}, com Uncut nível {g}',{n:s.pede,g:s.gem});
@@ -259,10 +259,10 @@ const im=(n,c='')=>n?`<img class="im ${c}" src="/img/${encodeURIComponent(n)}" a
 const quadro=(n,c='')=>`<span class="quadro ${e(c)}">${im(n)}</span>`;
 const gema=n=>S.tipo_gem[n]==='support'?n:'skill:'+n;
 let faseVista=null,pecaVista='Arma',confirmar=false;
-const ORDEM=['COMPRAR','EQUIPAR','USAR POR AGORA','VER PREÇO','GUARDAR','TALVEZ','IDENTIFICAR'],lixo=i=>!ORDEM.includes(i.v),porOrdem=l=>[...l].sort((a,b)=>ORDEM.indexOf(a.v)-ORDEM.indexOf(b.v));
+const ORDEM=['COMPRAR','EQUIPAR','USAR POR AGORA','VER PREÇO','GUARDAR','TALVEZ','IDENTIFICAR'],lixo=i=>S.lixo.includes(i.v),porOrdem=l=>[...l].sort((a,b)=>ORDEM.indexOf(a.v)-ORDEM.indexOf(b.v));
 let pesquisa='',soLugar='',soV='';
 const SIN={fogo:'fire',frio:'cold',raio:'lightning',caos:'chaos',vida:'life',movimento:'movement',fraturado:'fractured',corrompido:'corrupted',armadura:'armour',raridade:'rarity','resistência':'resistance'};
-const guardavel=i=>['GUARDAR','TALVEZ','VER PREÇO'].includes(i.v);
+const guardavel=i=>S.guardaveis.includes(i.v);
 const contra=c=>`<div class="contra"><div class="quem">${quadro(c.img,c.raridade)}<span>${L('Contra o teu {x}',{x:`<span class="${e(c.raridade)}">${e(c.nome)}</span>`})}</span></div><table><tr><th></th><th>${L('Este')}</th><th>${L('O teu')}</th><th></th></tr>${c.linhas.map(([k,a,b])=>{const d=Math.round((a-b)*10)/10;return `<tr><td>${e(k)}</td><td>${a}</td><td>${b}</td><td class="${d>0?'mais':d<0?'menos':''}">${d>0?'+':''}${d||'='}</td></tr>`}).join('')}</table>${c.depois.length?`<div class="fraco" style="margin-top:6px">${L('Com a troca ficas com:')} ${c.depois.map(([k,a,b])=>{const r=k in S.resist,m=r?Math.min(b,75):b;return `<span class="${b<a?'menos':'mais'}">${e(L(k))} ${m}${r?'%':''}</span> (${L('tens {n}',{n:(r?Math.min(a,75):a)+(r?'%':'')})})`}).join(', ')}.</div>`:''}</div>`;
 // the mods with their tier, and how many still fit
 const mods=i=>{const l=i.todos.length?i.todos:[...i.mods,...i.outros].map(c=>[c,0,'']);if(!l.length)return '';
@@ -341,7 +341,7 @@ inicio(){
   ${tem?`${tratar()}${S.guia.slice(0,1).map(guia).join('')}`:''}
   ${tem?`<div class="vista"><div><h2>${L('O teu próximo ponto')}</h2>${mapaHtml(true)}${S.arvore.proximos[0]?`<b>${e(S.arvore.proximos[0].nome)}</b>${efeito(S.arvore.proximos[0])}`:L('Árvore completa.')}<p style="margin-top:8px"><button class="p" data-aba="arvore">${L('Abrir a árvore')}</button></p></div>
   <div><h2>${L('As tuas skills')}</h2>${minhasSkills()}<p style="margin-top:14px"><button class="p" data-aba="skills">${L('Ver skills e supports')}</button></p></div>
-  <div><h2>${L('O que tens vestido')}</h2><div class="vestido">${S.slots.flatMap(s=>s.itens.length?s.itens.map(i=>quadro(i.img,i.raridade)):[]).join('')||`<span class="fraco">${L('Por registar')}</span>`}</div>${resistencias()}<p class="fraco">${L('Estimativa: equipamento registado e bónus marcados, menos 10% por ato acabado (60% em mapas). O valor certo está no ecrã da personagem (C).')}</p><p style="margin-top:8px"><button class="p" data-aba="equipado">${L('Ver equipamento')}</button></p></div></div>`:''}
+  <div><h2>${L('O que tens vestido')}</h2><div class="vestido">${S.slots.flatMap(s=>s.itens.length?s.itens.map(i=>quadro(i.img,i.raridade)):[]).join('')||`<span class="fraco">${L('Por registar')}</span>`}</div>${resistencias()}<p class="fraco">${L('Estimativa: equipamento registado e bónus marcados, menos 10% por ato acabado (60% em mapas). O valor certo está no ecrã da personagem (C).')} ${L('Não conta as tatuagens do Ato 4 nem os boons de Expedition.')}</p><p style="margin-top:8px"><button class="p" data-aba="equipado">${L('Ver equipamento')}</button></p></div></div>`:''}
   ${tem&&novos.length?`<section><details><summary>${L('Bosses das zonas onde ainda não foste')}</summary><ul class="lista">${novos.map(b=>`<li><b>${e(b.nome)}</b> <span class="fraco">${e(b.zonas[0])}. ${e(b.dano)}</span><br>${b.onde?e(b.onde)+' ':''}${e(b.como)}</li>`).join('')}</ul></details></section>`:''}
   <section><h2>${L('A tua campanha')}</h2><div class="estrada" role="img" aria-label="${e(atos.map(a=>L('Ato {n}',{n:a})+': '+S.bonus.filter(b=>b.ato===a&&b.feito).length+'/'+S.bonus.filter(b=>b.ato===a).length).join(', '))}">${atos.map(a=>{const m=S.bonus.filter(b=>b.ato===a);return `<div class="ato ${a===j.ato?'atual':a>j.ato?'longe':''}" style="background-image:url(/art/act${a}.webp)"><b>${L('Ato {n}',{n:a})}<span>${m.filter(b=>b.feito).length}/${m.length}</span></b><div class="marcos">${m.map(marco).join('')}</div></div>`}).join('')}</div>
   <p class="fraco legenda"><i style="border-color:var(--brasa);background:var(--brasa)"></i>${L('feito')}<i style="border-color:var(--mau)"></i>${L('ficou para trás')}<i style="border-color:var(--verdete)"></i>${L('estás aqui')}<i style="border-color:var(--linha)"></i>${L('mais à frente')}</p></section>
@@ -364,14 +364,14 @@ stash(){
   const p=pesquisa.trim().toLowerCase(),acha=S.stash.filter(i=>{const x=[i.nome,i.base,L(i.slot),L(i.v),...i.mods,...i.outros,i.todos.some(m=>m[3])?'fractured':'',i.corrompido?'corrupted':''].join(' ').toLowerCase();return (!p||x.includes(p)||SIN[p]&&x.includes(SIN[p]))&&(!soLugar||i.slot===soLugar)&&(!soV||i.v===soV)}),muitos=acha.length>20,mostra=i=>muitos?`<li><details class="resumo"><summary><span class="v" style="color:${S.cores[i.v]}">${L(i.v)}</span> <span class="nome ${e(i.raridade)}">${e(i.nome)}</span> <span class="fraco">${e(L(i.slot))}, ${L('nível {n}',{n:i.nivel||1})}${i.dps?`, ${i.dps} DPS`:''}</span></summary><ul class="pecas">${linha(i,'stash')}</ul></details></li>`:linha(i,'stash'),t=acha.filter(i=>!guardavel(i)),f=acha.filter(guardavel);
   return `<h2>Stash</h2><p class="fraco">${L('Os itens que guardaste. Ficam aqui quando fechas a aplicação e são avaliados outra vez sempre que sobes de nível ou trocas de equipamento.')}</p>
   <details style="margin:0 0 18px"><summary>${L('O que é o trade?')}</summary><p style="margin-top:8px">${L('É o site oficial onde os jogadores vendem itens uns aos outros. Não se usa ouro: paga-se com orbs. A mais usada é a Exalted Orb, e uma Divine Orb vale centenas delas.')}</p><p>${L('Os preços dos únicos vêm do poe2scout e são médias: um item com números altos pode valer mais. Nos amarelos não há preço certo, porque cada um é diferente. "Ver no trade" abre a pesquisa no teu browser.')}</p></details>
-  <p class="fraco">${S.cfg.precos?S.precos.quando?L('Preços da liga {x}, de {q}.',{x:e(S.precos.liga),q:e(S.precos.quando)}):S.precos.falhou?L('Não consegui atualizar os preços. Tento mais tarde.'):L('Ainda sem preços. Aparecem daqui a pouco.'):L('Os preços estão desligados nas Opções.')+' '+L('Sem preços, o link do trade pode ir para a liga errada: confirma a liga no site.')}${S.cfg.precos&&S.precos.quando&&S.precos.falhou?' '+L('Não consegui atualizar os preços. Tento mais tarde.'):''}${S.cfg.precos&&S.precos.velhos?` <span class="aqui">${L('Os preços têm mais de 2 dias, por isso não os uso.')}</span>`:''}</p>
+  <p class="fraco">${S.cfg.precos?S.precos.quando?L('Preços da liga {x}, de {q}.',{x:e(S.precos.liga),q:e(S.precos.quando)}):S.precos.falhou?L('Não consegui atualizar os preços. Tento mais tarde.'):L('Ainda sem preços. Aparecem daqui a pouco.'):L('Os preços estão desligados nas Opções.')+' '+L('Sem preços, o link do trade pode ir para a liga errada: confirma a liga no site.')}${S.cfg.precos&&S.precos.quando&&S.precos.falhou?' '+L('Não consegui atualizar os preços. Tento mais tarde.'):''}${S.cfg.precos&&S.precos.sem_unicos?' '+L('Esta liga não tem preços de únicos.'):''}${S.cfg.precos&&S.precos.velhos?` <span class="aqui">${L('Os preços têm mais de 2 dias, por isso não os uso.')}</span>`:''}</p>
   ${S.stash.length>5?`<div class="faixa"><input type="search" id="procura-stash" value="${e(pesquisa)}" placeholder="${e(L('Procurar por nome, lugar ou mod'))}" aria-label="${e(L('Procurar no stash'))}" style="flex:1">${[['lugar',soLugar,[...new Set(S.stash.map(i=>i.slot).filter(Boolean))],L('Todos os lugares')],['veredicto',soV,[...new Set(S.stash.map(i=>i.v))],L('Todos os veredictos')]].map(([k,v,l,t])=>`<select id="so-${k}" data-so="${k}" aria-label="${e(t)}"><option value="">${e(t)}</option>${l.map(x=>`<option value="${e(x)}" ${x===v?'selected':''}>${e(L(x))}</option>`).join('')}</select>`).join('')}<span class="fraco">${L('{a} de {b}',{a:acha.length,b:S.stash.length})}</span></div>`:''}
   ${t.length?`<section><h2>${L('Já podes tratar destes')}</h2><ul class="pecas">${t.map(mostra).join('')}</ul></section>`:''}
   ${f.length?`<section>${t.length?`<h2>${L('Continua a guardar')}</h2>`:''}<ul class="pecas">${f.map(mostra).join('')}</ul></section>`:''}
   ${S.stash.length?'':`<p>${L('Vazio. No Loot, carrega em "Guardei no stash" nos itens que puseste no teu baú.')}</p>`}`},
 equipado(){
   return `<h2>${L('Equipado')}</h2><p class="fraco">${L('Com "Registar o que visto" ligado em cima: {x}. Cada item substitui o que está nesse lugar. Vida vinda do equipamento: {n}.',{x:comoApanhar(),n:S.vida})}</p>
-  ${S.melhorias.length?`<section><h2>${L('Melhora já com o que tens')}</h2><ul class="lista">${S.melhorias.map(m=>`<li><span class="nome ${e(m.raridade)}">${e(m.nome)}</span> <span class="fraco">${e(L(m.slot))}</span><ol class="passos">${m.passos.map(([n,q])=>`<li><b>${e(n)}</b> <span class="fraco">${e(q)}</span></li>`).join('')}</ol></li>`).join('')}</ul><p class="fraco">${L('Faz por esta ordem. Se o jogo não deixar abrir mais um socket, o item já tem o máximo: passa à frente. Depois copia outra vez o item com "Registar o que visto" ligado.')}</p></section>`:''}
+  ${S.melhorias.length?`<section><h2>${L('Melhora já com o que tens')}</h2><ul class="lista">${S.melhorias.map(m=>`<li><span class="nome ${e(m.raridade)}">${e(m.nome)}</span> <span class="fraco">${e(L(m.slot))}</span><ol class="passos">${m.passos.map(([n,q])=>`<li><b>${e(n)}</b> <span class="fraco">${e(q)}</span></li>`).join('')}</ol><button ${ac({a:'melhorei',t:m.slot+'|'+m.nome})}>${L('Já fiz')}</button></li>`).join('')}</ul><p class="fraco">${L('Faz por esta ordem. Se o jogo não deixar abrir mais um socket, o item já tem o máximo: passa à frente. Depois copia outra vez o item com "Registar o que visto" ligado.')}</p></section>`:''}
   <div class="boneco"><div class="corpo-inteiro">${S.slots.flatMap(s=>{const n=s.slot==='Anel'?2:1;return Array.from({length:n},(_,k)=>{const i=s.itens[k],casa={Arma:'arma',Capacete:'capa',Peito:'peito',Luvas:'luvas',Botas:'botas',Cinto:'cinto',Amuleto:'amul',Anel:'anel'+(k+1),Charm:'charm','Frasco de vida':'fvida','Frasco de mana':'fmana'}[s.slot];
     return `<button id="peca-${casa}" style="grid-area:${casa}" class="${i?e(i.raridade):'falta-peca'}" aria-pressed="${pecaVista===s.slot}" data-peca="${e(s.slot)}" title="${e(i?i.nome:L(s.slot))}">${e(L(s.slot))}${i?im(i.img):''}</button>`})}).join('')}</div>
   <div>${S.slots.filter(s=>s.slot===pecaVista).map(s=>`<div class="slot"><h3>${L(s.slot)}</h3>${s.itens.map(i=>`<div class="faixa" style="margin:10px 0 4px;flex-wrap:nowrap">${quadro(i.img,i.raridade)}<span class="nome ${e(i.raridade)}" style="flex:1">${e(i.nome)}</span><button class="p" ${ac({a:'tirar',lista:'equipado',t:i.t})}>${L('Tirar')}</button></div>${i.trade?`<p style="margin:0 0 6px"><a href="${e(i.trade)}" target="_blank" rel="noopener">${L('Procurar melhor no trade')}</a></p>`:''}<div class="fraco">${L('Nível {n}',{n:i.nivel||1})}${i.dps?`, ${i.dps} DPS`:''}${i.recupera?', '+L('recupera {n}',{n:i.recupera}):''}${i.armadura?', '+L('{n} armadura',{n:i.armadura}):''}</div>${i.mods.length?`<ul>${i.mods.map(m=>`<li>${e(m)}</li>`).join('')}</ul>`:''}`).join('')}
@@ -451,10 +451,10 @@ const guia=g=>{
   ${niveis.length?`<p class="fraco">${L('Ao chegar a cada nível, procura isto nos vendedores.')}</p><ol class="compras">${niveis.map(x=>`<li class="${x<=S.jogo.nivel?'passou':x===segue?'segue':''}"><span class="num">${x}</span>${g.niveis.filter(y=>y[0]===x).map(y=>`<div class="coisa">${quadro(y[2])}<span>${e(y[1])}</span></div>`).join('')}</li>`).join('')}</ol>`:''}</div></div></section>`};
 
 // the game's tree, with its real positions; drawn once per change, so it's light
-let MAPA=null,vista=null,vistaDe='';
+let MAPA=null,mapaVersion='',vista=null,vistaDe='';
 async function montarArvore(){
   const c=$('arvore-mapa');if(!c)return;
-  if(!MAPA){const r=await fetch('/api/arvore');if(!r.ok)return;MAPA=await r.json();return montarArvore()}
+  if(!MAPA||mapaVersion!==S.jogo_dados.versao){const r=await fetch('/api/arvore');if(!r.ok)return;MAPA=await r.json();mapaVersion=S.jogo_dados.versao;return montarArvore()}
   const N=MAPA.nos,passos=S.arvore.passos.filter(p=>N[p.id]),feito=new Set(passos.filter(p=>p.feito).map(p=>p.id).concat(S.arvore.tem)),build=new Set(passos.map(p=>p.id)),prox=S.arvore.proximos.filter(p=>N[p.id]);
   const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1,g=c.getContext('2d'),W=r.width,H=r.height;c.width=W*dpr;c.height=H*dpr;
   const enquadrar=ids=>{const q=ids.map(i=>N[i]),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...ys),f=Math.max(...ys);return {x:(a+b)/2,y:(d+f)/2,z:Math.min(W/(b-a+700),H/(f-d+700),.3)}};
@@ -495,7 +495,8 @@ async function montarArvore(){
 const irPara=a=>{aba=a;confirmar=false;history.replaceState(null,'','#'+aba);desenhar();$('main').scrollTop=0};
 
 function desenhar(){
-  const j=S.jogo,foco=document.activeElement?.id,det=[...document.querySelectorAll('details')].map(d=>d.open),pos=$('main').scrollTop;
+  const box=document.activeElement,typed=box?.matches('input[type=text],input[type=number],input:not([type]),textarea')&&box.value!==box.defaultValue?box.value:null;
+  const j=S.jogo,foco=box?.id,det=[...document.querySelectorAll('details')].map(d=>d.open),pos=$('main').scrollTop;
   $('nivel').textContent=j.nivel;$('nivel').setAttribute('aria-label',L('Nível {n}',{n:j.nivel}));
   $('onde').innerHTML=j.log?`<b>${e(j.zona)||L('Fora do jogo')}</b><div class="fraco">${S.personagens.length>1?`<select id="quem" data-quem="1" aria-label="${e(L('Personagem'))}">${S.personagens.map(p=>`<option ${p.atual?'selected':''}>${e(p.nome)}</option>`).join('')}</select> `:j.nome?e(j.nome)+'. ':''}${j.mapas?L('Mapas'):L('Ato {n}',{n:j.ato})}, ${j.cidade?L('cidade'):L('zona de nível {n}',{n:j.nivel_zona})}</div>`:`<span class="aqui">${L('Não encontro o registo do jogo')}</span>`;
   document.documentElement.lang=S.lingua==='pt'?'pt-PT':S.lingua;$('desfazer').textContent=L('Desfazer');
@@ -511,6 +512,7 @@ function desenhar(){
   document.querySelectorAll('details').forEach((d,i)=>d.open=!!det[i]&&abaAntes===aba);
   if(abaAntes===aba)$('main').scrollTop=pos;abaAntes=aba;
   if(foco)$(foco)?.focus({preventScroll:true});
+  if(typed!==null&&foco&&$(foco))$(foco).value=typed;
   if(S.cfg.explicar)sublinhar();
   montarArvore();
 }
@@ -526,6 +528,7 @@ const dica=i=>{const d=$('dica'),x=S.glossario[i];d.hidden=!x;d.innerHTML=x?`<b>
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')dica()});
 window.addEventListener('resize',()=>S&&montarArvore());
 document.addEventListener('error',ev=>{if(ev.target.classList?.contains('im'))ev.target.classList.add('falta')},true);
+document.addEventListener('load',ev=>ev.target.classList?.remove('falta'),true);
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-termo]');dica(t?.dataset.termo);if(t){ev.preventDefault();return}
   const b=ev.target.closest('[data-aba]');if(b)return irPara(b.dataset.aba);

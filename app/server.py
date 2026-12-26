@@ -125,6 +125,7 @@ def servidor():
                     return self.enviar(200, json.dumps({"erro": erro}).encode())
                 ok = isinstance(d, dict) and app.acao(d)
             except (ValueError, KeyError, TypeError, RecursionError):
+                registar_erro()  # a real bug here would otherwise leave no trace
                 ok = False
             except Exception:
                 registar_erro()

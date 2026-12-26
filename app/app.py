@@ -70,9 +70,12 @@ class App:
             self.cfg["modo"] = "loot"
         self.carregar_lingua()
         n.falha_ao_gravar = lambda f: self.avisar(tr("Não consegui gravar {x}", x=f.name), [tr("Fecha o programa que o tem aberto, ou liberta espaço no disco, e repete.")], "#e0776a", 6)
-        self.pasta, self.abertas = None, set()
+        self.pasta, self.abertas, self.written = None, set(), ""
         self.bosses_vistos, self.classes_avisadas = set(), set()
-        self.log = n.Log(achar_log())
+        log = achar_log()
+        if not log.is_file() and (saved := self.cfg.get("log")) and Path(saved).is_file():
+            log = Path(saved)
+        self.log = n.Log(log)
         self.retomar_log()
         self.log.ler()
         antigas = [x for x in self.cfg["personagens"] if x]
@@ -121,9 +124,12 @@ class App:
         try:
             for d in (PASTA, *PASTA.glob("personagem-*")):
                 for nome in ("inventario.txt", "stash.txt", "materiais.txt", "skills.json", "config.json", "progress.json"):
-                    if (f := d / nome).is_file() and f.stat().st_size:
-                        (para := destino / d.relative_to(PASTA)).mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(f, para / nome)
+                    try:
+                        if (f := d / nome).is_file() and f.stat().st_size:
+                            (para := destino / d.relative_to(PASTA)).mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(f, para / nome)
+                    except OSError:
+                        registar_erro()
             for velha in sorted((PASTA / "backups").glob("????-??-??"))[:-7]:
                 shutil.rmtree(velha, ignore_errors=True)
         except OSError:
@@ -141,15 +147,16 @@ class App:
         """"base" is what came from logs that no longer exist; the current one is read on top of it."""
         self.prog = {"head": "", "base": {}, "state": {}}
         self.ler_json(PASTA / "progress.json", self.prog)
-        if (cabeca := self.cabeca_log()) != self.prog["head"]:
+        cabeca = self.cabeca_log()
+        if cabeca and cabeca != self.prog["head"]:
             self.prog.update(head=cabeca, base=self.prog["state"])
         try:
-            self.log.repor(self.prog["base"])
+            self.log.repor(self.prog["base" if cabeca else "state"])  # no log to read: show what was last known
         except (ValueError, TypeError, AttributeError):
             registar_erro()
 
     def guardar_progresso(self):
-        if (cabeca := self.cabeca_log()) != self.prog["head"]:
+        if (cabeca := self.cabeca_log()) and cabeca != self.prog["head"]:
             self.prog.update(head=cabeca, base=self.prog["state"])
         if self.log.nome and (estado := self.log.estado()) != self.prog["state"]:  # never swaps what is known for nothing
             self.prog["state"] = estado
@@ -173,6 +180,7 @@ class App:
 
     def montar_jogo(self, d, versao):
         self.gems, self.nos, self.bases = n.ler_gems(d["gems"]), d["nos"], d["bases"]
+        self.asc = {k: v for k, v in self.nos.items() if k.startswith("asc:")}
         self.mapa = {k: list(v) for k, v in d["ligacoes"].items()}
         self.posicoes = d["posicoes"]
         perto = [k for k in self.posicoes if not k.startswith("Ascendancy")]  # the ascendancy has its own drawing
@@ -203,8 +211,8 @@ class App:
         finally:
             with self.lock:
                 self.cfg["procurou"] = int(time.time())
+                self.a_atualizar = False  # before saving: a failed save must not leave it stuck
                 self.guardar_cfg()
-                self.a_atualizar = False
                 self.mudou()
 
     # -- character
@@ -216,17 +224,19 @@ class App:
         if pasta == self.pasta:
             return
         pasta.mkdir(exist_ok=True)
-        self.pasta, self.f_sk = pasta, pasta / "skills.json"
-        F.update({k: pasta / F[k].name for k in ("equipado", "loot", "stash", "loja")} | {"materiais": PASTA / F["materiais"].name})
-        self.sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {}, "atr_nos": -1}  # keys, what they already have, gem levels, attributes, and how many Attribute nodes were already counted
-        self.ler_json(self.f_sk, self.sk)
+        # read into locals first: if a file is busy, nothing changes and the next try starts over
+        files = {k: pasta / F[k].name for k in ("equipado", "loot", "stash", "loja")} | {"materiais": PASTA / F["materiais"].name}
+        sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {}, "atr_nos": -1}  # keys, what they already have, gem levels, attributes, and how many Attribute nodes were already counted
+        self.ler_json(pasta / "skills.json", sk)
         velhos = self.dados["nomes_antigos"]  # names corrected from the build's page
-        self.sk["tenho"] = {"|".join(velhos.get(x, x) for x in k.split("|")): v for k, v in self.sk["tenho"].items()}
+        sk["tenho"] = {"|".join(velhos.get(x, x) for x in k.split("|")): v for k, v in sk["tenho"].items()}
         if pasta not in self.abertas:
-            n.copia_anterior(F["loot"])  # loot is temporary: it starts empty, and a copy is kept
-            n.gravar_lista(F["loja"], [])
+            n.copia_anterior(files["loot"])  # loot is temporary: it starts empty, and a copy is kept
+            n.gravar_lista(files["loja"], [])
             self.abertas.add(pasta)
-        self.listas = {k: n.ler_lista(f) for k, f in F.items()}
+        listas = {k: n.ler_lista(f) for k, f in files.items()}
+        F.update(files)
+        self.pasta, self.f_sk, self.sk, self.listas = pasta, pasta / "skills.json", sk, listas
         self.desfazer, self.stash_antes, self.cidade_dita = None, {}, []
         self.saiu = ""  # the last piece taken off, until the player deals with it
 
@@ -238,8 +248,8 @@ class App:
         antes, mudou = self.dono, bool(self.dono and nome != self.dono)
         if mudou and self.f_build:
             self.cfg["builds"][antes] = self.f_build
+        self.abrir_dados(nome)  # first: if it fails, the files are still the previous character's
         self.dono = self.cfg["dono"] = nome
-        self.abrir_dados(nome)
         if mudou:
             self.cfg["build"] = self.cfg["builds"].get(nome) or self.build_da_classe()
             self.carregar_build()
@@ -251,7 +261,7 @@ class App:
         """The newest build made for the character's class, or "" if none says so."""
         for f in self.lista_builds():
             try:
-                if n.classe_base(n.ler_build(f, self.gems, self.nos, self.bases).get("classe") or "", self.nos) == n.classe_base(self.log.classe, self.nos):
+                if n.classe_base(n.ler_build(f, self.gems, self.nos, self.bases).get("classe") or "", self.asc) == n.classe_base(self.log.classe, self.asc):
                     return f.name
             except Exception:  # broken file: carregar_build() is the one that reports it
                 continue
@@ -308,8 +318,22 @@ class App:
                 self.erro_build = self.erro_build or tr("Não consegui ler {f}: {e}", f=f.name, e=f"{type(e).__name__}: {e}")
         self.usar_build({"nome": "", "link": "", "passos": [], "fases": [], "slots": {}, "atributo": "Str", "asc": tr("ascendência"), "sumiram": 0})
 
+    def read_advice(self):
+        """The hand-written advice files, the player's own ones first. A broken one is left out and named."""
+        out, broken = [], []
+        for x in (x for d in (PASTA, AQUI) for x in sorted((d / "advice").glob("*.json"))):
+            try:
+                c = json.loads(x.read_text(encoding="utf-8-sig"))
+                if not isinstance(c.get("builds"), list):
+                    raise ValueError('"builds"')
+                out.append(c)
+            except (OSError, ValueError, AttributeError) as e:
+                broken.append(tr("Não consegui ler {f}: {e}", f=x.name, e=f"{type(e).__name__}: {e}"))
+        self.advice_error = " ".join(broken)
+        return out
+
     def usar_build(self, build):
-        conselhos = [json.loads(x.read_text(encoding="utf-8")) for d in (PASTA, AQUI) for x in sorted((d / "advice").glob("*.json"))]  # the player's own ones first
+        conselhos = self.read_advice()
         dados = n.juntar_dados((AQUI / "data.json").read_text(encoding="utf-8"), build, self.gems, conselhos)
         json.dumps({k: v for k, v in build.items() if k not in ("armas", "aceitam", "escudos")})  # if something can't be shown, fail here and not in the window
         self.build, self.dados, self.visto_no = build, dados, None
@@ -443,7 +467,7 @@ class App:
         if self.log.mapas and baixas and self.listas["equipado"]:
             out.append(["risco", tr("Em mapas o objetivo é 75%: {x}.", x=", ".join(baixas))])
         for b in bosses:
-            if any(x["feito"] and b["nome"] in x["como"] for x in bonus):
+            if any(x["feito"] and (x.get("boss") == b["nome"] or b["nome"] in x["como"]) for x in bonus):
                 continue  # its reward is already ticked: it's dead
             out.append(["boss", b["nome"] + (f" ({tr('opcional')})" if b.get("opcional") else "")])
             out += [["", x] for x in self.dados["dicas_bosses"].get(b["nome"], [n.corta(b["como"], 95)])[:1 if curtos else 2]]
@@ -752,11 +776,16 @@ class App:
         fase = [s for s in self.da_build() if s["pode"]]
         reserva, uncut = self.reservar()
         ordem, nome_tipo = self.dados["ordem_skills"], {"skill": "Skill", "spirit": "Spirit"}
+        sources = [b for b in self.bonus() if "Spirit" in b["da"]]
+        has_spirit = any(b["feito"] for b in sources) or any(i["stats"].get("spirit") or i["runas"].get("spirit") or i["classe"] == "Sceptres" for i in self.equipados())
         for s in sorted((s["nome"] for s in fase if s["nome"] in reserva), key=lambda s: ordem.index(s) if s in ordem else -1):
             x, tipo = reserva[s], nome_tipo[self.tipo(s)]
             if falta := self.falta_atr(s, x):
                 falta[0]["t"] += " " + tr("Guarda a Uncut de nível {n} para ela.", n=x)
                 espera += falta
+                continue
+            if tipo == "Spirit" and not has_spirit and sources:
+                fazer.append(tr("Guarda a Uncut Spirit Gem de nível {n} para {s}: ainda não te vejo Spirit nenhum. O primeiro ganha-se em {z}: {x}. Se já o fizeste, marca-o no separador Bónus.", n=x, s=s, z=sources[0]["zona"], x=sources[0]["como"]))
                 continue
             frases = [tr("Cria {s} com a tua Uncut {tipo} Gem de nível {n}.", s=s, tipo=tipo, n=x)]
             if tipo == "Spirit":
@@ -924,8 +953,7 @@ class App:
                     self.avisar(i["nome"], [tr("Isto não se equipa. Muda de modo.")], "#c96a5a")
                     return
                 self.guardar_estado_anterior()
-                self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], texto, self.resist())
-                self.gravar_lista("equipado")  # first: an interruption duplicates, never loses
+                saiu = self.put_on(texto)
                 chave = lambda t: [n.ler_item(t)[k] for k in ("nome", "base", "slot")]
                 v = self.arrumar(saiu if saiu and chave(saiu) != chave(texto) else "")  # same name means same item, improved
                 for k in ("loot", "stash", "loja"):  # no longer waiting: it's being worn
@@ -1091,6 +1119,14 @@ class App:
                 self.sk["gem"].update(feito["gem"])
                 self.gravar_lista("materiais")
                 self.guardar_skills()
+            elif a == "melhorei" and isinstance(d.get("t"), str):  # the player used what an upgrade asked for
+                upgrade = next((m for m in self.ver()["melhorias"] if m["slot"] + "|" + m["nome"] == d["t"]), None)  # exactly what the window showed
+                if not upgrade:
+                    return False
+                self.guardar_estado_anterior()
+                for material, _ in upgrade["passos"]:
+                    self.listas["materiais"] = n.gastar(self.listas["materiais"], material)
+                self.gravar_lista("materiais")
             elif a == "atr" and d.get("k") in ("Str", "Dex", "Int") and str(d.get("v")).isdigit():
                 self.sk["atr_nos"] = self.nos_atributo()
                 if int(d["v"]):
@@ -1110,9 +1146,7 @@ class App:
                 self.guardar_estado_anterior()
                 for k in ("loot", "stash", "loja"):  # it can be in more than one
                     self.listas[k] = [t for t in self.listas[k] if t != d["t"]]
-                self.listas["equipado"], saiu = n.equipar(self.listas["equipado"], d["t"], self.resist())
-                self.gravar_lista("equipado")  # first: an interruption duplicates, never loses
-                self.arrumar(saiu)
+                self.arrumar(self.put_on(d["t"]))
                 for k in ("loot", "stash", "loja"):
                     self.gravar_lista(k)
             elif a == "outro_anel" and (outro := self.outro_anel()):
@@ -1138,6 +1172,18 @@ class App:
             self.resumo()
             self.mudou()
             return True
+
+    def put_on(self, texto):
+        """Records the item as worn. Returns the piece that came off; a second one (a shield with a two-handed weapon) is sorted here."""
+        before = self.listas["equipado"]
+        self.listas["equipado"], saiu = n.equipar(before, texto, self.resist(), self.build)
+        self.gravar_lista("equipado")  # first: an interruption duplicates, never loses
+        extra = [t for t in before if t not in self.listas["equipado"] and t != saiu]
+        if not saiu and extra:
+            saiu = extra.pop(0)
+        for t in extra:
+            self.arrumar(t)
+        return saiu
 
     def arrumar(self, saiu):
         """The piece taken off goes to the stash if worth keeping, or to the loot with what to do with it. Returns the verdict."""
@@ -1165,7 +1211,7 @@ class App:
             log, arv, bon, res, eq = self.log, self.arvore(espera), self.bonus(), self.resist(), self.equipados()
             loot, stash, loja = [], [], []
             for alvo, (t, i, v, r) in [(alvo, x) for alvo, l in zip((loot, stash, loja), self.avaliadas(eq, res)) for x in l]:
-                contra, preco = n.comparar(i, eq, res), self.preco(i)
+                contra, preco = n.comparar(i, eq, res, self.build), self.preco(i)
                 ja_dito = tr("Contra {x}: {dif}.").split("{")[0]  # the table shows it better
                 aneis = [e for e in eq if contra and i["slot"] == "Anel" == e["slot"] and e["texto"] != contra[0]["texto"]]
                 outro = n.comparar(i, [aneis[0], aneis[0]], res) if aneis else None  # repeated: only compare with filled slots
@@ -1197,8 +1243,10 @@ class App:
             for p in arv["passos"] + arv["proximos"]:
                 p["efeito"] = self.posicoes.get(p["id"], [0, 0, 0, []])[3]
             arv |= {"tem": list(log.passivas), "inicio": next(iter(self.mapa.get("*" + self.build["asc"], [])), "")}
+            far = self.far_skills()
             return {
-                "precos": {"liga": self.precos.get("liga", ""), "ligas": self.precos.get("ligas", []), "a_procurar": self.a_ver_precos, "falhou": bool(self.falhou_precos), "velhos": self.precos_velhos(),
+                "lixo": n.LIXO, "guardaveis": n.GUARDAVEIS,
+                "precos": {"liga": self.precos.get("liga", ""), "ligas": self.precos.get("ligas", []), "a_procurar": self.a_ver_precos, "falhou": bool(self.falhou_precos), "velhos": self.precos_velhos(), "sem_unicos": not self.precos.get("unicos", True),
                            "quando": time.strftime("%Y-%m-%d %H:%M", time.localtime(self.precos["quando"])) if self.precos else ""},
                 "imgs": {x: self.imagem_em(x) for x in [*fazer, *(y for g in self.dados["guia"] for y in g["linhas"])]}
                         | {y: x for g in self.dados["guia"] for y, x in zip(g["linhas"], g.get("imgs", [])) if x},
@@ -1224,13 +1272,13 @@ class App:
                 "tipo_gem": {x: self.tipo(x) for x in {b["skill"] for b in self.barra()} | {s["nome"] for f in self.build["fases"] for s in f["skills"]}},
                 "cfg": {k: self.cfg[k] for k in ("apanhar", "mudar", "ativo", "modo", "atualizar", "precos", "imagens", "ajuda", "explicar", "so_agora", "curtos", "bosses", "duracao", "lembrete", "lugar", "esconder", "perigos")}
                        | {"avisos": {k: self.cfg["avisos"].get(k, True) for k in AVISOS}}, "teclas": list(TECLAS),
-                "desfazer": bool(self.desfazer), "erro_build": self.erro_build,
+                "desfazer": bool(self.desfazer), "erro_build": self.erro_build or self.advice_error,
                 "build": {"nome": self.build["nome"], "link": self.build["link"], "ficheiro": self.f_build, "asc": self.build["asc"], "data": self.data_build, "sumiram": self.build["sumiram"]},
                 "procura": self.procura and self.procura["site"], "versao": VERSAO, "jogo_dados": {"versao": self.dados_versao, "a_procurar": self.a_atualizar, "falhou": self.falhou_atualizar,
                                                                                "quando": time.strftime("%Y-%m-%d %H:%M", time.localtime(self.cfg["procurou"])) if self.cfg["procurou"] else ""},
                 "builds": [f.name for f in self.lista_builds()],
-                "guia": [{**g, "linhas": self.so_o_que_ja_ha(g["linhas"]), "falta": self.falta_no_guia(g)} for g in self.dados["guia"] if g["de"] <= log.nivel <= g["ate"] and (self.cfg["explicar"] or not g.get("so_explicar"))],
-                "glossario": self.dados["glossario"], "sugestoes": [x for x in self.dados["sugestoes"] if x["classe"] == n.classe_base(log.classe, self.nos)] or self.dados["sugestoes"],
+                "guia": [{**g, "linhas": self.so_o_que_ja_ha(g["linhas"], far), "falta": self.falta_no_guia(g)} for g in self.dados["guia"] if g["de"] <= log.nivel <= g["ate"] and (self.cfg["explicar"] or not g.get("so_explicar"))],
+                "glossario": self.dados["glossario"], "sugestoes": [x for x in self.dados["sugestoes"] if x["classe"] == n.classe_base(log.classe, self.asc)] or self.dados["sugestoes"],
                 "gems": {"prioridade": [x if (pede := self.gem(x)[1]) <= log.nivel else tr("{s} (nível {n}+)", s=x, n=pede) for x in self.a_subir()], "nao": self.dados["nao_subir"],
                          "max": sum(x <= log.nivel for x in self.dados["gem_nivel"]),
                          "atr": n.ATR[self.build["atributo"]], "tem": self.sk["atr"].get(self.build["atributo"]), "max_atr": self.max_atr()},
@@ -1241,8 +1289,12 @@ class App:
         """Everything to sort out on a town visit, in order: [sentence, tab, verdict it settles, short sentence]."""
         out = []
 
+        worn = [n.ler_item(t)["nome"] for t in self.listas["equipado"]]
+
         def itens(frase, *vs, mostra=1):
-            quais = list(dict.fromkeys(x["nome"] for x in loot + stash if x["v"] in vs))
+            kept = {x["nome"] for x in loot + stash if x["v"] not in n.LIXO} | set(worn)
+            quais = list(dict.fromkeys(x["nome"] + (" " + tr("(há outro com o mesmo nome: confirma qual é)") if x["v"] in n.LIXO and x["nome"] in kept else "")
+                                       for x in loot + stash if x["v"] in vs))
             if quais:
                 out.append([frase.format(x=", ".join(quais[:4]) + (f" (+{len(quais) - 4})" if len(quais) > 4 else "")),
                             "loot" if any(x["v"] in vs for x in loot) else "stash", vs[0] if vs[0] in n.LIXO else "",
@@ -1250,7 +1302,7 @@ class App:
         por_tipo = lambda *ks: [[x[1], aba, "", x[2] if len(x) > 2 else x[1]] for k, aba in ks for x in alertas if x[0] == k]
         itens(tr("Veste: {x}."), "EQUIPAR", "USAR POR AGORA", mostra=3)
         out += por_tipo(("árvore", "arvore"))
-        out += [[x, "skills", "", x.split(". ")[0]] for x in fazer[:3]]
+        out += [[x, "skills", "", x.split(". ")[0]] for x in ([] if self.outra_classe() else fazer[:3])]
         out += [[frase := tr("Melhora {x}: {y}.", x=m["nome"], y=", ".join(p[0] for p in m["passos"])), "equipado", "", frase] for m in melhorar[:3]]
         itens(tr("Identifica no The Hooded One: {x}."), "IDENTIFICAR")
         out += por_tipo(("frasco", "equipado"), ("arma", "equipado"), ("botas", "equipado"))
@@ -1260,9 +1312,13 @@ class App:
         itens(tr("Vende: {x}."), "VENDER")
         return out
 
-    def so_o_que_ja_ha(self, linhas):
+    def far_skills(self):
+        """Skills more than 5 levels away."""
+        return {s for s in self.gems[1] if self.gem(s)[1] > self.log.nivel + 5}
+
+    def so_o_que_ja_ha(self, linhas, longe=None):
         """Removes sentences about skills that are more than 5 levels away."""
-        longe = {s for s in self.gems[1] if self.gem(s)[1] > self.log.nivel + 5}
+        longe = self.far_skills() if longe is None else longe
         return [l for l in linhas if not any(s in l for s in longe)] or linhas
 
     def falta_no_guia(self, g):
@@ -1296,7 +1352,9 @@ class App:
         for b in bon:
             if b["aqui"] and not b["feito"]:
                 out.append([b["como"] + ".", tr("Estás em {z} e dá {x}.", z=l.zona, x=b["da"]), ""])
-        if arv["livres"] and arv["proximos"]:
+        if self.outra_classe():
+            fazer = []
+        elif arv["livres"] and arv["proximos"]:
             out.append([tr("Gasta um ponto em {x}.", x=arv["proximos"][0]["nome"]), tr("Pontos livres: {n}.", n=arv["livres"]), "arvore"])
         if not eq:
             out.append([tr("Mostra-me o que tens vestido."), tr("Escolhe \"Registar o que visto\" em cima e copia cada peça no jogo."), "equipado"])
@@ -1315,7 +1373,7 @@ class App:
         return None if tem is None else sum(n.pede_gem({"pede": [100]}, x)["Str"] <= tem for x in self.dados["gem_nivel"])
 
     def outra_classe(self):
-        x = n.outra_classe(self.build, self.log, self.nos)
+        x = n.outra_classe(self.build, self.log, self.asc)
         return x and tr("A build é de {a} e tu jogas com {b}. Os meus conselhos não te servem: escolhe outra em \"Mudar de build\", no Início.", a=x[0], b=x[1])
 
     def uso(self, nome):
@@ -1338,7 +1396,9 @@ class App:
             sobe = [s for s in self.a_subir() if tenho.get(s) and self.sk["gem"].get(s, 0) < nv]
             pode = [s for s in criar + sobe if not self.falta_atr(s, nv)]
             if novas := [s for s in criar if s in pode]:
-                return tr("Cria {s}.", s=tr(", depois ").join(novas))
+                have = sum(m["total"] for m in n.contar_materiais(self.listas["materiais"]) if m["nome"] == nome) or 1
+                return tr("Cria {s}.", s=tr(", depois ").join(novas[:have])) + \
+                    (" " + tr("Com outra gem igual: {x}.", x=", ".join(novas[have:])) if novas[have:] else "")
             if vem := [(s, x) for s, x in self.chegam() if self.gem(s)[0] <= nv and livre(s)]:
                 return tr("Guarda-a para {s}, que entra no nível {n}.", s=vem[0][0], n=vem[0][1])
             if pode:
@@ -1426,7 +1486,8 @@ class App:
                    tr("Vê os vendedores da cidade: o que vendem muda quando sobes de nível."))
         if v:
             out.append(tr("Com gold a mais, tenta a sorte com {x}: escolhes o tipo de arma e só vês o que saiu depois de pagar.", x=v["sorte"]))
-        if self.tem_transmutation():
+        orbs = sum(m["total"] for m in n.contar_materiais(self.listas["materiais"]) if "Orb of Transmutation" in m["nome"])
+        if orbs > sum(i["raridade"] == "Normal" and not i["corrompido"] for i in self.equipados()):
             out.append(tr("Uma branca também serve: usa nela a tua Orb of Transmutation."))
         return " ".join(out)
 
@@ -1436,7 +1497,7 @@ class App:
             return ""
         lista = list(self.listas["equipado"])
         for t in [t for k in ("loot", "stash") for t in self.listas[k] if n.ler_item(t)["nome"] in {x[1] for x in vestir}]:
-            lista = n.equipar(lista, t, res)[0]
+            lista = n.equipar(lista, t, res, self.build)[0]
         fica = n.resistencias([n.ler_item(t) for t in lista], self.bonus(), self.log.ato_max, self.log.mapas)
         return tr("Com tudo vestido ficas com {x}.", x=", ".join(f"{tr(k)} {min(v, 75)}%" for k, v in fica.items()))
 
@@ -1450,13 +1511,14 @@ class App:
             self.sk["atr_nos"] = self.nos_atributo()
         if self.sk["atr"] and self.sk["atr_nos"] >= 0 and (gastos := self.nos_atributo() - self.sk["atr_nos"]) > 0:
             out.append(["atributos", tr("Nós Attribute gastos desde que me disseste os teus atributos: {n}. Acerta-os no separador Skills: posso estar a travar uma skill que já podes usar.", n=gastos)])
-        if arv["livres"] and arv["proximos"]:
+        if arv["livres"] and arv["proximos"] and not self.outra_classe():
             out.append(["árvore", tr("Pontos por gastar: {n}. O próximo é {x}.", n=arv["livres"], x=arv["proximos"][0]["nome"]), tr("Gasta os teus pontos ({n}): {x}", n=arv["livres"], x=arv["proximos"][0]["nome"])])
         falta = [b for b in bon if not b["feito"] and b["ato"] < self.log.ato_max]
         if falta:
             out.append(["bónus", tr("{n} bónus de atos anteriores por confirmar. Vê o separador Bónus.", n=len(falta))])
+        enough = len({i["slot"] for i in eq}) >= 5  # same bar as the first steps
         for e, v in res.items():
-            if v < 0 and not self.log.mapas:
+            if v < 0 and not self.log.mapas and enough:
                 out.append(["resistência", tr("{x} em {v}%. Usa uma runa ou um anel para o pôr acima de 0.", x=tr(e), v=v)])
         if self.log.mapas and eq and (baixas := [f"{tr(k)} {v}%" for k, v in res.items() if v < 75]):
             out.append(["resistência", tr("Em mapas o objetivo é 75%: {x}.", x=", ".join(baixas))])
@@ -1484,8 +1546,11 @@ class App:
         """Short file with the current state, to read outside the app."""
         arv, res = self.arvore(), self.resist()
         l, p = self.log, arv["proximos"]
-        self.guardar_progresso()
-        n.gravar(PASTA / "estado.md", "\n".join([
+        try:
+            self.guardar_progresso()
+        except OSError:
+            registar_erro()
+        text = "\n".join([
             tr("# Estado (escrito pela aplicação; não editar)"), "",
             tr("- Atualizado: {x}", x=time.strftime("%Y-%m-%d %H:%M")), tr("- Personagem: {x} ({c}); dados em {p}", x=self.log.nome or "-", c=self.log.classe or "-", p=self.pasta.name), tr("- Nível {n}, ato {a}, zona {z} (nível {nz})", n=l.nivel, a=l.ato_max, z=l.zona, nz=l.nivel_zona),
             tr("- Árvore: {a}/{b} passos da build, {c} pontos livres; ascendência {d}/{e}", a=arv["feitos"], b=arv["total"], c=arv["livres"], d=arv["asc_feitos"], e=arv["asc_total"]),
@@ -1497,7 +1562,14 @@ class App:
             tr("- Skills por tratar: ") + (" ".join(self.tarefas_skills()[0]) or "-"),
             tr("- À espera de atributo: ") + (" ".join(x["t"] for x in self.tarefas_skills()[1]) or "-"),
             tr("- Atributos (escritos à mão ou do Path of Building): ") + (", ".join(f"{k} {v}" for k, v in self.sk["atr"].items()) or "-"),
-            tr("- Mortes: {n}", n=sum(l.mortes.values())), ""]))
+            tr("- Mortes: {n}", n=sum(l.mortes.values())), ""])
+        body = re.sub(r"\d{4}-\d\d-\d\d \d\d:\d\d", "", text, count=1)  # without the time it was written
+        if body != self.written or not (PASTA / "estado.md").exists():
+            try:
+                n.gravar(PASTA / "estado.md", text)
+                self.written = body
+            except OSError:
+                registar_erro()
 
     # -- Path of Building
     def ver_pob(self):
@@ -1615,7 +1687,7 @@ class App:
             self.cidade_dita = ha
         if "nivel" in ev:
             self.rever_stash()
-        if "morte" in ev and (vezes := self.log.mortes[self.log.morreu_em]) % 3 == 0:
+        if "morte" in ev and (vezes := self.log.mortes.get(self.log.morreu_em, 0)) and vezes % 3 == 0:
             self.avisar(tr("Já morreste {n} vezes em {z}.", n=vezes, z=self.log.morreu_em), self.ajuda_mortes(), "#e0776a", 12, "mortes")
         errada = self.outra_classe()
         if errada and "nivel" in ev and self.log.nome not in self.classes_avisadas:
@@ -1638,6 +1710,18 @@ class App:
         self.resumo()
         self.mudou()
 
+    def open_log(self, f):
+        """A log found after opening: what is already in it is history, not news."""
+        self.log = n.Log(f)
+        self.cfg["log"] = str(f)
+        self.guardar_cfg()
+        self.retomar_log()
+        self.log.ler()
+        if self.acertar_personagem():
+            self.trocou()
+        self.resumo()
+        self.mudou()
+
     def ciclo_log(self):
         while True:
             time.sleep(1)
@@ -1646,8 +1730,7 @@ class App:
                     self.janela_jogo = jogo[0]
                     if not self.log.f.exists() and (f := jogo[1].parent / "logs/Client.txt").exists():
                         with self.lock:  # installed outside the usual places
-                            self.log = n.Log(f)
-                            self.retomar_log()
+                            self.open_log(f)
                 with self.lock:
                     ev = self.log.ler()
                     if not ev:
@@ -1743,7 +1826,16 @@ def main():
             fim = time.time() + 10
             while pedir("/api/versao") and time.time() < fim:
                 time.sleep(.2)
-        srv = servidor()  # the port first: of two copies opened at once, only one ever touches the files
+        try:
+            srv = servidor()  # the port first: of two copies opened at once, only one ever touches the files
+        except OSError:  # the other copy has the port but is still reading the game's log
+            fim = time.time() + 30
+            while not (aberta := pedir("/api/versao")) and time.time() < fim:
+                time.sleep(.5)
+            if aberta != CODIGO:
+                raise
+            abrir_janela()
+            return
         app = srv.app = App()
         teclas = [app.ciclo_teclas] if "--no-keys" not in sys.argv and so_eu() else []
         if "--no-keys" not in sys.argv and not teclas:

@@ -80,7 +80,7 @@ def ler_item(texto):
     return dict(_ler_item(texto))
 
 
-@lru_cache(maxsize=2048)  # the same text is read many times a second on every change
+@lru_cache(maxsize=8192)  # every list is read again on every change; a smaller cache never hits with a long materials file
 def _ler_item(texto):
     linhas = [l.strip().replace("\u200b", "") for l in texto.strip().lstrip("\ufeff").splitlines()]
     it = {"classe": "", "raridade": "", "nome": "", "base": "", "nivel": 0, "sockets": 0, "qualidade": 0,
@@ -285,12 +285,12 @@ def trocado(meus, resist=None):
     return min(meus, key=lambda e: pontos(e, resist))
 
 
-def comparar(it, equipados, resist=None):
+def comparar(it, equipados, resist=None, build=None):
     """The item side by side with the one it would replace: (worn item, [[what, new, worn]]), or None if there's nothing to compare."""
     meus = [e for e in equipados if it["slot"] and e["slot"] == it["slot"]]
     if len(meus) < LUGARES.get(it["slot"], 1) or it["slot"] == "Charm" or it["por_identificar"] or it["classe"] in SEM_DPS or any(e["texto"] == it["texto"] for e in meus):
         return None
-    meu = trocado(meus, resist)
+    meu = with_off_hand(it, trocado(meus, resist), equipados, build)[0]
     if it["slot"] == "Arma":
         linhas = [["DPS", round(it["dps"]), round(meu["dps"])]]
         if any(x["dps"] - x["dps_fis"] >= 1 for x in (it, meu)):
@@ -443,7 +443,7 @@ def topo(it):
         return tr("Está corrompido e ganhou um mod extra.")
     if it["raridade"] == "Normal" and it["ilvl"] >= 81 and it["slot"] and not it["slot"].startswith(("Frasco", "Charm")):
         return tr("Base branca de item level {n}: há quem a compre para craft.", n=it["ilvl"])
-    if it["slot"] in MAX_SOCKETS and (it["qualidade"] > 20 or it["sockets"] > MAX_SOCKETS[it["slot"]]):
+    if max_sockets(it) and (it["qualidade"] > 20 or it["sockets"] > max_sockets(it)):
         return tr("Tem mais qualidade ou sockets do que o normal.")
     return ""
 
@@ -478,6 +478,39 @@ def melhor_base(bases, classes, nivel, atr):
         return None
     dano, nome, pede = max(podem)
     return nome, pede, round(dano / 2)
+
+
+def max_sockets(it):
+    """How many sockets this item can normally have: 0 if none, or if it isn't gear with sockets."""
+    if it["slot"] == "Arma":
+        return 2 if it["classe"] in DUAS_MAOS else 1
+    return 0 if it["classe"] == "Quivers" else 1 if it["slot"] == "Escudo" else MAX_SOCKETS.get(it["slot"], 0)
+
+
+def hands_clash(weapon, off_hand, build):
+    """Whether these two classes can't be worn together: a two-handed weapon takes both hands, except for bow and quiver.
+
+    A build that lists both a two-handed weapon and a shield uses both (some passives allow it), or keeps each in its own set."""
+    if weapon not in DUAS_MAOS:
+        return False
+    if off_hand == "Quivers":
+        return weapon != "Bows"
+    return not (build and build.get("escudos") and weapon in build.get("armas", ()))
+
+
+def other_set(it, equipados, build):
+    """A weapon the build uses, of a different kind from the one worn: it may belong to the player's other weapon set."""
+    armas = build["armas"] if build else set()
+    return it["slot"] == "Arma" and it["classe"] in armas and any(e["slot"] == "Arma" and e["classe"] != it["classe"] and e["classe"] in armas for e in equipados)
+
+
+def with_off_hand(it, worn, equipados, build):
+    """(what really comes off when this weapon replaces that one, the shield that comes off with it or None)."""
+    off = next((e for e in equipados if e["slot"] == "Escudo" and it["slot"] == "Arma" and hands_clash(it["classe"], e["classe"], build)), None)
+    if not off:
+        return worn, None
+    a, b = com_runas(worn), com_runas(off)
+    return worn | {"stats": {k: a.get(k, 0) + b.get(k, 0) for k in {**a, **b}}, "runas": {}}, off
 
 
 def serve_escudo(classe, armas, build):
@@ -550,6 +583,11 @@ def avaliar_waystone(it, perigos=""):
     return ("TALVEZ", [tr("Mods perigosos: {x}.", x="; ".join(maus))]) if maus else ("GUARDAR", [tr("Abre um mapa. Não vi mods da tua lista de perigos.")])
 
 
+def clearly_better(new, old, resist=None):
+    """Worth swapping: a few points more than the old one, not a rounding difference."""
+    return pontos(new, resist) > pontos(old, resist) * 1.05 + (0 if new["slot"] == "Arma" else 2)
+
+
 def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
     """Returns (verdict, reasons)."""
     if it["material"]:
@@ -578,19 +616,26 @@ def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
     meus = [e for e in no_lugar if e["slot"] != "Arma" or not armas or e["classe"] in armas] or \
         [e for e in no_lugar if e["classe"] in (build or {}).get("aceitam", ())]
     graves = []
-    if it["classe"] in SEM_DPS:
+    if it["classe"] in SEM_DPS or it["slot"] == "Arma" and any(e["classe"] in SEM_DPS and (not armas or e["classe"] in armas) for e in no_lugar):
         return "GUARDAR", [tr("Arma de feitiços: ainda não a sei comparar. Vê se sobe o dano ou o nível dos teus feitiços.")]
+    if it["slot"] == "Escudo" and any(e["slot"] == "Arma" and hands_clash(e["classe"], it["classe"], build) for e in equipados):
+        return "GUARDAR", [tr("A arma que tens vestida ocupa as duas mãos: não podes usar isto ao mesmo tempo. Guarda-o para quando mudares de arma.")]
     cabe = LUGARES.get(it["slot"], 1)
     if it["slot"] == "Charm":
         return "GUARDAR", [tr("Charm: escolhe pelo efeito.")] + ([tr("A build pede {x}.", x=tr(" e ").join(build["charms"]))] if build and build["charms"] else [])
     if len(meus) < cabe:
         melhor, razoes = True, [tr("É o tipo de arma da tua build, e o que tens na mão não é.") if no_lugar and it["slot"] == "Arma" else
                                 tr("Tens um lugar vazio em {x}.", x=tr(it["slot"])) if meus else tr("Não tens nada registado em {x}.", x=tr(it["slot"]))]
+        if off := with_off_hand(it, it, equipados, build)[1]:
+            razoes.append(tr("Ocupa as duas mãos: {x} sai também.", x=off["nome"]))
     else:
         pior = trocado(meus, resist)
+        pior, off = with_off_hand(it, pior, equipados, build)
         if not (it["critico"] and pior["critico"]):  # Path of Building doesn't give the weapon's crit: without both, don't compare
             it, pior = it | {"critico": 0}, pior | {"critico": 0}
-        graves = perdas(it, pior, resist, uso, [e for e in equipados if e["texto"] != pior["texto"]]) if uso else []
+        graves = perdas(it, pior, resist, uso, [e for e in equipados if e["texto"] not in (pior["texto"], off and off["texto"])]) if uso else []
+        if off:
+            graves.insert(0, tr("Ocupa as duas mãos: {x} sai também.", x=off["nome"]))
         if it["slot"] == "Arma" and build and not build.get("elemental") and it["dps_fis"] < pior["dps_fis"] * .85:
             graves.append(tr("O DPS físico desce de {a} para {b}, e é dele que a tua build mais vive.", a=round(pior["dps_fis"]), b=round(it["dps_fis"])))
         if resist:  # the swap starts without the old item, so its resistances don't count
@@ -623,6 +668,8 @@ def avaliar(it, equipados, nivel=100, resist=None, build=None, uso=None):
                 porque = tr("Não compensa trocar.")
             if porque:
                 return "TALVEZ", cedo + graves + razoes + [porque] + [x for x in [topo(it)] if x]
+    if not melhor and other_set(it, equipados, build):
+        return "TALVEZ", razoes + [tr("Pode ser a arma do teu outro conjunto de armas: a tua build usa mais do que um tipo. Não a destruas sem confirmar no jogo.")]
     if melhor:
         usa = (uso or {}).get("usa")
         alheio = [x for x in it["falta_atributo"] if usa and x.split()[-1] not in usa]
@@ -662,9 +709,11 @@ def avaliar_stash(it, equipados, nivel=100, resist=None, build=None, uso=None):
     v, r = avaliar(it, equipados, nivel, resist, build, uso)
     sem_mov = it["stats"].get("movimento") and not any(
         e["stats"].get("movimento") for e in equipados if e["slot"] == "Botas")
-    arma = next((e for e in equipados if e["slot"] == "Arma" and it["slot"] == "Arma"), None)
-    bate_mais = arma and it["dps"] > arma["dps"] and it["nivel"] >= arma["nivel"]
-    if v == "TALVEZ" and it["slot"] and nivel - it["nivel"] >= 12 and not bate_mais and not sem_mov and it["stats"].get("spirit", 0) < SPIRIT_UTIL:
+    worn = [e for e in equipados if e["slot"] == it["slot"]]
+    # jewellery asks for little or no level, so its level says nothing about its age
+    old = it["slot"] not in ("", "Anel", "Amuleto", "Cinto") and nivel - it["nivel"] >= 12 and not other_set(it, equipados, build) \
+        and worn and not clearly_better(it, trocado(worn, resist), resist)
+    if v == "TALVEZ" and old and not sem_mov and it["stats"].get("spirit", 0) < SPIRIT_UTIL:
         v, r2 = descartar(it)
         return v, [tr("É de nível {a} e tu já és {b}: já não faz sentido guardá-lo.", a=it["nivel"] or 1, b=nivel)] + r2
     return v, r
@@ -688,17 +737,21 @@ def melhorias(equipados, materiais, nivel, resist, saem=()):
     ordem = ["Arma", "Peito", "Botas", "Capacete", "Luvas", "Anel", "Amuleto", "Cinto", "Frasco de vida", "Frasco de mana"]
     for it in sorted((e for e in equipados if e["slot"] in ordem and e["slot"] not in saem), key=lambda e: ordem.index(e["slot"])):
         passos, dura = [], nivel - it["nivel"] < 12  # don't spend on items about to be replaced
-        if it["raridade"] == "Normal" and gasta("Orb of Transmutation"):
+        if it["corrompido"]:
+            pass  # the game refuses orbs on it; runes still go into the sockets it has
+        elif it["raridade"] == "Normal" and gasta("Orb of Transmutation"):
             passos.append(["Orb of Transmutation", tr("Está branco. Fica azul, com um mod.")])
-        if it["raridade"] == "Magic" and it["afixos"] < 2 and gasta("Orb of Augmentation"):
+        if it["corrompido"]:
+            pass
+        elif it["raridade"] == "Magic" and it["afixos"] < 2 and gasta("Orb of Augmentation"):
             passos.append(["Orb of Augmentation", tr("Só tem um mod e cabe outro.")])
         elif it["raridade"] == "Magic" and it["afixos"] == 2 and dura and not it["slot"].startswith("Frasco") and gasta("Regal Orb"):
             passos.append(["Regal Orb", tr("Junta um terceiro mod. Usa só se os dois que tem forem bons.")])
-        cabe = MAX_SOCKETS.get(it["slot"], 0)
+        cabe = max_sockets(it)
         if cabe and dura:
             # shortcut: the text doesn't say how many sockets are empty; only counted as empty if there's no rune at all
             vazios = it["sockets"] if not it["n_runas"] else 0
-            for _ in range(cabe - it["sockets"]):
+            for _ in range(0 if it["corrompido"] else cabe - it["sockets"]):
                 if (it["raridade"] in ("Rare", "Unique") or it["nivel"] >= 16) and gasta("Artificer's Orb"):  # wasted on the first few pieces
                     vazios += 1
                     passos.append(["Artificer's Orb", tr("Abre um socket.")])
@@ -777,7 +830,7 @@ def gastar(lista, nome):
     return lista
 
 
-def equipar(lista, texto, resist=None):
+def equipar(lista, texto, resist=None, build=None):
     """Puts the item in its slot, at the end of the list. Returns (new list, text that came off or None)."""
     novo = ler_item(texto)
     mesmos = [t for t in lista if ler_item(t)["slot"] == novo["slot"]]
@@ -786,7 +839,12 @@ def equipar(lista, texto, resist=None):
     sai = None
     if len(mesmos) >= LUGARES.get(novo["slot"], 1):
         sai = trocado([ler_item(t) | {"lista": t} for t in mesmos], resist)["lista"]
-    return [t for t in lista if t != sai] + [texto], sai
+
+    def clashes(t):  # the game takes off what can't be held together with the new piece
+        old = ler_item(t)
+        pair = {novo["slot"]: novo, old["slot"]: old}
+        return set(pair) == {"Arma", "Escudo"} and hands_clash(pair["Arma"]["classe"], pair["Escudo"]["classe"], build)
+    return [t for t in lista if t != sai and not clashes(t)] + [texto], sai
 
 
 # ---------- Path of Building ----------
@@ -949,13 +1007,17 @@ class Log:
     def repor(self, estado):
         """Starts from what was saved: the game's log may have been deleted since."""
         limpo = {k: v for k, v in estado.items() if k in self.PERSISTE and isinstance(v, type(getattr(self, k)))}
+        blank = Log(self.f)
+        for name, d in list(limpo.get("outras", {}).items()):
+            limpo["outras"][name] = d = {k: getattr(blank, k) for k in self.DA_PERSONAGEM} | d  # older files may miss a field
         for d in (limpo, *limpo.get("outras", {}).values()):
             if "pontos_ato" in d:
                 d["pontos_ato"] = {int(k): v for k, v in d["pontos_ato"].items()}
         vars(self).update(limpo)
 
     def na_cidade(self):
-        return self.area.endswith("town") or self.area.startswith("Hideout")
+        a = self.area.lower()
+        return a.endswith("town") or "hideout" in a and not a.startswith("map")
 
     def _trocar(self, nome):
         """Each character has its own level, tree and zones; going back to an old one finds everything as it was."""
@@ -993,7 +1055,7 @@ class Log:
             return "passiva"
         elif m := self.RE_AREA.match(l):
             self.nivel_zona, self.area = int(m[1]), m[2]
-            self.mapas = self.mapas or m[2].startswith("Map")
+            self.mapas = self.mapas or m[2].startswith(("Map", "G_Endgame"))  # the campaign is over
             if a := re.match(r"G(\d+)_", m[2]):
                 self.ato = int(a[1])
                 self.ato_max = max(self.ato_max, self.ato)
@@ -1308,7 +1370,7 @@ def arvore(build, log, manual, mapa=None, passos=None):
     fora = [f"{n} ({i})" for i, n in log.passivas.items()
             if i in feitos and i not in {p["id"] for p in passos}]
     ganhos = log.nivel - 1 + sum(log.pontos_ato.values())
-    livres = ganhos - usa[0] - max(usa[1], usa[2]) - len(fora)
+    livres = ganhos - usa[0] - max(usa[1], usa[2]) - sum("(Ascendancy" not in x for x in fora)
     return {"passos": passos, "proximos": [p for p in ja if not p["asc"] and not p["feito"]][:6],
             "asc_proximo": next((p for p in ja if p["asc"] and not p["feito"]), None),
             "asc_feitos": sum(p["feito"] for p in asc), "asc_total": len(asc), "feitos": sum(p["feito"] for p in normais),
@@ -1328,7 +1390,7 @@ def outra_classe(build, log, nos):
 
 
 def _z(s):
-    return re.sub(r"^the ", "", s.lower().strip())
+    return re.sub(r"^the | \(past\)$", "", s.lower().strip())
 
 
 def premiados(lista, log):

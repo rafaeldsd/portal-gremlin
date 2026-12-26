@@ -87,9 +87,13 @@ def procurar_precos(liga=""):
     atuais = [x["Value"] for x in ligas if x["IsCurrent"]]
     outras = [x["Value"] for x in ligas if x["Value"] in ("Standard", "Hardcore")]
     escolhida = liga if liga in atuais + outras else next((x for x in atuais if not x.startswith("HC ")), "Standard")
+    league = next(x for x in ligas if x["Value"] == escolhida)
+    if league.get("BaseCurrencyApiId", "exalted") != "exalted":  # never show other money as Exalted
+        raise ValueError("prices are no longer in Exalted")
     itens = json.loads(pedir(f"{PRECOS}/{quote(escolhida)}/Items", 12_000_000))
     d = {"liga": escolhida, "ligas": atuais + outras, "quando": time.time(),
-         "divine": float(next(x["DivinePrice"] for x in ligas if x["Value"] == escolhida)),
+         "divine": float(league["DivinePrice"]),
+         "unicos": any(x.get("Name") and x.get("CurrentPrice") for x in itens),  # only uniques have a Name
          "itens": {str(x["Name"] or x["Text"]): float(x["CurrentPrice"]) for x in itens if x.get("CurrentPrice") and 0 < float(x["CurrentPrice"]) < 1e9}}  # also drops NaN
     if not d["itens"] or not 0 < d["divine"] < 1e9:
         raise ValueError("empty price list")
