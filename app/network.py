@@ -12,67 +12,67 @@ from http.client import HTTPException
 from urllib.parse import quote, urlsplit
 
 import core as n
-from config import AQUI, PASTA, VERSAO
-from update import numero
+from config import HERE, DATA_DIR, VERSION
+from update import version_number
 
-PRECOS = "https://api.poe2scout.com/poe2/Leagues"
-IMAGENS = "https://repoe-fork.github.io/poe2/Art/"
-F_PRECOS = PASTA / "precos.json"
-CAMINHOS = json.loads((AQUI / "game/images.json").read_text(encoding="utf-8"))  # name -> file; only these can be requested
-_vez, _falhou, _parado = threading.Semaphore(4), {}, {}  # _parado: {site: don't ask again before}
+PRICES_URL = "https://api.poe2scout.com/poe2/Leagues"
+PICTURES_URL = "https://repoe-fork.github.io/poe2/Art/"
+PRICES_FILE = DATA_DIR / "prices.json"
+PATHS = json.loads((HERE / "game/images.json").read_text(encoding="utf-8"))  # name -> file; only these can be requested
+_turn, _failed, _paused = threading.Semaphore(4), {}, {}  # _paused: {site: don't ask again before}
 
 
-def pedir(url, maximo, espera=20):
-    sitio = urlsplit(url).netloc
-    if time.time() < _parado.get(sitio, 0):
-        raise OSError(f"{sitio} asked to wait")
-    r = urllib.request.Request(url, headers={"User-Agent": f"portal-gremlin/{VERSAO} (+https://github.com/rafaeldsd/portal-gremlin)"})
+def fetch(url, maximum, waiting=20):
+    spot = urlsplit(url).netloc
+    if time.time() < _paused.get(spot, 0):
+        raise OSError(f"{spot} asked to wait")
+    r = urllib.request.Request(url, headers={"User-Agent": f"portal-gremlin/{VERSION} (+https://github.com/rafaeldsd/portal-gremlin)"})
     try:
-        with urllib.request.urlopen(r, timeout=espera) as h:
+        with urllib.request.urlopen(r, timeout=waiting) as h:
             if urlsplit(h.url)[:2] != urlsplit(url)[:2]:
                 raise ValueError("unexpected address")
-            d = h.read(maximo + 1)
+            d = h.read(maximum + 1)
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):  # too many requests: stop asking this site for a while
             s = str(e.headers.get("Retry-After") or "")
-            _parado[sitio] = time.time() + (min(max(int(s), 60), 86400) if s.isdigit() else 3600)
+            _paused[spot] = time.time() + (min(max(int(s), 60), 86400) if s.isdigit() else 3600)
         raise
-    if len(d) > maximo:
+    if len(d) > maximum:
         raise ValueError("file too large")
     return d
 
 
-def versao_nova():
+def new_version():
     """The number of a newer published release of this app, or "". With no release yet GitHub answers 404."""
     try:
-        v = json.loads(pedir("https://api.github.com/repos/rafaeldsd/portal-gremlin/releases/latest", 200_000))["tag_name"]
+        v = json.loads(fetch("https://api.github.com/repos/rafaeldsd/portal-gremlin/releases/latest", 200_000))["tag_name"]
     except (OSError, ValueError, KeyError, TypeError, HTTPException):
         return ""
-    return v.lstrip("v") if numero(v) > numero(VERSAO) else ""
+    return v.lstrip("v") if version_number(v) > version_number(VERSION) else ""
 
 
-def imagem(nome):
+def picture(name):
     """An item's or skill's picture, or None."""
-    caminho = CAMINHOS.get(nome)
-    if not caminho:
+    path = PATHS.get(name)
+    if not path:
         return None
-    f = PASTA / "imagens" / (sha1(caminho.encode()).hexdigest() + ".webp")
+    f = DATA_DIR / "pictures" / (sha1(path.encode()).hexdigest() + ".webp")
     if f.exists():
         return f.read_bytes()
-    if time.time() - _falhou.get(caminho, 0) < 600:
+    if time.time() - _failed.get(path, 0) < 600:
         return None
     # no waiting: the window has few connections, and a slow site must not hold them all. It asks again later
-    if not _vez.acquire(blocking=False):
+    if not _turn.acquire(blocking=False):
         return None
     try:
-        d = pedir(IMAGENS + quote(caminho) + ".webp", 1_000_000, espera=5)
+        d = fetch(PICTURES_URL + quote(path) + ".webp", 1_000_000, waiting=5)
         if d[:4] != b"RIFF" or d[8:12] != b"WEBP" or int.from_bytes(d[4:8], "little") + 8 != len(d):  # the last one: cut short
             raise ValueError("not a picture")
     except (OSError, ValueError, HTTPException):
-        _falhou[caminho] = time.time()
+        _failed[path] = time.time()
         return None
     finally:
-        _vez.release()
+        _turn.release()
     tmp = f.with_name(f"{f.stem}.{threading.get_ident()}.tmp")  # the same picture can be requested twice at once
     try:
         f.parent.mkdir(exist_ok=True)
@@ -83,29 +83,29 @@ def imagem(nome):
     return d
 
 
-def ler_precos():
+def read_prices():
     try:
-        d = json.loads(F_PRECOS.read_text(encoding="utf-8"))
-        return d if isinstance(d["itens"], dict) and d["divine"] > 0 and isinstance(d.get("quando", 0), (int, float)) else {}
+        d = json.loads(PRICES_FILE.read_text(encoding="utf-8"))
+        return d if isinstance(d["items"], dict) and d["divine"] > 0 and isinstance(d.get("fetched_at", 0), (int, float)) else {}
     except (OSError, ValueError, KeyError, TypeError):
         return {}
 
 
-def procurar_precos(liga=""):
+def fetch_prices(league=""):
     """Prices in Exalted for the requested league or, without one, the current league."""
-    ligas = json.loads(pedir(PRECOS, 1_000_000))
-    atuais = [x["Value"] for x in ligas if x["IsCurrent"]]
-    outras = [x["Value"] for x in ligas if x["Value"] in ("Standard", "Hardcore")]
-    escolhida = liga if liga in atuais + outras else next((x for x in atuais if not x.startswith("HC ")), "Standard")
-    league = next(x for x in ligas if x["Value"] == escolhida)
+    leagues = json.loads(fetch(PRICES_URL, 1_000_000))
+    current_ones = [x["Value"] for x in leagues if x["IsCurrent"]]
+    other_ones = [x["Value"] for x in leagues if x["Value"] in ("Standard", "Hardcore")]
+    chosen = league if league in current_ones + other_ones else next((x for x in current_ones if not x.startswith("HC ")), "Standard")
+    league = next(x for x in leagues if x["Value"] == chosen)
     if league.get("BaseCurrencyApiId", "exalted") != "exalted":  # never show other money as Exalted
         raise ValueError("prices are no longer in Exalted")
-    itens = json.loads(pedir(f"{PRECOS}/{quote(escolhida)}/Items", 12_000_000))
-    d = {"liga": escolhida, "ligas": atuais + outras, "quando": time.time(),
+    items = json.loads(fetch(f"{PRICES_URL}/{quote(chosen)}/Items", 12_000_000))
+    d = {"league": chosen, "leagues": current_ones + other_ones, "fetched_at": time.time(),
          "divine": float(league["DivinePrice"]),
-         "unicos": any(x.get("Name") and x.get("CurrentPrice") for x in itens),  # only uniques have a Name
-         "itens": {str(x["Name"] or x["Text"]): float(x["CurrentPrice"]) for x in itens if x.get("CurrentPrice") and 0 < float(x["CurrentPrice"]) < 1e9}}  # also drops NaN
-    if not d["itens"] or not 0 < d["divine"] < 1e9:
+         "uniques": any(x.get("Name") and x.get("CurrentPrice") for x in items),  # only uniques have a Name
+         "items": {str(x["Name"] or x["Text"]): float(x["CurrentPrice"]) for x in items if x.get("CurrentPrice") and 0 < float(x["CurrentPrice"]) < 1e9}}  # also drops NaN
+    if not d["items"] or not 0 < d["divine"] < 1e9:
         raise ValueError("empty price list")
-    n.gravar(F_PRECOS, json.dumps(d, ensure_ascii=False))
+    n.save(PRICES_FILE, json.dumps(d, ensure_ascii=False))
     return d

@@ -8,7 +8,15 @@ __pycache__/
 /CLAUDE.md
 /.claude/
 
-# data files, in case one is copied out of those folders
+# data files, in case one is copied out of those folders (the Portuguese names are from 0.9.0 test versions)
+equipped*.txt
+shop*.txt
+materials*.txt
+status.md
+prices.json
+game.json
+character-*/
+personagem-*/
 inventario*.txt
 loot*.txt
 stash.txt

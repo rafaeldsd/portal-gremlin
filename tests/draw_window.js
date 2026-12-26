@@ -17,19 +17,19 @@ const expect = (ok, what) => { if (!ok) failures.push(what); };
       document: { getElementById: i => els[i] ??= el(), querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, activeElement: null, hidden: false,
         documentElement: {}, body: el(), createTreeWalker: () => ({ nextNode: () => false }), createElement: el },
       window: { addEventListener() {}, devicePixelRatio: 1 }, location: { hash: '', reload() {} }, history: { replaceState() {} }, NodeFilter: { SHOW_TEXT: 4 }, navigator: {},
-      EventSource: class { constructor(url) { expect(url === '/api/eventos', `listens on ${url}`); } },
+      EventSource: class { constructor(url) { expect(url === '/api/events', `listens on ${url}`); } },
       fetch: async (u, o) => {
         if (o?.method === 'POST') expect(o.headers['X-Gremlin'] === '1', `${u} sent without the header the server asks for`);
-        return { ok: true, json: async () => (u === '/api/arvore' ? data.tree : S) };
+        return { ok: true, json: async () => (u === '/api/tree' ? data.tree : S) };
       } };
     vm.createContext(ctx);
     vm.runInContext(script, ctx);
-    await vm.runInContext('puxar()', ctx).catch(e => failures.push(`${name} load: ${e.message}`));
-    await vm.runInContext("enviar({a:'visto'})", ctx).catch(e => failures.push(`${name} send: ${e.message}`));
-    for (const tab of vm.runInContext('Object.keys(ABAS)', ctx)) {
+    await vm.runInContext('pull()', ctx).catch(e => failures.push(`${name} load: ${e.message}`));
+    await vm.runInContext("send({a:'seen'})", ctx).catch(e => failures.push(`${name} send: ${e.message}`));
+    for (const tab of vm.runInContext('Object.keys(TABS)', ctx)) {
       try {
-        vm.runInContext(`aba='${tab}';desenhar()`, ctx);
-        await vm.runInContext('montarArvore()', ctx);
+        vm.runInContext(`tab='${tab}';draw()`, ctx);
+        await vm.runInContext('mountTree()', ctx);
         const bad = els.main.innerHTML.match(/.{0,60}(\bundefined\b|\bNaN\b|\[object Object\]).{0,40}/);
         if (bad) failures.push(`${name} ${tab} shows: ${bad[0]}`);
         if (!els.main.innerHTML) failures.push(`${name} ${tab} is empty`);

@@ -7,587 +7,587 @@
 <link rel="icon" href="/art/logo.webp">
 <style>
 /* oxidised bronze: dark stone, brass for what matters, verdigris for actions */
-:root{color-scheme:dark;--fundo:#1c2526;--placa:#253132;--placa2:#30403f;--linha:#3d4f4e;--texto:#eee8d8;--fraco:#a9b6b0;
---brasa:#d9b166;--verdete:#7cc7b2;--verde:#8ed39a;--azul:#8fbfe8;--ouro:#ecc96f;--mau:#ec8b7c;--Normal:#ddd8ca;--Magic:#a3b5ff;--Rare:#f2e27c;--Unique:#e59a5e;
---titulo:"Sitka Heading","Sitka Text",Constantia,Georgia,serif}
+:root{color-scheme:dark;--bg:#1c2526;--panel:#253132;--panel2:#30403f;--line:#3d4f4e;--text:#eee8d8;--weak:#a9b6b0;
+--ember:#d9b166;--verdigris:#7cc7b2;--green:#8ed39a;--blue:#8fbfe8;--gold:#ecc96f;--bad:#ec8b7c;--Normal:#ddd8ca;--Magic:#a3b5ff;--Rare:#f2e27c;--Unique:#e59a5e;
+--title:"Sitka Heading","Sitka Text",Constantia,Georgia,serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--texto);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;height:100vh;display:grid;grid-template:auto 1fr/190px 1fr}
-h1,h2,h3,.num{font-family:var(--titulo);font-weight:600;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;height:100vh;display:grid;grid-template:auto 1fr/190px 1fr}
+h1,h2,h3,.num{font-family:var(--title);font-weight:600;margin:0;text-wrap:balance}
 h2{font-size:22px;line-height:1.25;margin:0 0 10px}
-button,select,input[type=number]{font:inherit;color:inherit;background:var(--placa2);border:1px solid var(--linha);border-radius:5px;padding:5px 12px;cursor:pointer}
-button:hover:not(:disabled),select:hover{border-color:var(--verdete)}
-button:active:not(:disabled){background:var(--linha)}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--verdigris)}
+button:active:not(:disabled){background:var(--line)}
 button:disabled{opacity:.45;cursor:default}
-button.forte{background:var(--verdete);border-color:var(--verdete);color:#10211d;font-weight:600}
-h1.escondido{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button.primary{background:var(--verdigris);border-color:var(--verdigris);color:#10211d;font-weight:600}
+h1.hidden_card{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 abbr{text-underline-offset:3px}
-:focus-visible{outline:2px solid var(--verdete);outline-offset:2px}
-a{color:var(--azul)}a[target=_blank]::after{content:" \2197"}
+:focus-visible{outline:2px solid var(--verdigris);outline-offset:2px}
+a{color:var(--blue)}a[target=_blank]::after{content:" \2197"}
 p{margin:0 0 8px;max-width:70ch}
-header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:12px 22px;background:var(--placa);border-bottom:2px solid var(--brasa)}
-header .nivel{width:52px;height:52px;border-radius:50%;border:2px solid var(--brasa);display:grid;place-items:center;font-size:24px;line-height:1;color:var(--brasa);background:var(--fundo)}
-header .onde select{padding:1px 6px;font-size:13.5px}
-header .onde{flex:1;min-width:170px;line-height:1.35}
-header .onde b{font:600 19px/1.2 var(--titulo)}
-#desfazer{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fraco{color:var(--fraco);font-size:13.5px}
-.modos{display:flex}
-.modos button{border-radius:0;margin-left:-1px}
-.modos button:first-child{border-radius:5px 0 0 5px;margin:0}.modos button:last-child{border-radius:0 5px 5px 0}
-.modos [aria-pressed=true]{background:var(--brasa);color:#241a08;border-color:var(--brasa);font-weight:600}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:12px 22px;background:var(--panel);border-bottom:2px solid var(--ember)}
+header .level{width:52px;height:52px;border-radius:50%;border:2px solid var(--ember);display:grid;place-items:center;font-size:24px;line-height:1;color:var(--ember);background:var(--bg)}
+header .where select{padding:1px 6px;font-size:13.5px}
+header .where{flex:1;min-width:170px;line-height:1.35}
+header .where b{font:600 19px/1.2 var(--title)}
+#undo{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weak{color:var(--weak);font-size:13.5px}
+.modes{display:flex}
+.modes button{border-radius:0;margin-left:-1px}
+.modes button:first-child{border-radius:5px 0 0 5px;margin:0}.modes button:last-child{border-radius:0 5px 5px 0}
+.modes [aria-pressed=true]{background:var(--ember);color:#241a08;border-color:var(--ember);font-weight:600}
 nav{padding:16px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto;background:#182021}
 nav button{text-align:left;background:none;border-color:transparent;display:flex;justify-content:space-between;align-items:center;padding:7px 12px}
-nav [aria-current=page]{background:var(--placa2);color:var(--brasa);font-weight:600}
-nav i{font-style:normal;font-size:12.5px;font-weight:600;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;text-align:center;background:var(--linha);color:var(--texto)}
-nav i.age{background:var(--brasa);color:#241a08}
+nav [aria-current=page]{background:var(--panel2);color:var(--ember);font-weight:600}
+nav i{font-style:normal;font-size:12.5px;font-weight:600;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;text-align:center;background:var(--line);color:var(--text)}
+nav i.age{background:var(--ember);color:#241a08}
 main{overflow:auto;padding:24px 28px 60px;min-width:0}
 main>*{max-width:1180px}
 section{margin-bottom:34px}
 p+section{margin-top:26px}
-.faixa{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:14px}
-.agora{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 40px}
+.strip{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:14px}
+.now{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 40px}
 /* the thread: anything with an order (nodes, supports, levels) runs along the same golden line, like the game's linked sockets */
-.im{display:block;object-fit:contain;max-width:100%;max-height:100%}.im.falta{visibility:hidden}
-.quadro{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--linha);border-radius:4px;background:#121a1b;padding:3px;overflow:hidden}
-.quadro.Magic{border-color:#5a6bb5;background:#171d33}.quadro.Rare{border-color:#8f8038;background:#2a2716}.quadro.Unique{border-color:#a5602c;background:#2e1d12}
-.fio{list-style:none;margin:0;padding:0}
-.fio>li{position:relative;padding:0 0 16px 38px;min-height:42px}
-.fio>li::before{content:"";position:absolute;left:12px;top:12px;bottom:-12px;width:3px;background:var(--linha)}
-.fio>li:last-child::before{display:none}
-.fio>li::after{content:"";position:absolute;left:4px;top:3px;width:13px;height:13px;border-radius:50%;border:3px solid var(--linha);background:var(--fundo)}
-.fio>li.vez::after{border-color:var(--brasa);background:radial-gradient(circle,var(--brasa) 0 38%,var(--fundo) 44%);box-shadow:0 0 0 5px #d9b16633}
-.fio>li.vez::before{background:linear-gradient(var(--brasa),var(--linha))}
-.fio>li.sim::after,.fio>li.sim::before{border-color:var(--brasa);background:var(--brasa)}
-.fio .num{font-size:22px;line-height:1.2;color:var(--brasa)}
-.fio b{font-weight:600}
-.efeito{color:#c3cdc6;font-size:13.5px;line-height:1.4}
-.mapa{position:relative;background:radial-gradient(circle at 50% 45%,#22302f,#121a1b 75%);border:1px solid var(--linha);border-radius:6px;overflow:hidden}
-.mapa canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}.mapa canvas:active{cursor:grabbing}
-.mapa .botoes{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}.mapa .botoes button{padding:3px 10px;font-size:13.5px}
-.mapa output{position:absolute;left:10px;bottom:10px;max-width:min(340px,50%);background:#121a1bf2;border-left:3px solid var(--brasa);padding:8px 12px;font-size:13.5px;line-height:1.4;pointer-events:none}
-.mapa output:empty{display:none}
-.arvore{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:28px;margin-bottom:34px}
-.arvore .mapa{height:min(560px,66vh);min-height:340px}.arvore.curta .mapa{height:330px;min-height:0}
-.arvore .fio{max-height:min(560px,66vh);overflow:auto}
+.im{display:block;object-fit:contain;max-width:100%;max-height:100%}.im.missing{visibility:hidden}
+.frame{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:4px;background:#121a1b;padding:3px;overflow:hidden}
+.frame.Magic{border-color:#5a6bb5;background:#171d33}.frame.Rare{border-color:#8f8038;background:#2a2716}.frame.Unique{border-color:#a5602c;background:#2e1d12}
+.thread{list-style:none;margin:0;padding:0}
+.thread>li{position:relative;padding:0 0 16px 38px;min-height:42px}
+.thread>li::before{content:"";position:absolute;left:12px;top:12px;bottom:-12px;width:3px;background:var(--line)}
+.thread>li:last-child::before{display:none}
+.thread>li::after{content:"";position:absolute;left:4px;top:3px;width:13px;height:13px;border-radius:50%;border:3px solid var(--line);background:var(--bg)}
+.thread>li.turn::after{border-color:var(--ember);background:radial-gradient(circle,var(--ember) 0 38%,var(--bg) 44%);box-shadow:0 0 0 5px #d9b16633}
+.thread>li.turn::before{background:linear-gradient(var(--ember),var(--line))}
+.thread>li.yes::after,.thread>li.yes::before{border-color:var(--ember);background:var(--ember)}
+.thread .num{font-size:22px;line-height:1.2;color:var(--ember)}
+.thread b{font-weight:600}
+.effect{color:#c3cdc6;font-size:13.5px;line-height:1.4}
+.area_map{position:relative;background:radial-gradient(circle at 50% 45%,#22302f,#121a1b 75%);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.area_map canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}.area_map canvas:active{cursor:grabbing}
+.area_map .controls{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}.area_map .controls button{padding:3px 10px;font-size:13.5px}
+.area_map output{position:absolute;left:10px;bottom:10px;max-width:min(340px,50%);background:#121a1bf2;border-left:3px solid var(--ember);padding:8px 12px;font-size:13.5px;line-height:1.4;pointer-events:none}
+.area_map output:empty{display:none}
+.passive_tree{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:28px;margin-bottom:34px}
+.passive_tree .area_map{height:min(560px,66vh);min-height:340px}.passive_tree.short .area_map{height:330px;min-height:0}
+.passive_tree .thread{max-height:min(560px,66vh);overflow:auto}
 /* skill bar, in the game's order */
 .hot{display:flex;flex-wrap:wrap;gap:12px 10px;list-style:none;margin:0 0 20px;padding:0}
 .hot li{width:88px;text-align:center;font-size:12.5px;line-height:1.3}
-.hot .casa{position:relative;display:grid;place-items:center;width:64px;height:64px;margin:0 auto 8px;border:2px solid var(--brasa);border-radius:5px;background:#121a1b}
-.hot .casa .im{width:100%;height:100%;border-radius:3px}
-.hot kbd{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px/17px "Segoe UI Variable Text","Segoe UI",sans-serif;padding:0 6px;border-radius:3px;background:var(--placa2);border:1px solid var(--linha)}
-.hot .nova .casa{border-style:dashed;border-color:var(--fraco)}.hot .nova .im{filter:grayscale(1) brightness(.6)}
-.hot .vaga{color:var(--fraco)}.hot .vaga .casa{border-style:dashed;border-color:var(--linha)}
-.hot .choca .casa{border-color:var(--mau)}.hot .choca em{display:block;font-style:normal;color:var(--mau)}
+.hot .cell{position:relative;display:grid;place-items:center;width:64px;height:64px;margin:0 auto 8px;border:2px solid var(--ember);border-radius:5px;background:#121a1b}
+.hot .cell .im{width:100%;height:100%;border-radius:3px}
+.hot kbd{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px/17px "Segoe UI Variable Text","Segoe UI",sans-serif;padding:0 6px;border-radius:3px;background:var(--panel2);border:1px solid var(--line)}
+.hot .new_one .cell{border-style:dashed;border-color:var(--weak)}.hot .new_one .im{filter:grayscale(1) brightness(.6)}
+.hot .open_slot{color:var(--weak)}.hot .open_slot .cell{border-style:dashed;border-color:var(--line)}
+.hot .choca .cell{border-color:var(--bad)}.hot .choca em{display:block;font-style:normal;color:var(--bad)}
 /* each skill pulls the thread to its supports */
-.elo{display:grid;grid-template-columns:72px 172px minmax(0,1fr);gap:4px 18px;padding:18px 0;border-bottom:1px solid var(--linha);align-items:start}
-.elo:last-child{border:0}
-.elo>.gema{width:72px;height:72px;padding:0;border:3px solid #5f7472;border-radius:50%;overflow:hidden;background:#121a1b;position:relative}
-.elo>.gema .im{width:100%;height:100%;filter:grayscale(1) brightness(.55)}
-.elo.tem>.gema{border-color:var(--brasa)}.elo.tem>.gema .im{filter:none}
-.elo h3{font-size:17px;line-height:1.2;margin-bottom:6px}
-.elo .campos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13.5px}.elo select,.elo input[type=number]{padding:2px 6px}.elo input[type=number]{width:50px;cursor:text}
-.liga{display:flex;flex-wrap:wrap;gap:12px 0;list-style:none;margin:0;padding:0}
-.liga li{position:relative;width:112px;text-align:center;font-size:12.5px;line-height:1.3;color:var(--fraco)}
-.liga li::before{content:"";position:absolute;top:26px;left:-56px;width:112px;height:3px;background:var(--linha)}
-.liga li:first-child::before{left:-18px;width:74px}
-.liga li.sim{color:var(--texto)}.liga li.sim::before{background:var(--brasa)}
-.liga button,.liga span.bola{position:relative;z-index:1;display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;padding:5px;border-radius:50%;border:2px dashed #5f7472;background:#182021}
-.liga .im{filter:grayscale(1) brightness(.6)}
-.liga .sim button{border:2px solid var(--brasa)}.liga .sim .im,.liga.ver .im{filter:none}
-.fases{display:flex;list-style:none;margin:0 0 6px;padding:0 0 6px;overflow-x:auto}
-.fases li{flex:1 0 150px;position:relative;padding-top:26px}
-.fases li::before{content:"";position:absolute;top:9px;left:0;right:0;height:3px;background:var(--linha)}
-.fases li.passou::before{background:var(--brasa)}
-.fases li::after{content:"";position:absolute;top:3px;left:14px;width:9px;height:9px;border-radius:50%;border:3px solid var(--linha);background:var(--fundo)}
-.fases li.passou::after{border-color:var(--brasa);background:var(--brasa)}.fases li.atual::after{border-color:var(--brasa);box-shadow:0 0 0 5px #d9b16633}
-.fases button{width:calc(100% - 8px);text-align:left;background:none;border-color:transparent;padding:6px 10px}
-.fases [aria-pressed=true]{background:var(--placa);border-color:var(--linha)}
-.icones{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.icones .im{width:28px;height:28px;border-radius:3px}
-.lista{list-style:none;margin:0;padding:0}
-.lista>li{padding:10px 0;border-bottom:1px solid var(--linha)}
-.lista>li:last-child{border:0}
-.ir{display:block;width:100%;text-align:left;background:none;border:0;padding:0}.ir::after{content:" \203a";color:var(--brasa);font-weight:600}.ir:hover{color:var(--verdete)}
+.chain{display:grid;grid-template-columns:72px 172px minmax(0,1fr);gap:4px 18px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.chain:last-child{border:0}
+.chain>.gem_icon{width:72px;height:72px;padding:0;border:3px solid #5f7472;border-radius:50%;overflow:hidden;background:#121a1b;position:relative}
+.chain>.gem_icon .im{width:100%;height:100%;filter:grayscale(1) brightness(.55)}
+.chain.has>.gem_icon{border-color:var(--ember)}.chain.has>.gem_icon .im{filter:none}
+.chain h3{font-size:17px;line-height:1.2;margin-bottom:6px}
+.chain .fields{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13.5px}.chain select,.chain input[type=number]{padding:2px 6px}.chain input[type=number]{width:50px;cursor:text}
+.league{display:flex;flex-wrap:wrap;gap:12px 0;list-style:none;margin:0;padding:0}
+.league li{position:relative;width:112px;text-align:center;font-size:12.5px;line-height:1.3;color:var(--weak)}
+.league li::before{content:"";position:absolute;top:26px;left:-56px;width:112px;height:3px;background:var(--line)}
+.league li:first-child::before{left:-18px;width:74px}
+.league li.yes{color:var(--text)}.league li.yes::before{background:var(--ember)}
+.league button,.league span.ball{position:relative;z-index:1;display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;padding:5px;border-radius:50%;border:2px dashed #5f7472;background:#182021}
+.league .im{filter:grayscale(1) brightness(.6)}
+.league .yes button{border:2px solid var(--ember)}.league .yes .im,.league.view .im{filter:none}
+.phases{display:flex;list-style:none;margin:0 0 6px;padding:0 0 6px;overflow-x:auto}
+.phases li{flex:1 0 150px;position:relative;padding-top:26px}
+.phases li::before{content:"";position:absolute;top:9px;left:0;right:0;height:3px;background:var(--line)}
+.phases li.passed::before{background:var(--ember)}
+.phases li::after{content:"";position:absolute;top:3px;left:14px;width:9px;height:9px;border-radius:50%;border:3px solid var(--line);background:var(--bg)}
+.phases li.passed::after{border-color:var(--ember);background:var(--ember)}.phases li.current::after{border-color:var(--ember);box-shadow:0 0 0 5px #d9b16633}
+.phases button{width:calc(100% - 8px);text-align:left;background:none;border-color:transparent;padding:6px 10px}
+.phases [aria-pressed=true]{background:var(--panel);border-color:var(--line)}
+.icons{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.icons .im{width:28px;height:28px;border-radius:3px}
+.item_list{list-style:none;margin:0;padding:0}
+.item_list>li{padding:10px 0;border-bottom:1px solid var(--line)}
+.item_list>li:last-child{border:0}
+.go{display:block;width:100%;text-align:left;background:none;border:0;padding:0}.go::after{content:" \203a";color:var(--ember);font-weight:600}.go:hover{color:var(--verdigris)}
 .res{display:grid;grid-template-columns:100px 1fr 42px;gap:10px;align-items:center;margin:8px 0}
-.barra{height:10px;background:var(--placa2);border-radius:2px;overflow:hidden}.barra b{display:block;height:100%}
+.skill_bar{height:10px;background:var(--panel2);border-radius:2px;overflow:hidden}.skill_bar b{display:block;height:100%}
 .res span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .item{display:grid;grid-template-columns:minmax(128px,20%) minmax(0,1fr) auto;gap:4px 18px;align-items:start}
-.v{font-family:var(--titulo);font-weight:600;font-size:16px}
-.nome{font-weight:600;overflow-wrap:anywhere}.item .nome{font:600 17px/1.35 var(--titulo)}
+.v{font-family:var(--title);font-weight:600;font-size:16px}
+.name{font-weight:600;overflow-wrap:anywhere}.item .name{font:600 17px/1.35 var(--title)}
 .Magic{color:var(--Magic)}.Rare{color:var(--Rare)}.Unique{color:var(--Unique)}
-.acoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.acoes button,.p{padding:3px 11px;white-space:nowrap;font-size:13.5px}
+.actionList{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.actionList button,.p{padding:3px 11px;white-space:nowrap;font-size:13.5px}
 /* gear in the same places as the game's inventory */
-.boneco{margin-top:18px;display:grid;grid-template-columns:minmax(330px,430px) minmax(260px,1fr);gap:30px;align-items:start}
-.corpo-inteiro{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);grid-template-rows:92px 70px 70px 78px 92px;
-grid-template-areas:"arma capa capa amul" "arma peito peito anel1" "arma peito peito anel2" "luvas cinto cinto botas" "fvida charm charm fmana"}
-.corpo-inteiro button{position:relative;display:grid;place-items:center;padding:5px;min-width:0;min-height:0;overflow:hidden;background:#121a1b;color:var(--fraco);font-size:12.5px;line-height:1.2}
-.corpo-inteiro button.Magic{border-color:#5a6bb5;background:#171d33}.corpo-inteiro button.Rare{border-color:#8f8038;background:#2a2716}.corpo-inteiro button.Unique{border-color:#a5602c;background:#2e1d12}
-.corpo-inteiro button[aria-pressed=true]{outline:2px solid var(--brasa)}
-.corpo-inteiro .im{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
-.corpo-inteiro button:has(.im:not(.falta)){color:transparent}
-.corpo-inteiro .falta-peca{border-style:dashed}
+.doll{margin-top:18px;display:grid;grid-template-columns:minmax(330px,430px) minmax(260px,1fr);gap:30px;align-items:start}
+.body_grid{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);grid-template-rows:92px 70px 70px 78px 92px;
+grid-template-areas:"weapon helm helm amulet" "weapon chest chest ring1" "weapon chest chest ring2" "gloves belt belt boots" "flife charm charm fmana"}
+.body_grid button{position:relative;display:grid;place-items:center;padding:5px;min-width:0;min-height:0;overflow:hidden;background:#121a1b;color:var(--weak);font-size:12.5px;line-height:1.2}
+.body_grid button.Magic{border-color:#5a6bb5;background:#171d33}.body_grid button.Rare{border-color:#8f8038;background:#2a2716}.body_grid button.Unique{border-color:#a5602c;background:#2e1d12}
+.body_grid button[aria-pressed=true]{outline:2px solid var(--ember)}
+.body_grid .im{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
+.body_grid button:has(.im:not(.missing)){color:transparent}
+.body_grid .missing-piece{border-style:dashed}
 /* materials: boxes with the count in the corner, as in the game's stash */
-.saco{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.saco li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 14px;padding:10px;background:var(--placa);border-radius:4px}
-.saco .quadro{position:relative;width:62px;height:62px;grid-row:span 3}
-.saco .quadro b{position:absolute;left:4px;top:0;font:600 17px/1.3 var(--titulo);text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
-.saco .pe span:first-child{margin-right:auto}.saco .pe{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:center;margin-top:4px}
-.cabeca{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;align-items:flex-start;margin-bottom:14px}.cabeca p{margin:0}
-.comicone{display:inline-flex;gap:8px;align-items:center}.comicone svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
-.perigo{border-color:var(--mau);color:#f09a8b}
+.bag{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.bag li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 14px;padding:10px;background:var(--panel);border-radius:4px}
+.bag .frame{position:relative;width:62px;height:62px;grid-row:span 3}
+.bag .frame b{position:absolute;left:4px;top:0;font:600 17px/1.3 var(--title);text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+.bag .foot span:first-child{margin-right:auto}.bag .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:center;margin-top:4px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;align-items:flex-start;margin-bottom:14px}.head p{margin:0}
+.with_icon{display:inline-flex;gap:8px;align-items:center}.with_icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+.danger{border-color:var(--bad);color:#f09a8b}
 /* loot and stash: the item, what it gains or loses, and its worth */
-.mods{list-style:none;margin:6px 0 0;padding:0;font-size:13.5px}.mods .t1{color:var(--ouro)}.resumo>summary{padding:8px 12px;background:var(--placa);border-radius:4px}
-.pecas{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.peca{display:grid;grid-template-columns:84px minmax(0,1.25fr) minmax(200px,1fr) 190px;gap:6px 20px;background:var(--placa);padding:14px 16px;border-radius:4px;align-items:start}
-.peca>.quadro{width:84px;height:112px;padding:5px}
-.peca .nome{font:600 18px/1.3 var(--titulo)}
-.peca .preco{display:flex;gap:7px;align-items:center;margin-top:8px;color:var(--ouro)}.peca .preco .im{width:24px;height:24px}
-.peca .contra{font-size:13.5px}.contra table{min-width:0;max-width:360px}.contra td,.contra th{padding:2px 10px 2px 0;border:0;font-variant-numeric:tabular-nums}
-.contra td+td,.contra th+th{text-align:right}.contra .mais{color:var(--verde)}.contra .menos{color:var(--mau)}
-.contra .quem{display:flex;gap:8px;align-items:center;margin-bottom:4px}.contra .quadro{width:30px;height:30px;padding:1px}
-.peca .acoes{flex-direction:column;align-items:stretch}.peca .acoes a{font-size:13.5px;text-align:center;padding:3px 11px;border:1px solid var(--linha);border-radius:5px;text-decoration:none}
+.mods{list-style:none;margin:6px 0 0;padding:0;font-size:13.5px}.mods .t1{color:var(--gold)}.summary>summary{padding:8px 12px;background:var(--panel);border-radius:4px}
+.pieces{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.piece{display:grid;grid-template-columns:84px minmax(0,1.25fr) minmax(200px,1fr) 190px;gap:6px 20px;background:var(--panel);padding:14px 16px;border-radius:4px;align-items:start}
+.piece>.frame{width:84px;height:112px;padding:5px}
+.piece .name{font:600 18px/1.3 var(--title)}
+.piece .price{display:flex;gap:7px;align-items:center;margin-top:8px;color:var(--gold)}.piece .price .im{width:24px;height:24px}
+.piece .versus{font-size:13.5px}.versus table{min-width:0;max-width:360px}.versus td,.versus th{padding:2px 10px 2px 0;border:0;font-variant-numeric:tabular-nums}
+.versus td+td,.versus th+th{text-align:right}.versus .more{color:var(--green)}.versus .less{color:var(--bad)}
+.versus .who{display:flex;gap:8px;align-items:center;margin-bottom:4px}.versus .frame{width:30px;height:30px;padding:1px}
+.piece .actionList{flex-direction:column;align-items:stretch}.piece .actionList a{font-size:13.5px;text-align:center;padding:3px 11px;border:1px solid var(--line);border-radius:5px;text-decoration:none}
 /* home: three panels for what changes most */
-.vista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-bottom:36px}
-.vista>div{min-width:0}.vista .mapa{height:190px;margin-bottom:10px}.vista h2{font-size:19px}
-.vista .hot{gap:10px 4px;margin:0}.vista .hot li{width:72px;font-size:12px}.vista .hot .casa{width:54px;height:54px}.vista .hot kbd{font-size:11.5px;padding:0 4px}
-.vestido{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.vestido .quadro{width:48px;height:58px}
-.res .quem{display:flex;gap:7px;align-items:center}.res .im{width:24px;height:24px}
+.view_of{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-bottom:36px}
+.view_of>div{min-width:0}.view_of .area_map{height:190px;margin-bottom:10px}.view_of h2{font-size:19px}
+.view_of .hot{gap:10px 4px;margin:0}.view_of .hot li{width:72px;font-size:12px}.view_of .hot .cell{width:54px;height:54px}.view_of .hot kbd{font-size:11.5px;padding:0 4px}
+.worn_gear{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.worn_gear .frame{width:48px;height:58px}
+.res .who{display:flex;gap:7px;align-items:center}.res .im{width:24px;height:24px}
 /* guide: one painting per topic and one game picture per tip */
-.tema{display:grid;grid-template-columns:minmax(190px,290px) minmax(0,1fr);gap:26px;align-items:start}
-.tema>img{width:100%;border-radius:4px;display:block}
-.tema.simples{grid-template-columns:minmax(0,1fr)}
-.dicas{list-style:none;margin:0;padding:0}.dicas li{display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha);min-height:54px}.dicas li:last-child{border:0}.dicas .quadro{width:42px;height:42px}
-.dicas .quadro:empty{border-color:transparent;background:none}.dicas:not(:has(.im)) .quadro{display:none}
-.compras{display:flex;list-style:none;margin:6px 0 0;padding:0 0 8px;overflow-x:auto}
-.compras li{position:relative;flex:1 0 82px;padding:40px 8px 0 0;font-size:13px;line-height:1.35}
-.compras li::before{content:"";position:absolute;top:30px;left:0;right:0;height:3px;background:var(--linha)}.compras li.passou::before{background:var(--brasa)}
-.compras .num{position:absolute;top:0;left:0;font-size:19px;color:var(--fraco)}.compras .passou .num{color:var(--brasa)}.compras .segue .num{color:var(--verdete)}
-.compras div.coisa{padding-top:8px}.compras .coisa .quadro{margin-bottom:4px}.compras .quadro{width:36px;height:36px}
-.compras .passou .coisa{color:var(--fraco)}.compras .passou .im{filter:grayscale(.6) brightness(.7)}
-.slot{background:var(--placa);border-top:2px solid var(--linha);padding:14px 16px;min-width:0}
+.topic{display:grid;grid-template-columns:minmax(190px,290px) minmax(0,1fr);gap:26px;align-items:start}
+.topic>img{width:100%;border-radius:4px;display:block}
+.topic.plain{grid-template-columns:minmax(0,1fr)}
+.tips{list-style:none;margin:0;padding:0}.tips li{display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);min-height:54px}.tips li:last-child{border:0}.tips .frame{width:42px;height:42px}
+.tips .frame:empty{border-color:transparent;background:none}.tips:not(:has(.im)) .frame{display:none}
+.purchases{display:flex;list-style:none;margin:6px 0 0;padding:0 0 8px;overflow-x:auto}
+.purchases li{position:relative;flex:1 0 82px;padding:40px 8px 0 0;font-size:13px;line-height:1.35}
+.purchases li::before{content:"";position:absolute;top:30px;left:0;right:0;height:3px;background:var(--line)}.purchases li.passed::before{background:var(--ember)}
+.purchases .num{position:absolute;top:0;left:0;font-size:19px;color:var(--weak)}.purchases .passed .num{color:var(--ember)}.purchases .follows .num{color:var(--verdigris)}
+.purchases div.thing{padding-top:8px}.purchases .thing .frame{margin-bottom:4px}.purchases .frame{width:36px;height:36px}
+.purchases .passed .thing{color:var(--weak)}.purchases .passed .im{filter:grayscale(.6) brightness(.7)}
+.slot{background:var(--panel);border-top:2px solid var(--line);padding:14px 16px;min-width:0}
 .slot h3{font-size:17px;margin-bottom:6px}
-.slot ul{margin:4px 0 0;padding-left:18px;color:var(--fraco);font-size:13.5px}
-.passos{margin:6px 0 0;padding-left:20px}.passos li{padding:2px 0}
-.zona{background:var(--placa) right center/cover no-repeat;border-left:4px solid var(--brasa);padding:16px 20px 8px}.zona .item+.item{margin-top:12px}.zona .v{color:var(--brasa)}.zona p{margin:4px 0 8px}
-.boss{background:var(--placa);border-left:4px solid var(--mau);padding:14px 18px}
-.rolar{overflow-x:auto}
+.slot ul{margin:4px 0 0;padding-left:18px;color:var(--weak);font-size:13.5px}
+.steps{margin:6px 0 0;padding-left:20px}.steps li{padding:2px 0}
+.zone{background:var(--panel) right center/cover no-repeat;border-left:4px solid var(--ember);padding:16px 20px 8px}.zone .item+.item{margin-top:12px}.zone .v{color:var(--ember)}.zone p{margin:4px 0 8px}
+.boss{background:var(--panel);border-left:4px solid var(--bad);padding:14px 18px}
+.scroller{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:440px}
-td,th{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--linha);vertical-align:top}
-th{color:var(--fraco);font-weight:400;font-size:13.5px}
-td.n{font:600 19px var(--titulo);font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--weak);font-weight:400;font-size:13.5px}
+td.n{font:600 19px var(--title);font-variant-numeric:tabular-nums}
 td select{padding:3px 6px}td input[type=number]{width:58px;padding:3px 6px;cursor:text}
-label.marca{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-td label.marca+label.marca{margin-top:4px}
-input[type=checkbox]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--verdete);flex:none}
-.feito{color:var(--fraco)}
-.aqui{color:var(--ouro)}
-code{font:13.5px Consolas,monospace;background:var(--placa);padding:3px 8px;overflow-wrap:anywhere}
-.erro{background:#472b27;padding:10px 14px;border-radius:5px;margin-bottom:16px}
-#dica{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));background:var(--placa2);border:1px solid var(--verdete);border-radius:6px;padding:12px 16px;box-shadow:0 8px 30px #0009;z-index:5}#dica[hidden]{display:none}#dica b{color:var(--brasa)}
-.termo{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-align:inherit;text-decoration:underline dotted var(--verdete);text-underline-offset:3px;cursor:help}
-.niveis-ajuda{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 8px}.niveis-ajuda button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;padding:12px 14px;line-height:1.4}.niveis-ajuda button[aria-pressed=true]{border-color:var(--brasa)}.niveis-ajuda b{display:block;font:600 17px var(--titulo)}
-.sugestoes{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}.sugestoes button{width:100%;height:100%;text-align:left;display:flex;flex-direction:column;justify-content:flex-start}
-#ligacao{display:none;position:fixed;bottom:16px;right:16px;background:#472b27;padding:10px 16px;border-radius:5px}
+label.mark{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+td label.mark+label.mark{margin-top:4px}
+input[type=checkbox]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--verdigris);flex:none}
+.done{color:var(--weak)}
+.here{color:var(--gold)}
+code{font:13.5px Consolas,monospace;background:var(--panel);padding:3px 8px;overflow-wrap:anywhere}
+.error{background:#472b27;padding:10px 14px;border-radius:5px;margin-bottom:16px}
+#tip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));background:var(--panel2);border:1px solid var(--verdigris);border-radius:6px;padding:12px 16px;box-shadow:0 8px 30px #0009;z-index:5}#tip[hidden]{display:none}#tip b{color:var(--ember)}
+.term{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-align:inherit;text-decoration:underline dotted var(--verdigris);text-underline-offset:3px;cursor:help}
+.levels-help_level{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 8px}.levels-help_level button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;padding:12px 14px;line-height:1.4}.levels-help_level button[aria-pressed=true]{border-color:var(--ember)}.levels-help_level b{display:block;font:600 17px var(--title)}
+.suggestions{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}.suggestions button{width:100%;height:100%;text-align:left;display:flex;flex-direction:column;justify-content:flex-start}
+#link_of{display:none;position:fixed;bottom:16px;right:16px;background:#472b27;padding:10px 16px;border-radius:5px}
 /* home: the painted scene takes the full width; the gremlin points at what to do */
-.cena{position:relative;margin:-24px -28px 34px;padding:34px 28px 46px;min-height:372px;max-width:none!important;display:grid;align-content:center;
-background:linear-gradient(0deg,var(--fundo),transparent 90px),linear-gradient(90deg,var(--fundo) 8%,#1c2526b8 48%,transparent 66%),#131e20 url(/art/portal.webp) right/auto 100% no-repeat}
-.cena>div{max-width:min(500px,57%)}
-.cena h2{font-size:31px;line-height:1.18;margin:0 0 10px;color:var(--brasa);text-shadow:0 1px 12px #101819}
-.cena h2+p{font-size:16.5px}
+.scene{position:relative;margin:-24px -28px 34px;padding:34px 28px 46px;min-height:372px;max-width:none!important;display:grid;align-content:center;
+background:linear-gradient(0deg,var(--bg),transparent 90px),linear-gradient(90deg,var(--bg) 8%,#1c2526b8 48%,transparent 66%),#131e20 url(/art/portal.webp) right/auto 100% no-repeat}
+.scene>div{max-width:min(500px,57%)}
+.scene h2{font-size:31px;line-height:1.18;margin:0 0 10px;color:var(--ember);text-shadow:0 1px 12px #101819}
+.scene h2+p{font-size:16.5px}
 .pose{display:block;width:150px;height:150px;object-fit:contain;flex:none}
-.com-pose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 26px;align-items:end}
-.vazio{display:flex;gap:26px;align-items:center;margin-top:18px}.vazio p{margin:0;max-width:46ch}
-.tarefa button{flex:none}
-.marca-app{display:flex;gap:10px;align-items:center;padding:0 8px 14px;font:600 17px/1.15 var(--titulo);color:var(--brasa)}.marca-app img{width:40px;height:40px}
-.importar{background:var(--placa);border-top:2px solid var(--brasa);padding:18px 22px;margin-bottom:34px}
-.importar .faixa{margin-bottom:10px}
-input[type=url],input[type=text],input[type=search]{font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--linha);border-radius:5px;padding:6px 12px;flex:1 1 300px;min-width:0}
-input[type=file]{font:inherit;color:var(--fraco);max-width:100%}
-input[type=file]::file-selector-button{font:inherit;color:var(--texto);background:var(--placa2);border:1px solid var(--linha);border-radius:5px;padding:5px 12px;margin-right:12px;cursor:pointer}
-body.larga main{outline:3px dashed var(--verdete);outline-offset:-10px}
+.beside-pose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 26px;align-items:end}
+.empty_state{display:flex;gap:26px;align-items:center;margin-top:18px}.empty_state p{margin:0;max-width:46ch}
+.task button{flex:none}
+.mark-app{display:flex;gap:10px;align-items:center;padding:0 8px 14px;font:600 17px/1.15 var(--title);color:var(--ember)}.mark-app img{width:40px;height:40px}
+.import_box{background:var(--panel);border-top:2px solid var(--ember);padding:18px 22px;margin-bottom:34px}
+.import_box .strip{margin-bottom:10px}
+input[type=url],input[type=text],input[type=search]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 12px;flex:1 1 300px;min-width:0}
+input[type=file]{font:inherit;color:var(--weak);max-width:100%}
+input[type=file]::file-selector-button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 12px;margin-right:12px;cursor:pointer}
+body.dragging main{outline:3px dashed var(--verdigris);outline-offset:-10px}
 /* the campaign: one painting per act, one marker per permanent bonus */
-.estrada{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
-.ato{position:relative;height:148px;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;border-radius:4px;overflow:hidden;border:2px solid var(--linha);background:center 30%/cover}
-.ato::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#121a1bf0 8%,#121a1b8c 48%,transparent 82%)}
-.ato>*{position:relative}
-.ato.longe{filter:grayscale(.75) brightness(.72)}
-.ato.atual{border-color:var(--brasa)}
-.ato b{font:600 18px var(--titulo);display:flex;justify-content:space-between;align-items:baseline}.ato b span{font:13.5px "Segoe UI Variable Text","Segoe UI",sans-serif;color:#d3dad4}
-.ato.atual b{color:var(--brasa)}
-.ato .marcos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ato i{width:17px;height:17px;border-radius:50%;border:2.5px solid #93a49f;background:#121a1bb0;flex:none}
-.ato i.sim{border-color:var(--brasa);background:var(--brasa)}
-.ato i.falhou{border-color:var(--mau);background:#5c2b25}
-.ato i.falhou::after,.legenda i.falhou::after{content:"!";display:block;font:700 11px/1 sans-serif;text-align:center;color:#fff}
-.ato i.sim::after{content:"\2713";display:block;font:700 11px/1.1 sans-serif;text-align:center;color:#241a08}
-.ato i.aqui{border-color:var(--verdete);background:radial-gradient(circle,var(--verdete) 0 35%,var(--fundo) 40%)}
-@media(min-width:1380px){.estrada{grid-template-columns:repeat(6,minmax(0,1fr))}.ato{height:190px}.ato .marcos{gap:4px}.ato i{width:14px;height:14px;border-width:2px}}
-.legenda i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;vertical-align:-1px;margin:0 5px 0 14px}.legenda i:first-child{margin-left:0}
-nav .corte{margin-top:12px}
-footer{color:var(--fraco);font-size:12.5px;margin-top:30px}
-section.faixa{margin-bottom:34px}
-#tirada{position:sticky;top:-24px;z-index:4;box-shadow:0 8px 30px #0009}
-@media(max-width:1080px){.arvore,.boneco,.vista{grid-template-columns:minmax(0,1fr)}.arvore .fio{max-height:none}.agora{grid-template-columns:minmax(0,1fr)}.peca{grid-template-columns:84px minmax(0,1fr)}.peca>.contra,.peca>.lado,.peca .acoes{grid-column:2}.peca .acoes{flex-direction:row;justify-content:flex-start}}
-@media(max-width:900px){header{gap:8px 12px}header .onde{min-width:120px}#desfazer{max-width:130px}.modos button{padding:5px 9px}}
-@media(max-width:760px){body{grid-template:auto auto 1fr/minmax(0,1fr)}nav{flex-direction:row;padding:6px 10px}nav button{white-space:nowrap;gap:6px}nav .corte{margin-top:0}.marca-app{display:none}.cena{margin:-18px -16px 26px;padding:210px 16px 20px;min-height:0;background:linear-gradient(0deg,var(--fundo) calc(100% - 210px),transparent calc(100% - 130px)),#131e20 url(/art/portal.webp) right top/auto 230px no-repeat}.cena>div{max-width:none}.cena h2{font-size:25px}.estrada{grid-template-columns:repeat(2,minmax(0,1fr))}.ato{height:120px}.pose{width:96px;height:96px}
-main{padding:18px 16px 50px}.item{grid-template-columns:minmax(0,1fr)}.acoes{justify-content:flex-start}.tema{grid-template-columns:minmax(0,1fr)}.tema>img{max-width:290px}.elo{grid-template-columns:72px minmax(0,1fr)}.liga{grid-column:1/-1;padding-left:18px}.liga li{width:92px}.liga li::before{left:-46px;width:92px}}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+.act{position:relative;height:148px;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;border-radius:4px;overflow:hidden;border:2px solid var(--line);background:center 30%/cover}
+.act::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#121a1bf0 8%,#121a1b8c 48%,transparent 82%)}
+.act>*{position:relative}
+.act.far{filter:grayscale(.75) brightness(.72)}
+.act.current{border-color:var(--ember)}
+.act b{font:600 18px var(--title);display:flex;justify-content:space-between;align-items:baseline}.act b span{font:13.5px "Segoe UI Variable Text","Segoe UI",sans-serif;color:#d3dad4}
+.act.current b{color:var(--ember)}
+.act .milestones{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.act i{width:17px;height:17px;border-radius:50%;border:2.5px solid #93a49f;background:#121a1bb0;flex:none}
+.act i.yes{border-color:var(--ember);background:var(--ember)}
+.act i.failed{border-color:var(--bad);background:#5c2b25}
+.act i.failed::after,.legend i.failed::after{content:"!";display:block;font:700 11px/1 sans-serif;text-align:center;color:#fff}
+.act i.yes::after{content:"\2713";display:block;font:700 11px/1.1 sans-serif;text-align:center;color:#241a08}
+.act i.here{border-color:var(--verdigris);background:radial-gradient(circle,var(--verdigris) 0 35%,var(--bg) 40%)}
+@media(min-width:1380px){.road{grid-template-columns:repeat(6,minmax(0,1fr))}.act{height:190px}.act .milestones{gap:4px}.act i{width:14px;height:14px;border-width:2px}}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;vertical-align:-1px;margin:0 5px 0 14px}.legend i:first-child{margin-left:0}
+nav .divider{margin-top:12px}
+footer{color:var(--weak);font-size:12.5px;margin-top:30px}
+section.strip{margin-bottom:34px}
+#pinned_bar{position:sticky;top:-24px;z-index:4;box-shadow:0 8px 30px #0009}
+@media(max-width:1080px){.passive_tree,.doll,.view_of{grid-template-columns:minmax(0,1fr)}.passive_tree .thread{max-height:none}.now{grid-template-columns:minmax(0,1fr)}.piece{grid-template-columns:84px minmax(0,1fr)}.piece>.versus,.piece>.side,.piece .actionList{grid-column:2}.piece .actionList{flex-direction:row;justify-content:flex-start}}
+@media(max-width:900px){header{gap:8px 12px}header .where{min-width:120px}#undo{max-width:130px}.modes button{padding:5px 9px}}
+@media(max-width:760px){body{grid-template:auto auto 1fr/minmax(0,1fr)}nav{flex-direction:row;padding:6px 10px}nav button{white-space:nowrap;gap:6px}nav .divider{margin-top:0}.mark-app{display:none}.scene{margin:-18px -16px 26px;padding:210px 16px 20px;min-height:0;background:linear-gradient(0deg,var(--bg) calc(100% - 210px),transparent calc(100% - 130px)),#131e20 url(/art/portal.webp) right top/auto 230px no-repeat}.scene>div{max-width:none}.scene h2{font-size:25px}.road{grid-template-columns:repeat(2,minmax(0,1fr))}.act{height:120px}.pose{width:96px;height:96px}
+main{padding:18px 16px 50px}.item{grid-template-columns:minmax(0,1fr)}.actionList{justify-content:flex-start}.topic{grid-template-columns:minmax(0,1fr)}.topic>img{max-width:290px}.chain{grid-template-columns:72px minmax(0,1fr)}.league{grid-column:1/-1;padding-left:18px}.league li{width:92px}.league li::before{left:-46px;width:92px}}
 </style>
 </head>
 <body>
 <header>
-  <h1 class="escondido">Portal Gremlin</h1>
-  <div class="num nivel" id="nivel" role="img"></div>
-  <div class="onde" id="onde"></div>
-  <div class="modos" id="modos" role="group"></div>
-  <button id="desfazer"></button>
+  <h1 class="hidden_card">Portal Gremlin</h1>
+  <div class="num level" id="level" role="img"></div>
+  <div class="where" id="where"></div>
+  <div class="modes" id="modes" role="group"></div>
+  <button id="undo"></button>
 </header>
 <nav id="nav"></nav>
 <main id="main"></main>
-<div id="dica" role="status" hidden></div>
-<div id="ligacao" role="alert">Portal Gremlin closed. Open it again.</div>
+<div id="tip" role="status" hidden></div>
+<div id="link_of" role="alert">Portal Gremlin closed. Open it again.</div>
 <script>
 const $=id=>document.getElementById(id);
 // a picture the app is still fetching answers 404: ask again a few times
 document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName!=='IMG'||!i.src.includes('/img/'))return;const n=i.dataset.n=(+i.dataset.n||0)+1;if(n<6)setTimeout(()=>{i.src=i.src},n*1500)},true);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let abaAntes='',S=null, aba=location.hash.slice(1)||'inicio', acoes=[], mudarBuild=false, linkGuia='', erroImportar='';
+let previousTab='',S=null, tab=location.hash.slice(1)||'home', actionList=[], changingBuild=false, guideLink='', importError='';
 // stores the action and returns the attribute, so item text never becomes code
-const ac=o=>`data-ac="${acoes.push(o)-1}"`;
-const ABAS={inicio:'Início',loot:'Loot',loja:'Loja',stash:'Stash',equipado:'Equipado',materiais:'Materiais',arvore:'Árvore',skills:'Skills',bonus:'Bónus',guia:'Guia',opcoes:'Opções'};
+const ac=o=>`data-ac="${actionList.push(o)-1}"`;
+const TABS={home:'Home',loot:'Loot',shop:'Shop',stash:'Stash',equipped:'Equipped',materials:'Materials',passive_tree:'Tree',skills:'Skills',bonus:'Bonuses',guide:'Guide',options:'Options'};
 // translates a sentence; braces are values, already escaped by the caller
 const L=(f,v={})=>(S?.txt?.[f]??f).replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
-let atrasada=false;  // a hidden window costs nothing: it updates when it's seen again
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atrasada)puxar()});
-const MODOS={loot:'Avaliar o que apanho',loja:'Ver se compro',equipado:'Registar o que visto'};
-async function enviar(o){await fetch('/api/accao',{method:'POST',headers:{'X-Gremlin':'1','Content-Type':'application/json'},body:JSON.stringify(o)});await puxar()}
-async function puxar(){if(document.hidden){atrasada=true;return}atrasada=false;const r=await fetch('/api/estado');if(!r.ok){$('ligacao').textContent=L('Alguma coisa falhou. O erro ficou em errors.log, na pasta dos dados.');$('ligacao').style.display='block';return}$('ligacao').style.display='none';const antes=S?.codigo;S=await r.json();if(antes&&antes!==S.codigo){location.reload();return}if(!S.stash){$('main').textContent=L('Versão antiga ainda aberta. Fecha esta janela, espera 10 segundos e abre outra vez.');return}desenhar()}
+let stale=false;  // a hidden window costs nothing: it updates when it's seen again
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stale)pull()});
+const MODES={loot:'Check what I pick up',shop:'Check what to buy',equipped:'Record what I wear'};
+async function send(o){await fetch('/api/action',{method:'POST',headers:{'X-Gremlin':'1','Content-Type':'application/json'},body:JSON.stringify(o)});await pull()}
+async function pull(){if(document.hidden){stale=true;return}stale=false;const r=await fetch('/api/state');if(!r.ok){$('link_of').textContent=L('Something failed. The error is in errors.log, in the data folder.');$('link_of').style.display='block';return}$('link_of').style.display='none';const before=S?.codigo;S=await r.json();if(before&&before!==S.codigo){location.reload();return}if(!S.stash){$('main').textContent=L('An older version is still open. Close this window, wait 10 seconds and open it again.');return}draw()}
 
-const comoApanhar=()=>S.cfg.ativo&&S.cfg.apanhar?L('rato em cima do item e <b>{x}</b>',{x:e(S.cfg.apanhar)}):L('rato em cima do item e <b>{x}</b>',{x:'Ctrl+C'});
-const so=s=>s.atr?L('Só no nível {n}, com Uncut nível {g} e {atr}',{n:s.pede,g:s.gem,atr:s.atr}):L('Só no nível {n}, com Uncut nível {g}',{n:s.pede,g:s.gem});
+const howToPickUp=()=>S.cfg.active&&S.cfg.pickup?L('mouse over the item and <b>{x}</b>',{x:e(S.cfg.pickup)}):L('mouse over the item and <b>{x}</b>',{x:'Ctrl+C'});
+const only=s=>s.attr?L('Only at level {n}, with a level {g} Uncut and {attr}',{n:s.asks,g:s.gem,attr:s.attr}):L('Only at level {n}, with a level {g} Uncut',{n:s.asks,g:s.gem});
 const im=(n,c='')=>n?`<img class="im ${c}" src="/img/${encodeURIComponent(n)}" alt="" decoding="sync" draggable="false">`:'';
-const quadro=(n,c='',nome='')=>`<span class="quadro ${e(c)}" ${nome?`role="img" title="${e(nome)}" aria-label="${e(nome)}"`:''}>${im(n)}</span>`;
+const frame=(n,c='',name='')=>`<span class="frame ${e(c)}" ${name?`role="img" title="${e(name)}" aria-label="${e(name)}"`:''}>${im(n)}</span>`;
 // the same button in another mode: "I'm at the shop", "Record what I wear"
-const noModo=(m,t)=>S.cfg.modo===m?'':`<button class="forte" ${ac({a:'modo',v:m})}>${t}</button>`;
-const gema=n=>S.tipo_gem[n]==='support'?n:'skill:'+n;
-let faseVista=null,pecaVista='Arma',confirmar=false;
-const ORDEM=['COMPRAR','EQUIPAR','USAR POR AGORA','VER PREÇO','GUARDAR','TALVEZ','IDENTIFICAR'],lixo=i=>S.lixo.includes(i.v),porOrdem=l=>[...l].sort((a,b)=>ORDEM.indexOf(a.v)-ORDEM.indexOf(b.v));
-let pesquisa='',soLugar='',soV='';
-const SIN={fogo:'fire',frio:'cold',raio:'lightning',caos:'chaos',vida:'life',movimento:'movement',fraturado:'fractured',corrompido:'corrupted',armadura:'armour',raridade:'rarity','resistência':'resistance'};
-const guardavel=i=>S.guardaveis.includes(i.v);
-const contra=c=>`<div class="contra"><div class="quem">${quadro(c.img,c.raridade)}<span>${L('Contra o teu {x}',{x:`<span class="${e(c.raridade)}">${e(c.nome)}</span>`})}</span></div><table><tr><th></th><th>${L('Este')}</th><th>${L('O teu')}</th><th></th></tr>${c.linhas.map(([k,a,b])=>{const d=Math.round((a-b)*10)/10;return `<tr><td>${e(k)}</td><td>${a}</td><td>${b}</td><td class="${d>0?'mais':d<0?'menos':''}">${d>0?'+':''}${d||'='}</td></tr>`}).join('')}</table>${c.depois.length?`<div class="fraco" style="margin-top:6px">${L('Com a troca ficas com:')} ${c.depois.map(([k,a,b])=>{const r=k in S.resist,m=r?Math.min(b,75):b;return `<span class="${b<a?'menos':'mais'}">${e(L(k))} ${m}${r?'%':''}</span> (${L('tens {n}',{n:(r?Math.min(a,75):a)+(r?'%':'')})})`}).join(', ')}.</div>`:''}</div>`;
+const modeHint=(m,t)=>S.cfg.mode===m?'':`<button class="primary" ${ac({a:'mode',v:m})}>${t}</button>`;
+const gem_icon=n=>S.gem_kind[n]==='support'?n:'skill:'+n;
+let phaseShown=null,pieceShown='Weapon',confirming=false;
+const SLOT_ORDER=['BUY','EQUIP','USE FOR NOW','CHECK PRICE','KEEP','MAYBE','IDENTIFY'],junk=i=>S.junk.includes(i.v),byOrder=l=>[...l].sort((a,b)=>SLOT_ORDER.indexOf(a.v)-SLOT_ORDER.indexOf(b.v));
+let search='',onlySlot='',onlyVerdict='';
+const SYNONYMS={fogo:'fire',frio:'cold',raio:'lightning',caos:'chaos',vida:'life',movimento:'movement',fraturado:'fractured',corrompido:'corrupted',armadura:'armour',raridade:'rarity','resistência':'resistance'};  // what a Portuguese player types → the game's word
+const isKeepable=i=>S.keepable_list.includes(i.v);
+const versus=c=>`<div class="versus"><div class="who">${frame(c.img,c.rarity)}<span>${L('Against your {x}',{x:`<span class="${e(c.rarity)}">${e(c.name)}</span>`})}</span></div><table><tr><th></th><th>${L('This')}</th><th>${L('Yours')}</th><th></th></tr>${c.lines.map(([k,a,b])=>{const d=Math.round((a-b)*10)/10;return `<tr><td>${e(k)}</td><td>${a}</td><td>${b}</td><td class="${d>0?'more':d<0?'less':''}">${d>0?'+':''}${d||'='}</td></tr>`}).join('')}</table>${c.after.length?`<div class="weak" style="margin-top:6px">${L('After the swap you have:')} ${c.after.map(([k,a,b])=>{const r=k in S.resist,m=r?Math.min(b,75):b;return `<span class="${b<a?'less':'more'}">${e(L(k))} ${m}${r?'%':''}</span> (${L('now {n}',{n:(r?Math.min(a,75):a)+(r?'%':'')})})`}).join(', ')}.</div>`:''}</div>`;
 // the mods with their tier, and how many still fit
-const mods=i=>{const l=i.todos.length?i.todos:[...i.mods,...i.outros].map(c=>[c,0,'']);if(!l.length)return '';
-  const p=new Set(),s=new Set();i.todos.forEach(([c,t,k],n)=>{if(k==='P')p.add(c);if(k==='S')s.add(c)});const max=i.raridade==='Rare'?3:i.raridade==='Magic'?1:0;
-  const lista=`<ul class="mods">${l.map(([c,t,k,f])=>`<li>${t?`<b class="${t===1?'t1':''}">T${t}</b> `:''}${e(c)}${k?` <span class="fraco">${k==='P'?L('prefixo'):L('sufixo')}</span>`:''}${f?` <b class="t1">${L('fraturado')}</b>`:''}</li>`).join('')}</ul>${max&&i.ilvl?`<div class="fraco">Item level ${i.ilvl}</div>`:''}`;
-  return S.cfg.so_agora?`<details><summary>${L('Mods deste item: {n}',{n:l.length})}</summary>${lista}</details>`:lista};
-const escolhas={};  // trade filters changed by hand, per item
-const comEscolhas=i=>i.filtros.map((f,k)=>{const x=escolhas[i.t]?.[k]||{};return [f[0],f[1],x.min??f[2],x.on??f[3]]});
-const linkTrade=i=>{if(!i.filtros.length)return i.trade;const [u,q]=i.trade.split('?q='),d=JSON.parse(decodeURIComponent(q));d.query.stats[0].filters=comEscolhas(i).filter(f=>f[3]).map(f=>({id:f[0],value:{min:f[2]}}));return u+'?q='+encodeURIComponent(JSON.stringify(d))};
-const filtros=i=>i.trade&&i.filtros.length?`<details><summary>${L('Escolher o que procurar no trade')}</summary><ul class="mods">${comEscolhas(i).map((f,k)=>`<li><label><input type="checkbox" data-filtro="${k}" data-item="${e(i.t)}" ${f[3]?'checked':''}> ${e(f[1])}</label> <label>${L('mínimo')} <input type="number" data-filtro="${k}" data-item="${e(i.t)}" value="${f[2]}" style="width:80px"></label></li>`).join('')}</ul></details>`:'';
-const linha=(i,de)=>`<li class="peca">${quadro(i.img,i.raridade)}<div><span class="v" style="color:${S.cores[i.v]}">${L(i.v)}</span><div class="nome ${e(i.raridade)}">${e(i.nome)}</div><div class="fraco">${e(i.base)}. ${L('Nível {n}',{n:i.nivel||1})}${i.corrompido?`. <span class="aqui">${L('Corrompido')}</span>`:''}${i.falta.length?`, <span class="aqui">${L('precisa de {x}',{x:e(i.falta.join(', '))})}</span>`:''}</div>
-  <p style="margin:6px 0 0">${i.r.filter(x=>!i.preco||!x.includes(i.preco)).map(e).join(' ')}</p>${i.preco?`<div class="preco">${im(i.preco.includes('Divine')?'Divine Orb':'Exalted Orb')}<span>${e(i.r.find(x=>x.includes(i.preco))||L('Vale cerca de {x}',{x:i.preco}))}</span></div>`:''}${mods(i)}${S.cfg.so_agora?'':filtros(i)}</div>
-  ${i.contra?`<div class="lado">${contra(i.contra)}${i.contra2?`<details><summary>${L('Contra o outro')}</summary>${contra(i.contra2)}</details>`:''}</div>`:`<div class="contra fraco">${i.vestir?L('Não tens nada equipado neste lugar para comparar.'):''}</div>`}
-  <div class="acoes">${de==='loot'?`<button class="${guardavel(i)?'forte':''}" ${ac({a:'stash',t:i.t})}>${L('Guardei no stash')}</button>`:''}${de==='loja'?`<button class="${i.v==='COMPRAR'?'forte':''}" ${ac({a:'comprei',t:i.t})}>${L('Comprei')}</button>`:''}${i.vestir?`<button class="${['EQUIPAR','USAR POR AGORA'].includes(i.v)?'forte':''}" ${ac({a:'vestir',de,t:i.t})}>${de==='loja'?L('Comprei e vesti'):L('Vesti')}</button>`:''}${i.trade?`<a href="${e(linkTrade(i))}" data-link="${e(i.t)}" target="_blank" rel="noopener">${i.raridade!=='Unique'?L('Ver parecidos no trade'):L('Ver no trade')}</a>`:''}<button ${ac({a:'tirar',lista:de,t:i.t})}>${L('Tirar')}</button></div></li>`;
+const mods=i=>{const l=i.all.length?i.all:[...i.mods,...i.others].map(c=>[c,0,'']);if(!l.length)return '';
+  const p=new Set(),s=new Set();i.all.forEach(([c,t,k],n)=>{if(k==='P')p.add(c);if(k==='S')s.add(c)});const max=i.rarity==='Rare'?3:i.rarity==='Magic'?1:0;
+  const item_list=`<ul class="mods">${l.map(([c,t,k,f])=>`<li>${t?`<b class="${t===1?'t1':''}">T${t}</b> `:''}${e(c)}${k?` <span class="weak">${k==='P'?L('prefix'):L('suffix')}</span>`:''}${f?` <b class="t1">${L('fractured')}</b>`:''}</li>`).join('')}</ul>${max&&i.ilvl?`<div class="weak">Item level ${i.ilvl}</div>`:''}`;
+  return S.cfg.only_now?`<details><summary>${L('Mods on this item: {n}',{n:l.length})}</summary>${item_list}</details>`:item_list};
+const choices={};  // trade filters changed by hand, per item
+const withChoices=i=>i.filters_of.map((f,k)=>{const x=choices[i.t]?.[k]||{};return [f[0],f[1],x.min??f[2],x.on??f[3]]});
+const tradeLink=i=>{if(!i.filters_of.length)return i.trade;const [u,q]=i.trade.split('?q='),d=JSON.parse(decodeURIComponent(q));d.query.stats[0].filters=withChoices(i).filter(f=>f[3]).map(f=>({id:f[0],value:{min:f[2]}}));return u+'?q='+encodeURIComponent(JSON.stringify(d))};
+const filters_of=i=>i.trade&&i.filters_of.length?`<details><summary>${L('Choose what to search on trade')}</summary><ul class="mods">${withChoices(i).map((f,k)=>`<li><label><input type="checkbox" data-filter_of="${k}" data-item="${e(i.t)}" ${f[3]?'checked':''}> ${e(f[1])}</label> <label>${L('minimum')} <input type="number" data-filter_of="${k}" data-item="${e(i.t)}" value="${f[2]}" style="width:80px"></label></li>`).join('')}</ul></details>`:'';
+const line=(i,source)=>`<li class="piece">${frame(i.img,i.rarity)}<div><span class="v" style="color:${S.colors_map[i.v]}">${L(i.v)}</span><div class="name ${e(i.rarity)}">${e(i.name)}</div><div class="weak">${e(i.base)}. ${L('Level {n}',{n:i.level||1})}${i.corrupted_item?`. <span class="here">${L('Corrupted')}</span>`:''}${i.missing.length?`, <span class="here">${L('needs {x}',{x:e(i.missing.join(', '))})}</span>`:''}</div>
+  <p style="margin:6px 0 0">${i.r.filter(x=>!i.price||!x.includes(i.price)).map(e).join(' ')}</p>${i.price?`<div class="price">${im(i.price.includes('Divine')?'Divine Orb':'Exalted Orb')}<span>${e(i.r.find(x=>x.includes(i.price))||L('Worth about {x}',{x:i.price}))}</span></div>`:''}${mods(i)}${S.cfg.only_now?'':filters_of(i)}</div>
+  ${i.versus?`<div class="side">${versus(i.versus)}${i.versus2?`<details><summary>${L('Against the other one')}</summary>${versus(i.versus2)}</details>`:''}</div>`:`<div class="versus weak">${i.wear?L('You have nothing equipped in this slot to compare with.'):''}</div>`}
+  <div class="actionList">${source==='loot'?`<button class="${isKeepable(i)?'primary':''}" ${ac({a:'stash',t:i.t})}>${L('I stashed it')}</button>`:''}${source==='shop'?`<button class="${i.v==='BUY'?'primary':''}" ${ac({a:'bought',t:i.t})}>${L('I bought it')}</button>`:''}${i.wear?`<button class="${['EQUIP','USE FOR NOW'].includes(i.v)?'primary':''}" ${ac({a:'wear',source,t:i.t})}>${source==='shop'?L('Bought and equipped'):L('I equipped it')}</button>`:''}${i.trade?`<a href="${e(tradeLink(i))}" data-link="${e(i.t)}" target="_blank" rel="noopener">${i.rarity!=='Unique'?L('See similar ones on trade'):L('See on trade')}</a>`:''}<button ${ac({a:'remove',item_list:source,t:i.t})}>${L('Remove')}</button></div></li>`;
 // the piece just taken off, with what to do with it
-const tirada=()=>{const i=S.saiu;if(!i)return '';const fora=lixo(i),volta=['EQUIPAR','USAR POR AGORA'].includes(i.v);return `<section class="importar" id="tirada"><h2>${L('Tiraste {x}',{x:e(i.nome)})}</h2><div class="faixa" style="flex-wrap:nowrap">${quadro(i.img,i.raridade)}<div><span class="v" style="color:${S.cores[i.v]}">${L(i.v)}</span><p style="margin:4px 0 0">${volta?L('É melhor do que a que vestiste agora. Volta a vesti-la.')+' ':''}${i.r.map(e).join(' ')}</p>${i.de==='stash'&&!fora?`<p class="fraco" style="margin:4px 0 0">${L('Já o pus no separador Stash. No jogo, guarda-o no teu baú.')}</p>`:''}</div></div>
-  <div class="faixa" style="margin-bottom:0">${volta?`<button class="forte" ${ac({a:'vestir',de:i.de,t:i.t})}>${L('Voltar a vestir')}</button>`:''}${i.outro?`<button ${ac({a:'outro_anel'})}>${L('Tirei antes o {x}',{x:e(i.outro)})}</button>`:''}${fora?`<button class="forte" ${ac({a:'tirar',lista:i.de,t:i.t})}>${L('Já tratei')}</button>`:`<button class="${volta?'':'forte'}" ${ac({a:'visto'})}>${L('Está guardado')}</button>`}${i.de==='loot'?`<button ${ac({a:'stash',t:i.t})}>${L('Prefiro guardar no stash')}</button>`:`${fora?'':`<button ${ac({a:'tirar',lista:'stash',t:i.t})}>${L('Desfiz-me dele')}</button>`}`}</div></section>`};
-const RES={Fogo:'Ruby Ring',Frio:'Sapphire Ring',Raio:'Topaz Ring',Caos:'Amethyst Ring'};
+const pinned_bar=()=>{const i=S.taken_off;if(!i)return '';const outside=junk(i),back=['EQUIP','USE FOR NOW'].includes(i.v);return `<section class="import_box" id="pinned_bar"><h2>${L('You took off {x}',{x:e(i.name)})}</h2><div class="strip" style="flex-wrap:nowrap">${frame(i.img,i.rarity)}<div><span class="v" style="color:${S.colors_map[i.v]}">${L(i.v)}</span><p style="margin:4px 0 0">${back?L('It\'s better than the one you just equipped. Put it back on.')+' ':''}${i.r.map(e).join(' ')}</p>${i.source==='stash'&&!outside?`<p class="weak" style="margin:4px 0 0">${L('I\'ve put it in the Stash tab. In the game, store it in your stash.')}</p>`:''}</div></div>
+  <div class="strip" style="margin-bottom:0">${back?`<button class="primary" ${ac({a:'wear',source:i.source,t:i.t})}>${L('Equip it again')}</button>`:''}${i.other?`<button ${ac({a:'other_ring'})}>${L('I took off {x} instead',{x:e(i.other)})}</button>`:''}${outside?`<button class="primary" ${ac({a:'remove',item_list:i.source,t:i.t})}>${L('Sorted')}</button>`:`<button class="${back?'':'primary'}" ${ac({a:'seen'})}>${L('It\'s stored')}</button>`}${i.source==='loot'?`<button ${ac({a:'stash',t:i.t})}>${L('I\'d rather keep it in the stash')}</button>`:`${outside?'':`<button ${ac({a:'remove',item_list:'stash',t:i.t})}>${L('I got rid of it')}</button>`}`}</div></section>`};
+const RES_ART={Fire:'Ruby Ring',Cold:'Sapphire Ring',Lightning:'Topaz Ring',Chaos:'Amethyst Ring'};
 // the game ignores anything above 75%, but the surplus says how much a swap can lose
-const resistencias=()=>Object.entries(S.resist).map(([k,v])=>`<div class="res"><span class="quem">${im(RES[k])}${L(k)}</span><div class="barra"><b style="width:${Math.max(0,Math.min(100,v/75*100))}%;background:${v<0?'var(--mau)':v<30?'var(--ouro)':'var(--verde)'}"></b></div><span style="${v<0?'color:var(--mau)':''}">${Math.min(v,75)}%${v>75?` <span class="fraco">(+${v-75})</span>`:''}</span></div>`).join('');
-const barraSkills=(teclas,vagas,barra=S.barra)=>`<ul class="hot">${teclas.map(t=>{const b=barra.filter(x=>x.tecla===t&&x.pode);if(!b.length&&!vagas)return '';
-  return (b.length?b:[null]).map(x=>`<li class="${!x?'vaga':(b.length>1&&t!=='sem tecla'?'choca ':'')+(x.tenho?'':'nova')}"><div class="casa">${x?im(gema(x.skill)):''}<kbd>${e(L(t))}</kbd></div>${x?e(x.skill):L('livre')}${x&&b.length>1&&t!=='sem tecla'?`<em>${L('tecla repetida')}</em>`:''}</li>`).join('')}).join('')}</ul>`;
-const FIXAS=['Rato esq.','Rato meio','Rato dir.','Q','E','R','T','F'];
-const teclasUsadas=()=>[...FIXAS,...S.teclas_jogo.filter(t=>!FIXAS.includes(t)&&S.barra.some(b=>b.tecla===t))];
-const mapaHtml=curto=>`<div class="mapa"><canvas id="arvore-mapa" role="img" aria-label="${e(L('Desenho da árvore com o caminho da build. Os próximos nós estão também escritos na lista.'))}"></canvas>${curto?'':`<div class="botoes"><button data-mapa="perto">${L('Próximo nó')}</button><button data-mapa="tudo">${L('Ver tudo')}</button><button data-mapa="mais" aria-label="${e(L('Aproximar'))}">+</button><button data-mapa="menos" aria-label="${e(L('Afastar'))}">−</button></div>`}<output id="no-info"></output></div>`;
-const efeito=p=>p.efeito?.length?`<div class="efeito">${p.efeito.map(e).join('<br>')}</div>`:'';
-const proximos=(ps)=>`<ol class="fio">${ps.map((p,i)=>`<li class="${i?'':'vez'}">${i?`<b>${e(p.nome)}</b>`:`<div class="num">${e(p.nome)}</div>`}${efeito(p)}<div class="fraco">${passoTxt(p)}${p.ws&&!i?'. '+L('Antes de clicar, escolhe Weapon Set {ws} na seta no topo da árvore',{ws:p.ws}):''}</div></li>`).join('')}</ol>`;
-const passoTxt=p=>(p.ws?L('Weapon Set {ws}, passo {n}',{ws:p.ws,n:p.num}):L('passo {n}',{n:p.num}));
+const resistances=()=>Object.entries(S.resist).map(([k,v])=>`<div class="res"><span class="who">${im(RES_ART[k])}${L(k)}</span><div class="skill_bar"><b style="width:${Math.max(0,Math.min(100,v/75*100))}%;background:${v<0?'var(--bad)':v<30?'var(--gold)':'var(--green)'}"></b></div><span style="${v<0?'color:var(--bad)':''}">${Math.min(v,75)}%${v>75?` <span class="weak">(+${v-75})</span>`:''}</span></div>`).join('');
+const skillBarView=(keys_used,open_slots,skill_bar=S.skill_bar)=>`<ul class="hot">${keys_used.map(t=>{const b=skill_bar.filter(x=>x.key_name===t&&x.can);if(!b.length&&!open_slots)return '';
+  return (b.length?b:[null]).map(x=>`<li class="${!x?'open_slot':(b.length>1&&t!=='no key'?'choca ':'')+(x.owned?'':'new_one')}"><div class="cell">${x?im(gem_icon(x.skill)):''}<kbd>${e(L(t))}</kbd></div>${x?e(x.skill):L('free')}${x&&b.length>1&&t!=='no key'?`<em>${L('key used twice')}</em>`:''}</li>`).join('')}).join('')}</ul>`;
+const FIXED=['Left mouse','Middle mouse','Right mouse','Q','E','R','T','F'];
+const teclasUsadas=()=>[...FIXED,...S.game_keys.filter(t=>!FIXED.includes(t)&&S.skill_bar.some(b=>b.key_name===t))];
+const mapHtml=compact=>`<div class="area_map"><canvas id="passive_tree-area_map" role="img" aria-label="${e(L('Drawing of the tree with the build\'s path. The next passives are also written in the list.'))}"></canvas>${compact?'':`<div class="controls"><button data-area_map="near">${L('Next passive')}</button><button data-area_map="everything">${L('See all')}</button><button data-area_map="more" aria-label="${e(L('Zoom in'))}">+</button><button data-area_map="less" aria-label="${e(L('Zoom out'))}">−</button></div>`}<output id="no-info"></output></div>`;
+const effect=p=>p.effect?.length?`<div class="effect">${p.effect.map(e).join('<br>')}</div>`:'';
+const next_ones=(ps)=>`<ol class="thread">${ps.map((p,i)=>`<li class="${i?'':'turn'}">${i?`<b>${e(p.name)}</b>`:`<div class="num">${e(p.name)}</div>`}${effect(p)}<div class="weak">${stepText(p)}${p.ws&&!i?'. '+L('Before you click, choose Weapon Set {ws} with the arrow at the top of the tree',{ws:p.ws}):''}</div></li>`).join('')}</ol>`;
+const stepText=p=>(p.ws?L('Weapon Set {ws}, step {n}',{ws:p.ws,n:p.num}):L('step {n}',{n:p.num}));
 
 const pose=n=>`<img class="pose" src="/art/${n}.webp" alt="" decoding="sync">`;
-const vazio=(n,t)=>`<div class="vazio">${pose(n)}<p>${t}</p></div>`;
-const semBuild=()=>vazio('map',L('Escolhe uma build no Início para veres o teu caminho.'))+`<p><button class="forte" data-aba="inicio">${L('Mostra-me')}</button></p>`;
-const SITE={maxroll:()=>L('No guia, abre o planner da build e carrega em <b>Export Build Planner (GGG)</b>.'),mobalytics:()=>L('No guia, carrega em <b>Download Build File</b>.'),ninja:()=>L('Na página da build, procura a opção de exportar para o Build Planner do jogo.'),
-pob:()=>L('Copia o código da build, importa-o no Path of Building 2 e carrega em <b>Export Selected Sets</b>, no separador Import/Export Build.'),ggg:()=>L('Na página da build, descarrega o ficheiro .build.')};
-const PASSO={build:()=>[L('Escolher a build'),''],jogo:()=>[L('Encontrar o jogo'),S.jogo.log&&!S.jogo.ingles?L('Encontrei-o, mas não está em inglês. Só sei ler o jogo em inglês.'):S.jogo.log?L('Encontrei-o. Falta ver a tua personagem subir um nível.'):L('Abre o Path of Exile 2 e deixa-o à frente uns segundos.')+' '+L('Em Windowed Fullscreen, senão os avisos não aparecem por cima.')],
-equipado:()=>[L('Mostrar o que tens vestido'),L('Carrega em "Registar o que visto" aqui em cima. No jogo, em cada peça: {x}.',{x:comoApanhar()})+' '+L('Se o teu rato não tem esse botão, escolhe F6 nas Opções.')+' '+L('Fica feito com 5 peças.')],skills:()=>[L('Marcar as skills que já tens'),L('Separador Skills, uma vez. Depois digo-te o que subir e que supports pôr.')]};
-const marco=b=>`<i class="${b.feito?'sim':b.aqui?'aqui':b.falhou?'falhou':''}"></i>`;
-const porFazer=b=>`<li class="item"><span class="v">${e(b.da)}</span><div class="corpo"><b>${e(b.como)}</b> <span class="fraco">${e(b.zona)}</span>${b.onde?`<div class="fraco">${e(b.onde)}</div>`:''}</div><div class="acoes"><button ${ac({a:'bonus',id:b.id,v:true})}>${L('Já fiz')}</button></div></li>`;
-const importar=()=>`<section class="importar com-pose"><div><h2>${L('Que build queres seguir?')}</h2>
-  ${S.procura?`<p>${SITE[S.procura]()}</p><p>${L('Assim que o ficheiro chegar às tuas Transferências, eu apanho-o. Não precisas de o mover.')}</p><button class="p" ${ac({a:'nao_procurar'})}>${L('Deixar de esperar')}</button>`:
-  `${S.cfg.explicar?`<p>${L('Uma build é o plano da tua personagem: que skills usar, que pontos escolher e que equipamento procurar. Escolhe uma da tua classe e eu guio-te.')}</p>`:''}
-  <ul class="sugestoes">${S.sugestoes.map(x=>`<li><button data-guia="${e(x.link)}"><b>${e(x.nome)}</b> <span class="fraco">${e(x.classe)}<br>${e(x.frase)}</span></button></li>`).join('')}</ul>
-  <p>${L('Ou cola o link de outro guia. Eu abro a página e digo-te em que botão carregar.')}</p>
-  <div class="faixa"><input type="url" id="guia-link" aria-label="${e(L('Link do guia'))}" placeholder="https://maxroll.gg/poe2/build-guides/..." value="${e(linkGuia)}"><button class="forte" data-guia="1">${L('Abrir o guia')}</button></div>
-  <p class="fraco">${L('Aceita Maxroll, Mobalytics, poe.ninja, pobb.in, poe2db e o site oficial. Ainda não tens guia? Escolhe um em <a {x}>Maxroll</a>, na categoria Leveling.',{x:'href="https://maxroll.gg/poe2/build-guides" target="_blank" rel="noopener"'})}</p>
-  <div class="faixa"><label for="ficheiro">${L('Já tens o ficheiro .build?')}</label><input type="file" id="ficheiro" accept=".build"></div>`}
-  ${S.builds.length?`<div class="faixa"><label for="in-build">${L('Builds que já tens')}</label><select id="in-build" data-build="1">${S.build.ficheiro&&!S.erro_build?'':`<option value="">${L('escolhe')}</option>`}${S.builds.map(b=>`<option ${b===S.build.ficheiro&&!S.erro_build?'selected':''}>${e(b)}</option>`).join('')}</select></div>`:''}
-  ${erroImportar?`<div class="erro" role="alert" style="margin:0">${e(erroImportar)}</div>`:''}</div>${pose('map')}</section>`;
+const empty_state=(n,t)=>`<div class="empty_state">${pose(n)}<p>${t}</p></div>`;
+const noBuild=()=>empty_state('map',L('Pick a build on Home to see your path.'))+`<p><button class="primary" data-tab="home">${L('Show me')}</button></p>`;
+const SITE={maxroll:()=>L('In the guide, open the build\'s planner and press <b>Export Build Planner (GGG)</b>.'),mobalytics:()=>L('In the guide, press <b>Download Build File</b>.'),ninja:()=>L('On the build page, look for the option to export to the game\'s Build Planner.'),
+pob:()=>L('Copy the build code, import it in Path of Building 2 and press <b>Export Selected Sets</b>, in the Import/Export Build tab.'),ggg:()=>L('On the build page, download the .build file.')};
+const STEP={build:()=>[L('Choose the build'),''],game:()=>[L('Find the game'),S.game.log&&!S.game.english?L('Found it, but it isn\'t in English. I can only read the game in English.'):S.game.log?L('Found it. I still need to see your character level up once.'):L('Open Path of Exile 2 and leave it in front for a few seconds.')+' '+L('In Windowed Fullscreen, or the messages won\'t show on top.')],
+equipped:()=>[L('Show what you\'re wearing'),L('Click "Record what I wear" at the top. In the game, for each piece: {x}.',{x:howToPickUp()})+' '+L('If your mouse doesn\'t have that button, pick F6 in Options.')+' '+L('It\'s done with 5 pieces.')],skills:()=>[L('Mark the skills you have'),L('Skills tab, once. After that I\'ll tell you what to level and which supports to add.')]};
+const milestone=b=>`<i class="${b.done?'yes':b.here?'here':b.failed?'failed':''}"></i>`;
+const pendingBonus=b=>`<li class="item"><span class="v">${e(b.gives)}</span><div class="body_text"><b>${e(b.how)}</b> <span class="weak">${e(b.zone)}</span>${b.where?`<div class="weak">${e(b.where)}</div>`:''}</div><div class="actionList"><button ${ac({a:'bonus',id:b.id,v:true})}>${L('Done')}</button></div></li>`;
+const import_box=()=>`<section class="import_box beside-pose"><div><h2>${L('Which build do you want to follow?')}</h2>
+  ${S.watching?`<p>${SITE[S.watching]()}</p><p>${L('As soon as the file reaches your Downloads folder, I\'ll pick it up. You don\'t need to move it.')}</p><button class="p" ${ac({a:'not_searching'})}>${L('Stop waiting')}</button>`:
+  `${S.cfg.explain?`<p>${L('A build is the plan for your character: which skills to use, which points to take and what gear to look for. Pick one for your class and I\'ll guide you.')}</p>`:''}
+  <ul class="suggestions">${S.suggestions.map(x=>`<li><button data-guide="${e(x.link)}"><b>${e(x.name)}</b> <span class="weak">${e(x.char_class)}<br>${e(x.sentence)}</span></button></li>`).join('')}</ul>
+  <p>${L('Or paste the link to another guide. I\'ll open the page and tell you which button to press.')}</p>
+  <div class="strip"><input type="url" id="guide-link" aria-label="${e(L('Guide link'))}" placeholder="https://maxroll.gg/poe2/build-guides/..." value="${e(guideLink)}"><button class="primary" data-guide="1">${L('Open the guide')}</button></div>
+  <p class="weak">${L('Accepts Maxroll, Mobalytics, poe.ninja, pobb.in, poe2db and the official site. No guide yet? Pick one on <a {x}>Maxroll</a>, in the Leveling category.',{x:'href="https://maxroll.gg/poe2/build-guides" target="_blank" rel="noopener"'})}</p>
+  <div class="strip"><label for="file_path">${L('Already have the .build file?')}</label><input type="file" id="file_path" accept=".build"></div>`}
+  ${S.builds.length?`<div class="strip"><label for="in-build">${L('Builds you already have')}</label><select id="in-build" data-build="1">${S.build.file_path&&!S.build_error?'':`<option value="">${L('choose')}</option>`}${S.builds.map(b=>`<option ${b===S.build.file_path&&!S.build_error?'selected':''}>${e(b)}</option>`).join('')}</select></div>`:''}
+  ${importError?`<div class="error" role="alert" style="margin:0">${e(importError)}</div>`:''}</div>${pose('map')}</section>`;
 
-const NIVEIS={novo:['Novo no jogo','Explico as palavras, digo onde carregar e mostro uma coisa de cada vez.'],joguei:['Já joguei','Textos curtos, tudo à vista.'],experiente:['Experiente','Só te aviso dos bónus permanentes que podes perder.']};
-const AVISOS={ponto:'Ponto da árvore por gastar',zona:'O que fazer em cada zona',bonus:'Bónus permanentes',boss:'Bosses',mortes:'Ajuda depois de 3 mortes',skill:'Skill nova para o teu nível',stash:'Item do stash que já serve',cidade:'O que tratar ao chegar à cidade'};
-const zona=()=>{const aqui=S.bonus.filter(b=>b.aqui&&!b.feito),fundo=(a,cor)=>`style="background-image:linear-gradient(90deg,var(--placa) 40%,${cor}c4),url(/art/act${Math.min(Math.max(a,1),6)}.webp)"`;
-  return `${aqui.length?`<section class="zona" ${fundo(S.jogo.ato,'#253132')}><h2>${L('Nesta zona: {x}',{x:e(S.jogo.zona)})}</h2>${aqui.map(b=>`<div class="item"><span class="v">${e(b.da)}</span><div class="corpo"><b>${e(b.como)}</b>${b.onde?`<p>${e(b.onde)}</p>`:`<p class="fraco">${L('Não encontrei indicações do local.')}</p>`}</div><div class="acoes"><button class="forte" ${ac({a:'bonus',id:b.id,v:true})}>${L('Já fiz')}</button></div></div>`).join('')}<p class="fraco">${L('O mapa muda de jogo para jogo. Isto diz-te o que procurar, não o ponto exato.')}</p></section>`:''}
-  ${S.bosses_aqui.map(b=>`<section class="boss zona" ${fundo(b.ato,'#2f2726')}><h2>${L('Boss desta zona: {x}',{x:e(b.nome)})}</h2>${b.onde?`<p>${e(b.onde)}</p>`:''}<p>${e(b.como)}</p><div class="fraco">${L('Dano: {x}',{x:e(b.dano)})}</div></section>`).join('')}`};
+const LEVEL_TEXTS={newcomer:['New to the game','I explain the words, tell you where to click and show one thing at a time.'],played:['I\'ve played before','Short texts, everything in view.'],experienced:['Experienced','I only warn you about permanent bonuses you could miss.']};
+const MESSAGE_KINDS={point:'Unspent tree point',zone:'What to do in each zone',bonus:'Permanent bonuses',boss:'Bosses',deaths:'Help after 3 deaths',skill:'New skill for your level',stash:'Stash item you can now use',town:'What to do when you reach town'};
+const zone=()=>{const here=S.bonus.filter(b=>b.here&&!b.done),bg=(a,colour)=>`style="background-image:linear-gradient(90deg,var(--panel) 40%,${colour}c4),url(/art/act${Math.min(Math.max(a,1),6)}.webp)"`;
+  return `${here.length?`<section class="zone" ${bg(S.game.act,'#253132')}><h2>${L('In this zone: {x}',{x:e(S.game.zone)})}</h2>${here.map(b=>`<div class="item"><span class="v">${e(b.gives)}</span><div class="body_text"><b>${e(b.how)}</b>${b.where?`<p>${e(b.where)}</p>`:`<p class="weak">${L('I found no directions for this one.')}</p>`}</div><div class="actionList"><button class="primary" ${ac({a:'bonus',id:b.id,v:true})}>${L('Done')}</button></div></div>`).join('')}<p class="weak">${L('The map changes from game to game. This tells you what to look for, not the exact spot.')}</p></section>`:''}
+  ${S.bosses_here.map(b=>`<section class="boss zone" ${bg(b.act,'#2f2726')}><h2>${L('Boss of this zone: {x}',{x:e(b.name)})}</h2>${b.where?`<p>${e(b.where)}</p>`:''}<p>${e(b.how)}</p><div class="weak">${L('Damage: {x}',{x:e(b.damage)})}</div></section>`).join('')}`};
 // in town it lists what to do there; elsewhere, only the alerts
-const minhasSkills=()=>{const tem=S.barra.filter(x=>x.tenho),falta=S.barra.filter(x=>!x.tenho&&x.pode);
-  if(!tem.length)return `<p class="fraco">${L('Ainda não marcaste nenhuma skill como tua. A build pede estas:')}</p>${barraSkills(teclasUsadas(),false)}`;
-  return barraSkills(teclasUsadas(),false,tem)+(falta.length?`<p class="fraco">${L('Da build, ainda não tens: {x}.',{x:falta.map(x=>e(x.skill)).join(', ')})}</p>`:'')};
-const aTratar=()=>{const daCidade=['árvore','vestir','frasco','arma','botas'],ir={'árvore':'arvore','bónus':'bonus','resistência':'equipado',arma:'equipado',frasco:'equipado',botas:'equipado',atributos:'skills',materiais:'materiais'};
-  const avisos=S.alertas.map(([k,x])=>[x,k==='vestir'?(S.loot.some(i=>['EQUIPAR','USAR POR AGORA'].includes(i.v))?'loot':'stash'):ir[k],'',k]);
-  if(!S.jogo.cidade&&S.melhorias.length)avisos.push([L('Podes melhorar {x} com os materiais que tens.',{x:S.melhorias.map(m=>m.nome).join(', ')}),'equipado','','']);
-  return S.jogo.cidade?[...S.na_cidade,...avisos.filter(x=>!daCidade.includes(x[3]))]:avisos};
-const tratar=()=>{const l=aTratar(),n=S.cfg.so_agora&&l.length>5?4:l.length,linhas=l=>`<ul class="lista">${l.map(([x,a,v,,q])=>`<li class="tarefa faixa" style="margin:0;flex-wrap:nowrap">${a?`<button class="ir" style="flex:1" data-aba="${a}">${e(x)}</button>`:`<span style="flex:1">${e(x)}</span>`}${v?`<button class="p" ${ac({a:'tratados',v})}>${q>1?L('Já tratei dos {n}',{n:q}):L('Já tratei')}</button>`:''}</li>`).join('')}</ul>`;return `<section><h2>${S.jogo.cidade?L('Na cidade agora'):L('A tratar')}</h2>${l.length?linhas(l.slice(0,n))+(l.length>n?`<details style="margin-top:12px"><summary>${L('Ver mais {n}',{n:l.length-n})}</summary>${linhas(l.slice(n))}</details>`:''):vazio('sleeping',S.jogo.mapas?L('Está tudo em dia. Bons mapas.'):L('Nada pendente. Continua a campanha.'))}
-  ${S.avisos.length?`<details style="margin-top:12px"><summary>${L('Últimos avisos')}</summary><ul class="lista">${S.avisos.map(([h,x,d])=>`<li><span class="fraco">${e(h)}</span> <b>${e(x)}</b><br><span class="fraco">${e(d)}</span></li>`).join('')}</ul></details>`:''}</section>`};
-const niveis=()=>`<div class="niveis-ajuda">${Object.entries(NIVEIS).map(([k,[t,d]])=>`<button id="ajuda-${k}" aria-pressed="${S.cfg.ajuda===k}" ${ac({a:'ajuda',v:k})}><b>${L(t)}</b><span class="fraco">${L(d)}</span></button>`).join('')}</div><p class="fraco" style="margin:0">${L('Muda só a quantidade de ajuda. Os conselhos são iguais para todos.')}</p>`;
-const quando=()=>S.cfg.ajuda?'':`<section class="importar"><h2>${L('Quanto já jogaste Path of Exile?')}</h2>${niveis()}<p class="fraco" style="margin:0">${L('Podes mudar isto nas Opções.')}</p></section>`;
-const avancado=(t,x)=>S.cfg.so_agora?`<details><summary>${t}</summary>${x}</details>`:x;
+const mySkills=()=>{const has=S.skill_bar.filter(x=>x.owned),missing=S.skill_bar.filter(x=>!x.owned&&x.can);
+  if(!has.length)return `<p class="weak">${L('You haven\'t marked any skill as yours yet. The build asks for these:')}</p>${skillBarView(teclasUsadas(),false)}`;
+  return skillBarView(teclasUsadas(),false,has)+(missing.length?`<p class="weak">${L('From the build, you don\'t have yet: {x}.',{x:missing.map(x=>e(x.skill)).join(', ')})}</p>`:'')};
+const toHandle=()=>{const fromTown=['passive_tree','wear','flask','weapon','boots'],go={'passive_tree':'passive_tree','the_bonuses':'bonus','resistance':'equipped',weapon:'equipped',flask:'equipped',boots:'equipped',attributes:'skills',materials:'materials'};
+  const messages=S.alerts.map(([k,x])=>[x,k==='wear'?(S.loot.some(i=>['EQUIP','USE FOR NOW'].includes(i.v))?'loot':'stash'):go[k],'',k]);
+  if(!S.game.town&&S.upgrades.length)messages.push([L('You can improve {x} with the materials you have.',{x:S.upgrades.map(m=>m.name).join(', ')}),'equipped','','']);
+  return S.game.town?[...S.in_town,...messages.filter(x=>!fromTown.includes(x[3]))]:messages};
+const handle=()=>{const l=toHandle(),n=S.cfg.only_now&&l.length>5?4:l.length,lines=l=>`<ul class="item_list">${l.map(([x,a,v,,q])=>`<li class="task strip" style="margin:0;flex-wrap:nowrap">${a?`<button class="go" style="flex:1" data-tab="${a}">${e(x)}</button>`:`<span style="flex:1">${e(x)}</span>`}${v?`<button class="p" ${ac({a:'handled',v})}>${q>1?L('Sorted out all {n}',{n:q}):L('Sorted')}</button>`:''}</li>`).join('')}</ul>`;return `<section><h2>${S.game.town?L('In town now'):L('To do')}</h2>${l.length?lines(l.slice(0,n))+(l.length>n?`<details style="margin-top:12px"><summary>${L('Show {n} more',{n:l.length-n})}</summary>${lines(l.slice(n))}</details>`:''):empty_state('sleeping',S.game.maps?L('You\'re all caught up. Enjoy the maps.'):L('Nothing pending. Carry on with the campaign.'))}
+  ${S.messages.length?`<details style="margin-top:12px"><summary>${L('Latest messages')}</summary><ul class="item_list">${S.messages.map(([h,x,d])=>`<li><span class="weak">${e(h)}</span> <b>${e(x)}</b><br><span class="weak">${e(d)}</span></li>`).join('')}</ul></details>`:''}</section>`};
+const levels=()=>`<div class="levels-help_level">${Object.entries(LEVEL_TEXTS).map(([k,[t,d]])=>`<button id="help_level-${k}" aria-pressed="${S.cfg.help_level===k}" ${ac({a:'help_level',v:k})}><b>${L(t)}</b><span class="weak">${L(d)}</span></button>`).join('')}</div><p class="weak" style="margin:0">${L('This only changes how much help you get. The advice is the same for everyone.')}</p>`;
+const fetched_at=()=>S.cfg.help_level?'':`<section class="import_box"><h2>${L('How much Path of Exile have you played?')}</h2>${levels()}<p class="weak" style="margin:0">${L('You can change this in Options.')}</p></section>`;
+const advanced=(t,x)=>S.cfg.only_now?`<details><summary>${t}</summary>${x}</details>`:x;
 
 const V={
-inicio(){
-  const [p]=S.inicio.diz,novos=S.bosses_aqui.length?[]:S.bosses.filter(b=>!b.visto).slice(0,S.cfg.so_agora?1:99),tem=S.inicio.passos[0][1],falta=S.inicio.passos.filter(x=>!x[1]).length,atos=[...new Set(S.bonus.map(b=>b.ato))],j=S.jogo;
-  const atras=S.bonus.filter(b=>b.falhou),deste=S.bonus.filter(b=>b.ato===j.ato&&!b.feito&&!b.falhou&&!b.aqui);
-  const noFim=j.mapas||j.nivel>=68?S.guia.filter(g=>g.arte==='guide-maps'):[],pecas=S.slots.filter(s=>s.itens.length).length,cedo=!tem||!S.inicio.passos[1][1],dobra=(t,x)=>`<section><details><summary>${t}</summary>${x}</details></section>`;
-  const passos=falta?`<section><h2>${L('Para eu te poder ajudar')}</h2><ul class="lista">${S.inicio.passos.map(([k,ok])=>{const [t,d]=PASSO[k]();return `<li><label class="marca ${ok?'feito':''}"><input type="checkbox" disabled ${ok?'checked':''}><span><b>${t}</b>${k==='equipado'&&!ok&&pecas?' '+L('({n} de 5 peças)',{n:pecas}):''}${ok||!d?'':`<br><span class="fraco">${d}</span>`}</span></label></li>`}).join('')}</ul>${S.inicio.passos[2][1]?'':`<p class="fraco">${L('Quando copias um item com o jogo à frente, leio a área de transferência uma vez para o avaliar. O que não for um item é ignorado e não é guardado.')}</p>${S.cfg.so_agora?`<details><summary>${L('Antes de começar, e a internet')}</summary><p class="fraco">${L('Antes de usar o botão do rato, confirma que ele não faz já nada no jogo: senão um clique faz duas coisas.')}</p><p class="fraco">${L('Uso a internet para preços, imagens e dados do jogo. Podes desligar cada um nas Opções.')}</p></details>`:`<p class="fraco">${L('Antes de usar o botão do rato, confirma que ele não faz já nada no jogo: senão um clique faz duas coisas.')}</p><p class="fraco">${L('Uso a internet para preços, imagens e dados do jogo. Podes desligar cada um nas Opções.')}</p>`}`}</section>`:'';
-  return `<section class="cena"><div><h2>${e(p[0])}</h2>${p[1]?`<p>${e(p[1])}</p>`:''}${p[2]?`<button class="forte" data-aba="${p[2]}">${L('Mostra-me')}</button>`:''}</div></section>
-  ${S.versao_nova?`<p class="aqui">${L('Há uma versão nova ({v}).',{v:e(S.versao_nova)})} <a href="https://github.com/rafaeldsd/portal-gremlin/releases/latest" target="_blank" rel="noopener">${L('Ver no GitHub')}</a></p>`:''}
-  ${quando()}${tem?'':importar()}${tem&&(mudarBuild||S.procura||S.classe_errada)?importar():''}
-  ${zona()}${tem&&S.sem_dicas?`<p class="fraco">${L('Ainda não tenho dicas de zonas nem de bosses para este ato.')}</p>`:''}
-  ${cedo?passos:''}
-  ${tem?`${tratar()}${(noFim.length?noFim:S.guia.slice(0,1)).map(guia).join('')}`:''}
-  ${cedo?'':passos}
-  ${tem?`<div class="vista"><div><h2>${L('O teu próximo nó')}</h2>${mapaHtml(true)}${S.arvore.proximos[0]?`<b>${e(S.arvore.proximos[0].nome)}</b>${efeito(S.arvore.proximos[0])}`:L('Árvore completa.')}<p style="margin-top:8px"><button class="p" data-aba="arvore">${L('Abrir a árvore')}</button></p></div>
-  <div><h2>${L('As tuas skills')}</h2>${minhasSkills()}<p style="margin-top:14px"><button class="p" data-aba="skills">${L('Ver skills e supports')}</button></p></div>
-  <div><h2>${L('O que tens vestido')}</h2><div class="vestido">${S.slots.flatMap(s=>s.itens.length?s.itens.map(i=>quadro(i.img,i.raridade,i.nome)):[]).join('')||`<span class="fraco">${L('Por registar')}</span>`}</div>${S.cfg.so_agora&&!pecas?'':resistencias()}<p class="fraco">${L('Estimativa: equipamento registado e bónus marcados, menos 10% por ato acabado (60% em mapas). O valor certo está no ecrã da personagem (C).')} ${L('Não conta as tatuagens do Ato 4 nem os boons de Expedition.')}</p><p style="margin-top:8px"><button class="p" data-aba="equipado">${L('Ver equipamento')}</button></p></div></div>`:''}
-  ${tem&&novos.length?`<section><details><summary>${L('Bosses das zonas onde ainda não foste')}</summary><ul class="lista">${novos.map(b=>`<li><b>${e(b.nome)}</b> <span class="fraco">${e(b.zonas[0])}. ${e(b.dano)}</span><br>${b.onde?e(b.onde)+' ':''}${e(b.como)}</li>`).join('')}</ul></details></section>`:''}
-  ${j.mapas?`<details><summary>${L('A campanha')}</summary>`:''}<section><h2>${L('A tua campanha')}</h2><div class="estrada" role="img" aria-label="${e(atos.map(a=>L('Ato {n}',{n:a})+': '+S.bonus.filter(b=>b.ato===a&&b.feito).length+'/'+S.bonus.filter(b=>b.ato===a).length).join(', '))}">${atos.map(a=>{const m=S.bonus.filter(b=>b.ato===a);return `<div class="ato ${a===j.ato?'atual':a>j.ato?'longe':''}" style="background-image:url(/art/act${a}.webp)"><b>${L('Ato {n}',{n:a})}<span>${m.filter(b=>b.feito).length}/${m.length}</span></b><div class="marcos">${m.map(marco).join('')}</div></div>`}).join('')}</div>
-  <p class="fraco legenda"><i style="border-color:var(--brasa);background:var(--brasa)"></i>${L('feito')}<i class="falhou" style="border-color:var(--mau)"></i>${L('ficou para trás')}<i style="border-color:var(--verdete)"></i>${L('estás aqui')}<i style="border-color:var(--linha)"></i>${L('mais à frente')}</p></section>
-  ${atras.length?`<section><div class="com-pose"><div><h2>${L('Ficou para trás')}</h2><p class="fraco">${L('Já passaste por aqui. O jogo só me diz quando ganhas pontos de passivas: os outros, se já os fizeste, marca-os.')}</p></div>${pose('forgot')}</div><ul class="lista">${atras.map(porFazer).join('')}</ul></section>`:''}
-  ${!deste.length?'':S.cfg.so_agora?dobra(L('Ainda neste ato'),`<ul class="lista">${deste.map(porFazer).join('')}</ul>`):`<section><h2>${L('Ainda neste ato')}</h2><ul class="lista">${deste.map(porFazer).join('')}</ul></section>`}${j.mapas?'</details>':''}
-  ${tem?`<section><h2>${L('A tua build')}</h2><p><b>${e(S.build.nome||S.build.ficheiro)}</b></p><p class="fraco">${L('Ficheiro de {x}. Se o autor mudar o guia, volta a descarregá-lo.',{x:e(S.build.data)})}</p>${S.build.sumiram?`<p class="aqui">${L('{n} skills ou nós desta build não existem nos dados atuais do jogo. Pode ser de antes de uma atualização: vê se o guia tem uma versão nova.',{n:S.build.sumiram})}</p>`:''}<div class="faixa">${S.build.link?`<button data-guia="${e(S.build.link)}">${L('Procurar versão nova')}</button>`:''}<button data-mudar="1">${mudarBuild?L('Cancelar'):L('Mudar de build')}</button></div></section>`:''}`},
+home(){
+  const [p]=S.home.says,new_items=S.bosses_here.length?[]:S.bosses.filter(b=>!b.seen).slice(0,S.cfg.only_now?1:99),has=S.home.steps[0][1],missing=S.home.steps.filter(x=>!x[1]).length,acts=[...new Set(S.bonus.map(b=>b.act))],j=S.game;
+  const behind=S.bonus.filter(b=>b.failed),of_this_act=S.bonus.filter(b=>b.act===j.act&&!b.done&&!b.failed&&!b.here);
+  const endGuide=j.maps||j.level>=68?S.guide.filter(g=>g.art_image==='guide-maps'):[],pieces=S.slots.filter(s=>s.items.length).length,early=!has||!S.home.steps[1][1],folded=(t,x)=>`<section><details><summary>${t}</summary>${x}</details></section>`;
+  const steps=missing?`<section><h2>${L('So I can help you')}</h2><ul class="item_list">${S.home.steps.map(([k,ok])=>{const [t,d]=STEP[k]();return `<li><label class="mark ${ok?'done':''}"><input type="checkbox" disabled ${ok?'checked':''}><span><b>${t}</b>${k==='equipped'&&!ok&&pieces?' '+L('({n} of 5 pieces)',{n:pieces}):''}${ok||!d?'':`<br><span class="weak">${d}</span>`}</span></label></li>`}).join('')}</ul>${S.home.steps[2][1]?'':`<p class="weak">${L('When you copy an item with the game in front, I read the clipboard once to judge it. Anything that isn\'t an item is ignored and not saved.')}</p>${S.cfg.only_now?`<details><summary>${L('Before you start, and the internet')}</summary><p class="weak">${L('Before you use the mouse button, check that it doesn\'t already do something in the game, or one click will do two things.')}</p><p class="weak">${L('I use the internet for prices, pictures and game data. You can turn each one off in Options.')}</p></details>`:`<p class="weak">${L('Before you use the mouse button, check that it doesn\'t already do something in the game, or one click will do two things.')}</p><p class="weak">${L('I use the internet for prices, pictures and game data. You can turn each one off in Options.')}</p>`}`}</section>`:'';
+  return `<section class="scene"><div><h2>${e(p[0])}</h2>${p[1]?`<p>${e(p[1])}</p>`:''}${p[2]?`<button class="primary" data-tab="${p[2]}">${L('Show me')}</button>`:''}</div></section>
+  ${S.new_version?`<p class="here">${L('There is a new version ({v}).',{v:e(S.new_version)})} <a href="https://github.com/rafaeldsd/portal-gremlin/releases/latest" target="_blank" rel="noopener">${L('See it on GitHub')}</a></p>`:''}
+  ${fetched_at()}${has?'':import_box()}${has&&(changingBuild||S.watching||S.wrong_class_msg)?import_box():''}
+  ${zone()}${has&&S.without_tips?`<p class="weak">${L('I don\'t have zone or boss tips for this act yet.')}</p>`:''}
+  ${early?steps:''}
+  ${has?`${handle()}${(endGuide.length?endGuide:S.guide.slice(0,1)).map(guide).join('')}`:''}
+  ${early?'':steps}
+  ${has?`<div class="view_of"><div><h2>${L('Your next node')}</h2>${mapHtml(true)}${S.passive_tree.next_ones[0]?`<b>${e(S.passive_tree.next_ones[0].name)}</b>${effect(S.passive_tree.next_ones[0])}`:L('Tree complete.')}<p style="margin-top:8px"><button class="p" data-tab="passive_tree">${L('Open the tree')}</button></p></div>
+  <div><h2>${L('Your skills')}</h2>${mySkills()}<p style="margin-top:14px"><button class="p" data-tab="skills">${L('See skills and supports')}</button></p></div>
+  <div><h2>${L('What you\'re wearing')}</h2><div class="worn_gear">${S.slots.flatMap(s=>s.items.length?s.items.map(i=>frame(i.img,i.rarity,i.name)):[]).join('')||`<span class="weak">${L('Not recorded yet')}</span>`}</div>${S.cfg.only_now&&!pieces?'':resistances()}<p class="weak">${L('Estimate: recorded gear and confirmed bonuses, minus 10% per finished act (60% in maps). The exact value is on the character screen (C).')} ${L('It doesn\'t count the Act 4 tattoos or Expedition boons.')}</p><p style="margin-top:8px"><button class="p" data-tab="equipped">${L('See gear')}</button></p></div></div>`:''}
+  ${has&&new_items.length?`<section><details><summary>${L('Bosses in zones you haven\'t visited')}</summary><ul class="item_list">${new_items.map(b=>`<li><b>${e(b.name)}</b> <span class="weak">${e(b.zones[0])}. ${e(b.damage)}</span><br>${b.where?e(b.where)+' ':''}${e(b.how)}</li>`).join('')}</ul></details></section>`:''}
+  ${j.maps?`<details><summary>${L('The campaign')}</summary>`:''}<section><h2>${L('Your campaign')}</h2><div class="road" role="img" aria-label="${e(acts.map(a=>L('Act {n}',{n:a})+': '+S.bonus.filter(b=>b.act===a&&b.done).length+'/'+S.bonus.filter(b=>b.act===a).length).join(', '))}">${acts.map(a=>{const m=S.bonus.filter(b=>b.act===a);return `<div class="act ${a===j.act?'current':a>j.act?'far':''}" style="background-image:url(/art/act${a}.webp)"><b>${L('Act {n}',{n:a})}<span>${m.filter(b=>b.done).length}/${m.length}</span></b><div class="milestones">${m.map(milestone).join('')}</div></div>`}).join('')}</div>
+  <p class="weak legend"><i style="border-color:var(--ember);background:var(--ember)"></i>${L('done')}<i class="failed" style="border-color:var(--bad)"></i>${L('left behind')}<i style="border-color:var(--verdigris)"></i>${L('you are here')}<i style="border-color:var(--line)"></i>${L('further ahead')}</p></section>
+  ${behind.length?`<section><div class="beside-pose"><div><h2>${L('Left behind')}</h2><p class="weak">${L('You\'ve been through these zones. The game only tells me when you earn passive points: if you already did the others, mark them.')}</p></div>${pose('forgot')}</div><ul class="item_list">${behind.map(pendingBonus).join('')}</ul></section>`:''}
+  ${!of_this_act.length?'':S.cfg.only_now?folded(L('Still in this act'),`<ul class="item_list">${of_this_act.map(pendingBonus).join('')}</ul>`):`<section><h2>${L('Still in this act')}</h2><ul class="item_list">${of_this_act.map(pendingBonus).join('')}</ul></section>`}${j.maps?'</details>':''}
+  ${has?`<section><h2>${L('Your build')}</h2><p><b>${e(S.build.name||S.build.file_path)}</b></p><p class="weak">${L('File from {x}. If the author changes the guide, download it again.',{x:e(S.build.data)})}</p>${S.build.vanished?`<p class="here">${L('{n} skills or nodes of this build don\'t exist in the current game data. It may be from before a patch: check if the guide has a new version.',{n:S.build.vanished})}</p>`:''}<div class="strip">${S.build.link?`<button data-guide="${e(S.build.link)}">${L('Check for a new version')}</button>`:''}<button data-switch="1">${changingBuild?L('Cancel'):L('Change build')}</button></div></section>`:''}`},
 loot(){
   const c={};S.loot.forEach(i=>c[i.v]=(c[i.v]||0)+1);
-  const g=S.loot.filter(guardavel).length,bons=porOrdem(S.loot.filter(i=>!lixo(i))),maus=S.loot.filter(lixo);
-  return `<h2>Loot</h2><p class="fraco">${L('O que apanhaste agora. No jogo: {x}. O veredicto aparece por cima.',{x:comoApanhar()})}</p>
-  ${noModo('loot',L(MODOS.loot))}
-  ${S.loot.length?`<div class="faixa">${Object.entries(c).map(([k,n])=>`<span class="v" style="color:${S.cores[k]}">${n} ${L(k)}</span>`).join('')}${g?`<button class="p forte" ${ac({a:'stash_todos'})}>${L('Guardei no stash: {n}',{n:g})}</button>`:''}<button class="p" ${ac({a:'limpar_loot'})}>${L('Limpar loot')}</button></div>
-  <ul class="pecas">${bons.map(i=>linha(i,'loot')).join('')}</ul>${maus.length?`<details style="margin-top:18px"><summary>${L('Para destruir ou vender: {n}',{n:maus.length})}</summary><ul class="pecas" style="margin-top:12px">${maus.map(i=>linha(i,'loot')).join('')}</ul></details>`:''}`:vazio('magnifier',L('Ainda não apanhaste nada nesta sessão. O loot começa vazio cada vez que abres a aplicação.'))}`},
-loja(){
-  const bons=porOrdem(S.loja.filter(i=>!lixo(i))),maus=S.loja.filter(lixo);
-  return `<h2>${L('Loja')}</h2><p class="fraco">${L('O que estás a ver num vendedor. No jogo: {x}. Digo-te se compras ou não, e nada disto vai para o loot. Não vejo o preço: confirma se tens gold que chegue.',{x:comoApanhar()})}</p>
-  <div class="faixa">${S.cfg.modo==='loja'?`<span class="v">${L('Estás na loja. Ao saíres da cidade volto a avaliar o que apanhas.')}</span>`:`<button class="forte" id="estou-loja" ${ac({a:'modo',v:'loja'})}>${L('Estou na loja')}</button>`}${S.loja.length?`<button class="p" ${ac({a:'limpar_loja'})}>${L('Limpar loja')}</button>`:''}</div>
-  ${S.onde_arma?`<details style="margin:0 0 18px"><summary>${L('Que arma procurar e em que vendedor')}</summary><p style="margin-top:8px">${e(S.onde_arma)}</p></details>`:''}
-  ${S.loja.length?`<ul class="pecas">${bons.map(i=>linha(i,'loja')).join('')}</ul>${maus.length?`<h3 style="margin:18px 0 0">${L('Não compres: {n}',{n:maus.length})}</h3><ul class="pecas" style="margin-top:12px">${maus.map(i=>linha(i,'loja')).join('')}</ul>`:''}`:vazio('magnifier',L('Ainda não viste nenhum item na loja.'))}`},
+  const g=S.loot.filter(isKeepable).length,good_items=byOrder(S.loot.filter(i=>!junk(i))),bad_ones=S.loot.filter(junk);
+  return `<h2>Loot</h2><p class="weak">${L('What you\'ve picked up now. In the game: {x}. The verdict appears on top.',{x:howToPickUp()})}</p>
+  ${modeHint('loot',L(MODES.loot))}
+  ${S.loot.length?`<div class="strip">${Object.entries(c).map(([k,n])=>`<span class="v" style="color:${S.colors_map[k]}">${n} ${L(k)}</span>`).join('')}${g?`<button class="p primary" ${ac({a:'stash_all'})}>${L('I stashed them: {n}',{n:g})}</button>`:''}<button class="p" ${ac({a:'clear_loot'})}>${L('Clear loot')}</button></div>
+  <ul class="pieces">${good_items.map(i=>line(i,'loot')).join('')}</ul>${bad_ones.length?`<details style="margin-top:18px"><summary>${L('To destroy or sell: {n}',{n:bad_ones.length})}</summary><ul class="pieces" style="margin-top:12px">${bad_ones.map(i=>line(i,'loot')).join('')}</ul></details>`:''}`:empty_state('magnifier',L('You haven\'t picked up anything this session. Loot starts empty every time you open the app.'))}`},
+shop(){
+  const good_items=byOrder(S.shop.filter(i=>!junk(i))),bad_ones=S.shop.filter(junk);
+  return `<h2>${L('Shop')}</h2><p class="weak">${L('What you\'re looking at in a vendor. In the game: {x}. I tell you whether to buy, and none of this goes to your loot. I can\'t see the price: check that you have enough gold.',{x:howToPickUp()})}</p>
+  <div class="strip">${S.cfg.mode==='shop'?`<span class="v">${L('You\'re in the shop. When you leave town I go back to judging what you pick up.')}</span>`:`<button class="primary" id="in-shop" ${ac({a:'mode',v:'shop'})}>${L('I\'m in the shop')}</button>`}${S.shop.length?`<button class="p" ${ac({a:'clear_shop'})}>${L('Clear shop')}</button>`:''}</div>
+  ${S.where_weapon?`<details style="margin:0 0 18px"><summary>${L('Which weapon to look for and at which vendor')}</summary><p style="margin-top:8px">${e(S.where_weapon)}</p></details>`:''}
+  ${S.shop.length?`<ul class="pieces">${good_items.map(i=>line(i,'shop')).join('')}</ul>${bad_ones.length?`<h3 style="margin:18px 0 0">${L('Don\'t buy: {n}',{n:bad_ones.length})}</h3><ul class="pieces" style="margin-top:12px">${bad_ones.map(i=>line(i,'shop')).join('')}</ul>`:''}`:empty_state('magnifier',L('You haven\'t checked any shop items yet.'))}`},
 stash(){
-  const p=pesquisa.trim().toLowerCase(),acha=S.stash.filter(i=>{const x=[i.nome,i.base,L(i.slot),L(i.v),...i.mods,...i.outros,i.todos.some(m=>m[3])?'fractured':'',i.corrompido?'corrupted':''].join(' ').toLowerCase();return (!p||x.includes(p)||SIN[p]&&x.includes(SIN[p]))&&(!soLugar||i.slot===soLugar)&&(!soV||i.v===soV)}),muitos=acha.length>20,mostra=i=>muitos?`<li><details class="resumo" data-key="${e(i.t)}"><summary><span class="v" style="color:${S.cores[i.v]}">${L(i.v)}</span> <span class="nome ${e(i.raridade)}">${e(i.nome)}</span> <span class="fraco">${e(L(i.slot))}, ${L('nível {n}',{n:i.nivel||1})}${i.dps?`, ${i.dps} DPS`:''}</span></summary><ul class="pecas">${linha(i,'stash')}</ul></details></li>`:linha(i,'stash'),t=acha.filter(i=>!guardavel(i)),f=acha.filter(i=>guardavel(i)&&i.v!=='TALVEZ'),q=acha.filter(i=>i.v==='TALVEZ');
-  return `<h2>Stash</h2><p class="fraco">${L('Os itens que guardaste. Ficam aqui quando fechas a aplicação e são avaliados outra vez sempre que sobes de nível ou trocas de equipamento.')}</p>
-  <details style="margin:0 0 18px"><summary>${L('O que é o trade?')}</summary><p style="margin-top:8px">${L('É o site oficial onde os jogadores vendem itens uns aos outros. Não se usa ouro: paga-se com orbs. A mais usada é a Exalted Orb, e uma Divine Orb vale centenas delas.')}</p><p>${L('Os preços dos únicos vêm do poe2scout e são médias: um item com números altos pode valer mais. Nos amarelos não há preço certo, porque cada um é diferente. "Ver no trade" abre a pesquisa no teu browser.')}</p></details>
-  <p class="fraco">${S.cfg.precos?S.precos.quando?L('Preços da liga {x}, de {q}.',{x:e(S.precos.liga),q:e(S.precos.quando)}):S.precos.falhou?L('Não consegui atualizar os preços. Tento mais tarde.'):L('Ainda sem preços. Aparecem daqui a pouco.'):L('Os preços estão desligados nas Opções.')+' '+L('Sem preços, o link do trade pode ir para a liga errada: confirma a liga no site.')}${S.cfg.precos&&S.precos.quando&&S.precos.falhou?' '+L('Não consegui atualizar os preços. Tento mais tarde.'):''}${S.cfg.precos&&S.precos.sem_unicos?' '+L('Esta liga não tem preços de únicos.'):''}${S.cfg.precos&&S.precos.velhos?` <span class="aqui">${L('Os preços têm mais de 2 dias, por isso não os uso.')}</span>`:''}</p>
-  ${S.stash.length>5?`<div class="faixa"><input type="search" id="procura-stash" value="${e(pesquisa)}" placeholder="${e(L('Procurar por nome, lugar ou mod'))}" aria-label="${e(L('Procurar no stash'))}" style="flex:1">${[['lugar',soLugar,[...new Set(S.stash.map(i=>i.slot).filter(Boolean))],L('Todos os lugares')],['veredicto',soV,[...new Set(S.stash.map(i=>i.v))],L('Todos os veredictos')]].map(([k,v,l,t])=>`<select id="so-${k}" data-so="${k}" aria-label="${e(t)}"><option value="">${e(t)}</option>${l.map(x=>`<option value="${e(x)}" ${x===v?'selected':''}>${e(L(x))}</option>`).join('')}</select>`).join('')}<span class="fraco">${L('{a} de {b}',{a:acha.length,b:S.stash.length})}</span></div>`:''}
-  ${t.length?`<section><h2>${L('Já podes tratar destes')}</h2><ul class="pecas">${t.map(mostra).join('')}</ul></section>`:''}
-  ${f.length?`<section>${t.length?`<h2>${L('Continua a guardar')}</h2>`:''}<ul class="pecas">${f.map(mostra).join('')}</ul></section>`:''}
-  ${q.length?`<section><details data-key="talvez"><summary>${L('Talvez: {n}. Se precisares de espaço, começa por estes.',{n:q.length})}</summary><ul class="pecas" style="margin-top:12px">${q.map(mostra).join('')}</ul></details></section>`:''}
-  ${S.stash.length?'':vazio('magnifier',L('Vazio. No Loot, carrega em "Guardei no stash" nos itens que puseste no teu baú.'))}`},
-equipado(){
-  return `<h2>${L('Equipado')}</h2><p class="fraco">${L('Com "Registar o que visto" ligado em cima: {x}. Cada item substitui o que está nesse lugar. Vida vinda do equipamento: {n}.',{x:comoApanhar(),n:S.vida})}</p>
-  ${noModo('equipado',L(MODOS.equipado))}
-  ${S.copiar_outra.length?`<p class="aqui">${L('Copia outra vez, para eu ver como ficou: {x}.',{x:S.copiar_outra.map(e).join(', ')})}</p>`:''}
-  ${S.melhorias.length?`<section><h2>${L('Melhora já com o que tens')}</h2><ul class="lista">${S.melhorias.map(m=>`<li><span class="nome ${e(m.raridade)}">${e(m.nome)}</span> <span class="fraco">${e(L(m.slot))}</span><ol class="passos">${m.passos.map(([n,q])=>`<li><b>${e(n)}</b> <span class="fraco">${e(q)}</span></li>`).join('')}</ol><button class="p" ${ac({a:'melhorei',t:m.slot+'|'+m.nome})}>${L('Já fiz')}</button></li>`).join('')}</ul><p class="fraco">${L('Faz por esta ordem. Se o jogo não deixar abrir mais um socket, o item já tem o máximo: passa à frente. Depois copia outra vez o item com "Registar o que visto" ligado.')}</p></section>`:''}
-  <div class="boneco"><div class="corpo-inteiro">${S.slots.flatMap(s=>{const n=s.slot==='Anel'?2:1;return Array.from({length:n},(_,k)=>{const i=s.itens[k],casa={Arma:'arma',Capacete:'capa',Peito:'peito',Luvas:'luvas',Botas:'botas',Cinto:'cinto',Amuleto:'amul',Anel:'anel'+(k+1),Charm:'charm','Frasco de vida':'fvida','Frasco de mana':'fmana'}[s.slot];
-    return `<button id="peca-${casa}" style="grid-area:${casa}" class="${i?e(i.raridade):'falta-peca'}" aria-pressed="${pecaVista===s.slot}" data-peca="${e(s.slot)}" title="${e(i?i.nome:L(s.slot))}">${e(L(s.slot))}${i?im(i.img):''}</button>`})}).join('')}</div>
-  <div>${S.slots.filter(s=>s.slot===pecaVista).map(s=>`<div class="slot"><h3>${L(s.slot)}</h3>${s.itens.map(i=>`<div class="faixa" style="margin:10px 0 4px;flex-wrap:nowrap">${quadro(i.img,i.raridade)}<span class="nome ${e(i.raridade)}" style="flex:1">${e(i.nome)}</span><button class="p" ${ac({a:'tirar',lista:'equipado',t:i.t})}>${L('Apagar registo')}</button></div>${i.trade?`<p style="margin:0 0 6px"><a href="${e(i.trade)}" target="_blank" rel="noopener">${L('Procurar melhor no trade')}</a></p>`:''}<div class="fraco">${L('Nível {n}',{n:i.nivel||1})}${i.dps?`, ${i.dps} DPS`:''}${i.recupera?', '+L('recupera {n}',{n:i.recupera}):''}${i.armadura?', '+L('{n} armadura',{n:i.armadura}):''}</div>${i.mods.length?`<ul>${i.mods.map(m=>`<li>${e(m)}</li>`).join('')}</ul>`:''}`).join('')}
-  ${s.itens.length<s.cabe?`<div class="aqui">${s.itens.length?L('Falta {n}',{n:s.cabe-s.itens.length}):L('Por registar')}</div>`:''}
-  ${s.quer.length?`<div class="fraco" style="margin-top:12px">${L('A build procura:')}</div><ul>${[...new Set(s.quer)].map(q=>`<li>${e(q)}</li>`).join('')}</ul>`:s.base&&!s.itens.length?`<div class="fraco">${L('A build pede {x}.',{x:e(s.base)})}</div>`:''}</div>`).join('')}</div></div>`},
-materiais(){
-  const lixo='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9M6.7 7v4M9.3 7v4"/></svg>';
-  return `<h2>${L('Materiais')}</h2><div class="cabeca"><p class="fraco">${L('No jogo: {x}. Orbs, runas e gems vêm sempre para aqui. Cada clique soma: se copiares o mesmo monte duas vezes, carrega em "Só o último".',{x:comoApanhar()})}</p>
-  ${!S.materiais.length?'':confirmar?`<div class="faixa" style="margin:0" role="alert"><span>${L('Limpar os {n} materiais contados?',{n:S.materiais.length})}</span><button class="perigo" id="limpar-sim" data-limpar="sim" ${ac({a:'limpar_materiais'})}>${L('Limpar tudo')}</button><button data-limpar="nao">${L('Cancelar')}</button></div>`:`<button class="comicone" data-limpar="perguntar">${lixo}${L('Limpar materiais')}</button>`}</div>
-  ${S.materiais.length?`<ul class="saco">${S.materiais.map(m=>`<li><span class="quadro">${im(m.nome)}<b>${m.total}</b></span><b>${e(m.nome)}</b><span class="efeito">${e(m.uso)}</span><div class="pe"><span class="fraco">${m.preco&&(!S.cfg.so_agora||S.jogo.mapas)?L('Vale cerca de {x}',{x:e(m.preco)}):''}</span><button class="p" ${ac({a:'use_one',nome:m.nome})}>${L('Usei um')}</button><button class="p" title="${e(L('Tira o último clique deste material'))}" ${ac({a:'tirar_material',nome:m.nome})}>${L('Tirar um clique')}</button>${m.cliques>1&&m.cliques<m.total?`<button class="p" title="${e(L('Esquece os cliques anteriores deste material'))}" ${ac({a:'so_ultimo',nome:m.nome})}>${L('Só o último')}</button>`:''}</div></li>`).join('')}</ul>`:vazio('magnifier',L('Sem contagem. Passa pelas orbs, runas e gems do stash e copia cada uma.'))}`},
-arvore(){
-  if(!S.inicio.passos[0][1])return semBuild();
-  const a=S.arvore,l=(p)=>`<li><label class="marca ${p.feito?'feito':''}"><input type="checkbox" ${p.feito?'checked':''} ${ac({a:'passiva',id:p.id,v:!p.feito})}><span>${e(p.nome)} <span class="fraco">${passoTxt(p)}</span>${efeito(p)}</span></label>${p.asc||p.feito?'':`<button class="p" ${ac({a:'passivas_ate',id:p.id})}>${L('Já gastei até aqui')}</button>`}</li>`;
-  const asc=a.passos.filter(p=>p.asc),nor=a.passos.filter(p=>!p.asc);
-  return `<h2>${L('Árvore')}</h2><p>${a.ganhos===1?L('{a} de {b} passos feitos. Ganhaste 1 ponto.',{a:a.feitos,b:a.total}):L('{a} de {b} passos feitos. Ganhaste {c} pontos: {d} de níveis e {m} de missões.',{a:a.feitos,b:a.total,c:a.ganhos,d:S.jogo.nivel-1,m:a.ganhos-S.jogo.nivel+1})}</p>
-  <p class="fraco">${asc.length&&asc[0].num===1&&!S.cfg.so_agora?L('Os passos 1 a {n} são os da ascendência, que se ganham à parte. Por isso o número do passo vai à frente do teu nível: sem eles, o passo 30 é o teu ponto {m}.',{n:asc.length,m:30-asc.length})+' ':asc.length&&asc[0].num===1?L('Os passos 1 a {n} são da ascendência, que só se ganha mais tarde.',{n:asc.length})+' ':''}${L('A aplicação marca sozinha o que gastas no jogo.')}</p>
-  ${a.fora.length?`<p class="aqui">${L('Fora da build: {x}.',{x:a.fora.map(e).join(', ')})}</p>`:''}
-  <div class="arvore">${mapaHtml()}<div><h2>${L('A seguir')}</h2>${a.proximos.length?proximos(a.proximos):`<p>${L('Árvore completa.')}</p>`}</div></div>
-  <p class="fraco legenda"><i style="border-color:var(--brasa);background:var(--brasa)"></i>${L('já tens')}<i style="border-color:var(--verdete)"></i>${L('caminho da build')}<i style="border-color:var(--linha)"></i>${L('resto da árvore')}. ${L('Arrasta para andar, roda do rato para aproximar, rato em cima de um nó para ver o que dá.')}</p>
-  ${S.cfg.so_agora&&S.jogo.ato<2?'':`<section><h2>${L('{x}: {a} de {b}',{x:e(S.build.asc),a:a.asc_feitos,b:a.asc_total})}</h2><p class="fraco">${e(S.asc_nota)}</p><ol class="fio">${asc.map((p,k)=>`<li class="${p.feito?'sim':k===asc.findIndex(x=>!x.feito)?'vez':''}"><label class="marca"><input type="checkbox" ${p.feito?'checked':''} ${ac({a:'passiva',id:p.id,v:!p.feito})}><span><b>${e(p.nome)}</b>${efeito(p)}</span></label></li>`).join('')}</ol></section>`}
-  <section><details><summary>${L('Corrigir à mão: todos os passos')}</summary><ul class="lista">${nor.map(l).join('')}</ul></details></section>`},
+  const p=search.trim().toLowerCase(),acha=S.stash.filter(i=>{const x=[i.name,i.base,L(i.slot),L(i.v),...i.mods,...i.others,i.all.some(m=>m[3])?'fractured':'',i.corrupted_item?'corrupted':''].join(' ').toLowerCase();return (!p||x.includes(p)||SYNONYMS[p]&&x.includes(SYNONYMS[p]))&&(!onlySlot||i.slot===onlySlot)&&(!onlyVerdict||i.v===onlyVerdict)}),many=acha.length>20,shows=i=>many?`<li><details class="summary" data-key="${e(i.t)}"><summary><span class="v" style="color:${S.colors_map[i.v]}">${L(i.v)}</span> <span class="name ${e(i.rarity)}">${e(i.name)}</span> <span class="weak">${e(L(i.slot))}, ${L('level {n}',{n:i.level||1})}${i.dps?`, ${i.dps} DPS`:''}</span></summary><ul class="pieces">${line(i,'stash')}</ul></details></li>`:line(i,'stash'),t=acha.filter(i=>!isKeepable(i)),f=acha.filter(i=>isKeepable(i)&&i.v!=='MAYBE'),q=acha.filter(i=>i.v==='MAYBE');
+  return `<h2>Stash</h2><p class="weak">${L('The items you kept. They stay here when you close the app and are judged again whenever you level up or change gear.')}</p>
+  <details style="margin:0 0 18px"><summary>${L('What is trade?')}</summary><p style="margin-top:8px">${L('It\'s the official site where players sell items to each other. Gold isn\'t used: you pay with orbs. The most common one is the Exalted Orb, and one Divine Orb is worth hundreds of them.')}</p><p>${L('Prices for uniques come from poe2scout and are averages: an item with high numbers can be worth more. Yellow items have no set price, because each one is different. "See on trade" opens the search in your browser.')}</p></details>
+  <p class="weak">${S.cfg.prices?S.prices.fetched_at?L('Prices for the {x} league, from {q}.',{x:e(S.prices.league),q:e(S.prices.fetched_at)}):S.prices.failed?L('Couldn\'t update the prices. I\'ll try again later.'):L('No prices yet. They will show up shortly.'):L('Prices are turned off in Options.')+' '+L('With prices off, the trade link may open the wrong league: check the league on the site.')}${S.cfg.prices&&S.prices.fetched_at&&S.prices.failed?' '+L('Couldn\'t update the prices. I\'ll try again later.'):''}${S.cfg.prices&&S.prices.no_uniques?' '+L('This league has no prices for uniques.'):''}${S.cfg.prices&&S.prices.old_items?` <span class="here">${L('The prices are more than 2 days old, so I\'m not using them.')}</span>`:''}</p>
+  ${S.stash.length>5?`<div class="strip"><input type="search" id="watching-stash" value="${e(search)}" placeholder="${e(L('Search by name, slot or mod'))}" aria-label="${e(L('Search the stash'))}" style="flex:1">${[['place',onlySlot,[...new Set(S.stash.map(i=>i.slot).filter(Boolean))],L('All slots')],['verdict',onlyVerdict,[...new Set(S.stash.map(i=>i.v))],L('All verdicts')]].map(([k,v,l,t])=>`<select id="only-${k}" data-only="${k}" aria-label="${e(t)}"><option value="">${e(t)}</option>${l.map(x=>`<option value="${e(x)}" ${x===v?'selected':''}>${e(L(x))}</option>`).join('')}</select>`).join('')}<span class="weak">${L('{a} of {b}',{a:acha.length,b:S.stash.length})}</span></div>`:''}
+  ${t.length?`<section><h2>${L('You can deal with these now')}</h2><ul class="pieces">${t.map(shows).join('')}</ul></section>`:''}
+  ${f.length?`<section>${t.length?`<h2>${L('Keep holding on to these')}</h2>`:''}<ul class="pieces">${f.map(shows).join('')}</ul></section>`:''}
+  ${q.length?`<section><details data-key="maybe"><summary>${L('Maybe: {n}. If you need room, start with these.',{n:q.length})}</summary><ul class="pieces" style="margin-top:12px">${q.map(shows).join('')}</ul></details></section>`:''}
+  ${S.stash.length?'':empty_state('magnifier',L('Empty. In Loot, click "I stashed it" on the items you put in your stash.'))}`},
+equipped(){
+  return `<h2>${L('Equipped')}</h2><p class="weak">${L('With "Record what I wear" on at the top: {x}. Each item replaces the one in that slot. Life from gear: {n}.',{x:howToPickUp(),n:S.life})}</p>
+  ${modeHint('equipped',L(MODES.equipped))}
+  ${S.copy_again.length?`<p class="here">${L('Copy again, so I can see how it turned out: {x}.',{x:S.copy_again.map(e).join(', ')})}</p>`:''}
+  ${S.upgrades.length?`<section><h2>${L('Upgrade now with what you have')}</h2><ul class="item_list">${S.upgrades.map(m=>`<li><span class="name ${e(m.rarity)}">${e(m.name)}</span> <span class="weak">${e(L(m.slot))}</span><ol class="steps">${m.steps.map(([n,q])=>`<li><b>${e(n)}</b> <span class="weak">${e(q)}</span></li>`).join('')}</ol><button class="p" ${ac({a:'upgraded_it',t:m.slot+'|'+m.name})}>${L('Done')}</button></li>`).join('')}</ul><p class="weak">${L('Follow this order. If the game won\'t add another socket, the item is already at its maximum: move on. Then copy the item again with "Record what I wear" on.')}</p></section>`:''}
+  <div class="doll"><div class="body_grid">${S.slots.flatMap(s=>{const n=s.slot==='Ring'?2:1;return Array.from({length:n},(_,k)=>{const i=s.items[k],cell={Weapon:'weapon',Helmet:'helm','Body Armour':'chest_piece',Gloves:'gloves',Boots:'boots',Belt:'belt',Amulet:'amulet',Ring:'ring'+(k+1),Charm:'charm','Life Flask':'flife','Mana Flask':'fmana'}[s.slot];
+    return `<button id="piece-${cell}" style="grid-area:${cell}" class="${i?e(i.rarity):'missing-piece'}" aria-pressed="${pieceShown===s.slot}" data-piece="${e(s.slot)}" title="${e(i?i.name:L(s.slot))}">${e(L(s.slot))}${i?im(i.img):''}</button>`})}).join('')}</div>
+  <div>${S.slots.filter(s=>s.slot===pieceShown).map(s=>`<div class="slot"><h3>${L(s.slot)}</h3>${s.items.map(i=>`<div class="strip" style="margin:10px 0 4px;flex-wrap:nowrap">${frame(i.img,i.rarity)}<span class="name ${e(i.rarity)}" style="flex:1">${e(i.name)}</span><button class="p" ${ac({a:'remove',item_list:'equipped',t:i.t})}>${L('Delete record')}</button></div>${i.trade?`<p style="margin:0 0 6px"><a href="${e(i.trade)}" target="_blank" rel="noopener">${L('Search a better one on trade')}</a></p>`:''}<div class="weak">${L('Level {n}',{n:i.level||1})}${i.dps?`, ${i.dps} DPS`:''}${i.recovers?', '+L('recovers {n}',{n:i.recovers}):''}${i.armour?', '+L('{n} armour',{n:i.armour}):''}</div>${i.mods.length?`<ul>${i.mods.map(m=>`<li>${e(m)}</li>`).join('')}</ul>`:''}`).join('')}
+  ${s.items.length<s.fits?`<div class="here">${s.items.length?L('{n} missing',{n:s.fits-s.items.length}):L('Not recorded yet')}</div>`:''}
+  ${s.wants.length?`<div class="weak" style="margin-top:12px">${L('The build looks for:')}</div><ul>${[...new Set(s.wants)].map(q=>`<li>${e(q)}</li>`).join('')}</ul>`:s.base&&!s.items.length?`<div class="weak">${L('The build asks for {x}.',{x:e(s.base)})}</div>`:''}</div>`).join('')}</div></div>`},
+materials(){
+  const junk='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9M6.7 7v4M9.3 7v4"/></svg>';
+  return `<h2>${L('Materials')}</h2><div class="head"><p class="weak">${L('In the game: {x}. Orbs, runes and gems always end up here. Every click adds up: if you copy the same pile twice, click "Only the last".',{x:howToPickUp()})}</p>
+  ${!S.materials.length?'':confirming?`<div class="strip" style="margin:0" role="alert"><span>${L('Clear the {n} counted materials?',{n:S.materials.length})}</span><button class="danger" id="clear-yes" data-clear="yes" ${ac({a:'clear_materials'})}>${L('Clear all')}</button><button data-clear="no">${L('Cancel')}</button></div>`:`<button class="with_icon" data-clear="ask">${junk}${L('Clear materials')}</button>`}</div>
+  ${S.materials.length?`<ul class="bag">${S.materials.map(m=>`<li><span class="frame">${im(m.name)}<b>${m.total}</b></span><b>${e(m.name)}</b><span class="effect">${e(m.usage)}</span><div class="foot"><span class="weak">${m.price&&(!S.cfg.only_now||S.game.maps)?L('Worth about {x}',{x:e(m.price)}):''}</span><button class="p" ${ac({a:'use_one',name:m.name})}>${L('Used one')}</button><button class="p" title="${e(L('Removes the last click on this material'))}" ${ac({a:'remove_material',name:m.name})}>${L('Remove one click')}</button>${m.clicks>1&&m.clicks<m.total?`<button class="p" title="${e(L('Forgets this material\'s earlier clicks'))}" ${ac({a:'only_last',name:m.name})}>${L('Only the last')}</button>`:''}</div></li>`).join('')}</ul>`:empty_state('magnifier',L('No count yet. Go over the orbs, runes and gems in your stash and copy each one.'))}`},
+passive_tree(){
+  if(!S.home.steps[0][1])return noBuild();
+  const a=S.passive_tree,l=(p)=>`<li><label class="mark ${p.done?'done':''}"><input type="checkbox" ${p.done?'checked':''} ${ac({a:'passive',id:p.id,v:!p.done})}><span>${e(p.name)} <span class="weak">${stepText(p)}</span>${effect(p)}</span></label>${p.asc||p.done?'':`<button class="p" ${ac({a:'passives_up_to',id:p.id})}>${L('I\'ve spent up to here')}</button>`}</li>`;
+  const asc=a.steps.filter(p=>p.asc),nor=a.steps.filter(p=>!p.asc);
+  return `<h2>${L('Tree')}</h2><p>${a.earned===1?L('{a} of {b} steps done. You have earned 1 point.',{a:a.done_ids,b:a.total}):L('{a} of {b} steps done. You\'ve earned {c} points: {d} from levels and {m} from quests.',{a:a.done_ids,b:a.total,c:a.earned,d:S.game.level-1,m:a.earned-S.game.level+1})}</p>
+  <p class="weak">${asc.length&&asc[0].num===1&&!S.cfg.only_now?L('Steps 1 to {n} are the ascendancy ones, which are earned separately. That\'s why the step number runs ahead of your level: without them, step 30 is your point {m}.',{n:asc.length,m:30-asc.length})+' ':asc.length&&asc[0].num===1?L('Steps 1 to {n} are the ascendancy, which you only get later.',{n:asc.length})+' ':''}${L('The app marks what you spend in the game on its own.')}</p>
+  ${a.outside.length?`<p class="here">${L('Outside the build: {x}.',{x:a.outside.map(e).join(', ')})}</p>`:''}
+  <div class="passive_tree">${mapHtml()}<div><h2>${L('Up next')}</h2>${a.next_ones.length?next_ones(a.next_ones):`<p>${L('Tree complete.')}</p>`}</div></div>
+  <p class="weak legend"><i style="border-color:var(--ember);background:var(--ember)"></i>${L('you have it')}<i style="border-color:var(--verdigris)"></i>${L('the build\'s path')}<i style="border-color:var(--line)"></i>${L('rest of the tree')}. ${L('Drag to move, scroll to zoom, and hover over a passive to see what it gives.')}</p>
+  ${S.cfg.only_now&&S.game.act<2?'':`<section><h2>${L('{x}: {a} of {b}',{x:e(S.build.asc),a:a.asc_done,b:a.asc_total})}</h2><p class="weak">${e(S.asc_note)}</p><ol class="thread">${asc.map((p,k)=>`<li class="${p.done?'yes':k===asc.findIndex(x=>!x.done)?'turn':''}"><label class="mark"><input type="checkbox" ${p.done?'checked':''} ${ac({a:'passive',id:p.id,v:!p.done})}><span><b>${e(p.name)}</b>${effect(p)}</span></label></li>`).join('')}</ol></section>`}
+  <section><details><summary>${L('Correct it by hand: every step')}</summary><ul class="item_list">${nor.map(l).join('')}</ul></details></section>`},
 skills(){
-  if(!S.inicio.passos[0][1])return semBuild();
-  const T=Object.fromEntries(S.barra.map(b=>[b.skill,b.tecla])),fases=[...S.fases].sort((x,y)=>x.de-y.de);
-  const agora=S.fases.find(f=>f.atual),fase=fases.find(f=>f.de===faseVista)||agora,eAtual=fase===agora,nomes=fase?fase.skills:[],extra=eAtual?S.barra.filter(b=>!nomes.some(s=>s.nome===b.skill)).map(b=>({nome:b.skill,supports:[],pode:true})):[];
-  const sup=(s,x)=>{const k=s.nome+'|'+x,d=S.supports[x],tem=!!S.tenho[k],txt=`${e(x)}${d?`<br><span class="fraco">${d[0]}${d[1]?' · '+L('Uncut nível {n}',{n:d[1]}):''}</span>`:''}`;return eAtual&&s.pode?`<li class="${tem?'sim':''}"><button id="t-${e(k)}" aria-pressed="${tem}" aria-label="${e(x)}" ${ac({a:'tenho',k,v:!tem})}>${im(x)}</button>${txt}</li>`:`<li><span class="bola">${im(x)}</span>${txt}</li>`};
-  const mostra=[...nomes,...extra].filter(s=>s.pode||!eAtual||!S.cfg.so_agora),faltam=nomes.length+extra.length-mostra.length;
-  const elo=s=>`<div class="elo ${S.tenho[s.nome]?'tem':''}"><button class="gema" id="t-${e(s.nome)}" aria-pressed="${!!S.tenho[s.nome]}" aria-label="${e(s.nome)}" ${eAtual&&s.pode?ac({a:'tenho',k:s.nome,v:!S.tenho[s.nome]}):'disabled'}>${im(gema(s.nome))}</button>
-    <div><h3>${e(s.nome)}</h3>${!s.pode?`<div class="aqui" style="font-size:13.5px">${so(s)}</div>`:eAtual?`<div class="campos">${T[s.nome]?`<select id="b-${e(s.nome)}" data-barra="${e(s.nome)}" aria-label="${e(L('Tecla de {x}',{x:s.nome}))}">${S.teclas_jogo.map(t=>`<option value="${e(t)}" ${t===T[s.nome]?'selected':''}>${e(L(t))}</option>`).join('')}</select>`:''}<label>${L('nível')} <input type="number" id="g-${e(s.nome)}" min="0" max="20" value="${S.nivel_gem[s.nome]||''}" data-gem="${e(s.nome)}" aria-label="${e(L('Nível da gem {x}',{x:s.nome}))}"></label></div>${S.cfg.explicar&&S.tenho[s.nome]&&!S.nivel_gem[s.nome]?`<div class="aqui" style="font-size:13.5px">${L('Escreve o nível para eu saber quando subir.')}</div>`:''}${S.extra[s.nome]&&S.nivel_gem[s.nome]?`<div class="fraco">${L('no jogo {n}',{n:S.nivel_gem[s.nome]+S.extra[s.nome]})}</div>`:''}`:''}${s.nota?`<div class="fraco">${e(s.nota)}</div>`:''}</div>
-    ${s.supports.length?`<ol class="liga ${eAtual?'':'ver'}">${s.supports.map(x=>sup(s,x)).join('')}</ol>`:`<span class="fraco">${L('nenhum support pedido')}</span>`}</div>`;
-  return `<h2>${L('Onde pôr cada skill, ao nível {n}',{n:S.jogo.nivel})}</h2>
-  ${barraSkills(teclasUsadas(),true)}
-  <p class="fraco">${L('Se a tecla já fizer outra coisa no jogo, por exemplo apanhar itens do chão, muda-a nas opções do jogo. Uma skill "sem tecla" fica sempre ligada.')}</p>
-  <section><h2>${L('A fazer nas skills')}</h2>${S.cfg.explicar&&S.com_botao.length?`<p class="fraco">${L('Criar uma skill: botão direito na Uncut Skill Gem e escolhe a skill. Pôr um support: botão direito na Uncut Support Gem, escolhe o support e a skill onde fica.')}</p>`:''}${S.tarefas_skills.length?`<ul class="dicas">${S.tarefas_skills.map(t=>`<li class="tarefa">${quadro(S.imgs[t])}<span style="flex:1">${e(t)}</span>${S.com_botao.includes(t)?`<button ${ac({a:'fiz',t})}>${L('Já fiz')}</button>`:''}</li>`).join('')}</ul>`:`<p class="fraco">${L('Nada a fazer com o que tens. Quando apanhares uma gem que sirva, aparece aqui.')}</p>`}</section>
-  <section><h2>${L('As tuas skills e os supports ligados a elas')}</h2>${fases.length>1&&!S.cfg.so_agora?`<ol class="fases">${fases.map(f=>`<li class="${f.atual?'passou atual':f.ate<S.jogo.nivel?'passou':''}"><button data-fase="${f.de}" aria-pressed="${f===fase}"><b>${L('Níveis {a} a {b}',{a:f.de,b:f.ate})}</b>${f.atual?` <span class="aqui">${L('agora')}</span>`:''}<span class="icones">${f.skills.map(s=>im(gema(s.nome))).join('')}</span></button></li>`).join('')}</ol>`:''}
-  <p class="fraco">${eAtual?S.cfg.explicar?L('Carrega na imagem de cada skill ou support que já tens no jogo: fica dourado. Depois escreve o nível da gem, que aparece no jogo.'):L('Carrega na imagem de cada skill ou support que já tens no jogo: fica dourado. A importação do Path of Building faz isto por ti. No nível escreve só o da gem, sem o que vem de "Global Modifier".'):L('É assim que a build fica nesses níveis. Só podes marcar o que tens nos níveis de agora.')}</p>
-  ${mostra.map(elo).join('')}${faltam?`<p class="fraco">${L('Mais {n} aparecem aqui quando tiveres nível para elas.',{n:faltam})}</p>`:''}</section>
-  ${S.espera.length?`<section><h2>${L('À espera de atributos')}</h2><ul class="lista">${S.espera.map(x=>`<li>${e(x.t)}</li>`).join('')}</ul><p>${[S.espera[0].a].map(a=>L('No próximo nó Attribute da árvore escolhe {x}.',{x:{Str:'Strength',Dex:'Dexterity',Int:'Intelligence'}[a]})).join(' ')} ${L('Também podes trocar um nó Attribute que já tenhas, com ouro, no The Hooded One.')}</p></section>`:''}
-  ${avancado(L('Mais: Path of Building, atributos e ordem das gems'),`<section><h2>${L('Atualizar pelo Path of Building')}</h2><p>${S.pob?L('Última importação, {x}',{x:e(S.pob)}):L('Ainda sem nenhuma importação.')}</p><p class="fraco">${L('No Path of Building: abre a tua build, separador Import/Export Build, importa a árvore e depois os itens e skills, e grava com Ctrl+S. Equipamento, skills e atributos mudam aqui sozinhos em poucos segundos.')}</p></section>
-  <section><h2>${L('Os teus atributos')}</h2><div class="faixa">${['Str','Dex','Int'].map(k=>`<label for="a-${k}"><abbr title="${{Str:'Strength',Dex:'Dexterity',Int:'Intelligence'}[k]}">${k}</abbr></label><input type="number" id="a-${k}" min="0" max="999" value="${S.atr[k]||''}" data-atr="${k}"><span class="fraco">${L('supports usam {n}',{n:S.atr_usado[k]})}</span>`).join('')}</div><p class="fraco">${L('Copia-os do ecrã da personagem (C). Cada support pede mais 5 do seu atributo, e os pedidos somam-se.')}</p></section>
-  <section><h2>${L('Gastar Uncut Skill Gems')}</h2><p>${L('Ao teu nível podes usar até ao nível {n}.',{n:S.gems.max})}${S.gems.max_atr!=null&&S.gems.max_atr<S.gems.max?' '+L('Com {v} de {a}, essas gems só até ao nível {n}.',{v:S.gems.tem,a:S.gems.atr,n:S.gems.max_atr}):''} ${L('Ordem: {x}.',{x:S.gems.prioridade.map(e).join(', ')})}</p><p class="fraco">${e(S.gems.nao)}</p></section>
-  <p class="fraco">${L('Em cada support vês o atributo e o nível de Uncut Support Gem que pede. O terceiro support de uma skill precisa de uma Lesser Jeweller\'s Orb.')}</p>`)}
+  if(!S.home.steps[0][1])return noBuild();
+  const T=Object.fromEntries(S.skill_bar.map(b=>[b.skill,b.key_name])),phases=[...S.phases].sort((x,y)=>x.start-y.start);
+  const now=S.phases.find(f=>f.current),phase=phases.find(f=>f.start===phaseShown)||now,eAtual=phase===now,names=phase?phase.skills:[],extra=eAtual?S.skill_bar.filter(b=>!names.some(s=>s.name===b.skill)).map(b=>({name:b.skill,supports:[],can:true})):[];
+  const sup=(s,x)=>{const k=s.name+'|'+x,d=S.supports[x],has=!!S.owned[k],txt=`${e(x)}${d?`<br><span class="weak">${d[0]}${d[1]?' · '+L('Uncut level {n}',{n:d[1]}):''}</span>`:''}`;return eAtual&&s.can?`<li class="${has?'yes':''}"><button id="t-${e(k)}" aria-pressed="${has}" aria-label="${e(x)}" ${ac({a:'owned',k,v:!has})}>${im(x)}</button>${txt}</li>`:`<li><span class="ball">${im(x)}</span>${txt}</li>`};
+  const shows=[...names,...extra].filter(s=>s.can||!eAtual||!S.cfg.only_now),missing_ones=names.length+extra.length-shows.length;
+  const chain=s=>`<div class="chain ${S.owned[s.name]?'has':''}"><button class="gem_icon" id="t-${e(s.name)}" aria-pressed="${!!S.owned[s.name]}" aria-label="${e(s.name)}" ${eAtual&&s.can?ac({a:'owned',k:s.name,v:!S.owned[s.name]}):'disabled'}>${im(gem_icon(s.name))}</button>
+    <div><h3>${e(s.name)}</h3>${!s.can?`<div class="here" style="font-size:13.5px">${only(s)}</div>`:eAtual?`<div class="fields">${T[s.name]?`<select id="b-${e(s.name)}" data-skill_bar="${e(s.name)}" aria-label="${e(L('Key for {x}',{x:s.name}))}">${S.game_keys.map(t=>`<option value="${e(t)}" ${t===T[s.name]?'selected':''}>${e(L(t))}</option>`).join('')}</select>`:''}<label>${L('level')} <input type="number" id="g-${e(s.name)}" min="0" max="20" value="${S.gem_level[s.name]||''}" data-gem="${e(s.name)}" aria-label="${e(L('Gem level of {x}',{x:s.name}))}"></label></div>${S.cfg.explain&&S.owned[s.name]&&!S.gem_level[s.name]?`<div class="here" style="font-size:13.5px">${L('Type the level so I know when to upgrade it.')}</div>`:''}${S.extra[s.name]&&S.gem_level[s.name]?`<div class="weak">${L('{n} in game',{n:S.gem_level[s.name]+S.extra[s.name]})}</div>`:''}`:''}${s.note_text?`<div class="weak">${e(s.note_text)}</div>`:''}</div>
+    ${s.supports.length?`<ol class="league ${eAtual?'':'view'}">${s.supports.map(x=>sup(s,x)).join('')}</ol>`:`<span class="weak">${L('no supports asked for')}</span>`}</div>`;
+  return `<h2>${L('Where to put each skill, at level {n}',{n:S.game.level})}</h2>
+  ${skillBarView(teclasUsadas(),true)}
+  <p class="weak">${L('If the key already does something else in the game, such as picking up items, change it in the game\'s options. A skill with "no key" is always on.')}</p>
+  <section><h2>${L('Skill tasks')}</h2>${S.cfg.explain&&S.with_button.length?`<p class="weak">${L('Create a skill: right-click the Uncut Skill Gem and pick the skill. Add a support: right-click the Uncut Support Gem, pick the support and the skill it goes in.')}</p>`:''}${S.skill_tasks.length?`<ul class="tips">${S.skill_tasks.map(t=>`<li class="task">${frame(S.imgs[t])}<span style="flex:1">${e(t)}</span>${S.with_button.includes(t)?`<button ${ac({a:'done_it',t})}>${L('Done')}</button>`:''}</li>`).join('')}</ul>`:`<p class="weak">${L('Nothing to do with what you have. When you pick up a gem that helps, it shows here.')}</p>`}</section>
+  <section><h2>${L('Your skills and the supports linked to them')}</h2>${phases.length>1&&!S.cfg.only_now?`<ol class="phases">${phases.map(f=>`<li class="${f.current?'passed current':f.until<S.game.level?'passed':''}"><button data-phase="${f.start}" aria-pressed="${f===phase}"><b>${L('Levels {a} to {b}',{a:f.start,b:f.until})}</b>${f.current?` <span class="here">${L('now')}</span>`:''}<span class="icons">${f.skills.map(s=>im(gem_icon(s.name))).join('')}</span></button></li>`).join('')}</ol>`:''}
+  <p class="weak">${eAtual?S.cfg.explain?L('Click the picture of each skill or support you already have in the game: it turns gold. Then type the gem\'s level, shown in the game.'):L('Click the picture of each skill or support you already have in the game: it turns gold. Importing from Path of Building does this for you. For the level, enter only the gem\'s own, without what comes from "Global Modifier".'):L('This is how the build looks at those levels. You can only mark what you have for your current levels.')}</p>
+  ${shows.map(chain).join('')}${missing_ones?`<p class="weak">${L('{n} more will show up here once you\'re high enough level.',{n:missing_ones})}</p>`:''}</section>
+  ${S.waiting.length?`<section><h2>${L('Waiting for attributes')}</h2><ul class="item_list">${S.waiting.map(x=>`<li>${e(x.t)}</li>`).join('')}</ul><p>${[S.waiting[0].a].map(a=>L('At the next Attribute node on the tree, choose {x}.',{x:{Str:'Strength',Dex:'Dexterity',Int:'Intelligence'}[a]})).join(' ')} ${L('You can also change an Attribute node you already have, for gold, at The Hooded One.')}</p></section>`:''}
+  ${advanced(L('More: Path of Building, attributes and gem order'),`<section><h2>${L('Update from Path of Building')}</h2><p>${S.pob?L('Last import, {x}',{x:e(S.pob)}):L('Nothing imported yet.')}</p><p class="weak">${L('In Path of Building: open your build, go to the Import/Export Build tab, import the tree and then the items and skills, and save with Ctrl+S. Gear, skills and attributes update here on their own within a few seconds.')}</p></section>
+  <section><h2>${L('Your attributes')}</h2><div class="strip">${['Str','Dex','Int'].map(k=>`<label for="a-${k}"><abbr title="${{Str:'Strength',Dex:'Dexterity',Int:'Intelligence'}[k]}">${k}</abbr></label><input type="number" id="a-${k}" min="0" max="999" value="${S.attr[k]||''}" data-attr="${k}"><span class="weak">${L('supports use {n}',{n:S.used_attrs[k]})}</span>`).join('')}</div><p class="weak">${L('Copy them from the character screen (C). Each support asks for 5 more of its attribute, and the requirements add up.')}</p></section>
+  <section><h2>${L('Spending Uncut Skill Gems')}</h2><p>${L('At your level you can use gems up to level {n}.',{n:S.gems.max})}${S.gems.max_attr!=null&&S.gems.max_attr<S.gems.max?' '+L('With {v} {a}, those gems only up to level {n}.',{v:S.gems.has,a:S.gems.attr,n:S.gems.max_attr}):''} ${L('Order: {x}.',{x:S.gems.priority.map(e).join(', ')})}</p><p class="weak">${e(S.gems.no)}</p></section>
+  <p class="weak">${L('Each support shows its attribute and the Uncut Support Gem level it needs. The third support on a skill needs a Lesser Jeweller\'s Orb.')}</p>`)}
 `},
 bonus(){
-  const at=[...new Set(S.bonus.map(b=>b.ato))];
-  return `<h2>${L('Bónus permanentes')}</h2><p>${L('Dão pontos, resistência, vida ou Spirit para sempre. O jogo não te avisa se saltares um. Confirma os que já fizeste.')}</p>
-  ${S.personagens.length>1?`<section><h2>${L('Em cada personagem')}</h2><table><tr><th>${L('Personagem')}</th><th>${L('Bónus')}</th><th>${L('Ascendência')}</th><th>${L('Ficou para trás')}</th></tr>${S.personagens.map(p=>`<tr><td><b>${e(p.nome)}</b>${p.atual?` <span class="aqui">${L('agora')}</span>`:''}<br><span class="fraco">${e(p.classe)}, ${L('Nível {n}',{n:p.nivel})}</span></td><td class="n">${p.feitos}/${p.total}</td><td class="n">${p.asc}/8</td><td>${p.faltam.length?`<details><summary>${p.faltam.length}</summary><ul class="lista">${p.faltam.map(x=>`<li>${e(x)}</li>`).join('')}</ul></details>`:'0'}</td></tr>`).join('')}</table></section>`:''}
-  <section><h2>${L('Pontos da ascendência')}</h2><ul class="lista">${S.asc_passos.map(([n,x])=>{const tem=S.personagens.find(p=>p.atual)?.asc||0;return `<li class="${tem>=n?'feito':''}"><b>${L('Pontos {a} e {b}',{a:n-1,b:n})}</b>${tem>=n?`, ${L('feito')}`:''}<br><span class="fraco">${e(x)}</span></li>`}).join('')}</ul></section>
-  ${at.map(a=>`<section><h2>${L('Ato {n}',{n:a})}</h2>${!S.cfg.so_agora&&S.bonus.some(b=>b.ato===a&&!b.feito&&a<=S.jogo.ato)?`<button class="p" ${ac({a:'bonus_ato',ato:a})}>${L('Já fiz todos')}</button>`:''}<ul class="lista">${S.bonus.filter(b=>b.ato===a).map(b=>`<li><label class="marca ${b.feito?'feito':''}"><input type="checkbox" ${b.feito?'checked':''} ${ac({a:'bonus',id:b.id,v:!b.feito})}><span><b>${e(b.da)}</b><br>${e(b.como)} <span class="${b.aqui?'aqui':'fraco'}">${e(b.zona)}${b.aqui?', '+L('estás aqui'):b.pelo_log?', '+L('confirmado pelo jogo'):b.visitada&&!b.feito?', '+L('já lá passaste'):''}</span>${b.onde&&!b.feito?`<br><span class="fraco">${e(b.onde)}</span>`:''}</span></label></li>`).join('')}</ul></section>`).join('')}`},
-guia(){return `${S.guia.map(guia).join('')}<section><details><summary>${L('Palavras do jogo')}</summary><ul class="lista" style="margin-top:10px">${S.glossario.map(([t,,x])=>`<li><b>${e(t)}</b><br><span class="fraco">${e(x)}</span></li>`).join('')}</ul></details></section><section><h2>${L('Pesquisar nos vendedores e no stash')}</h2><p class="fraco">${L('Copia e cola na caixa de pesquisa do jogo: os itens que servem ficam destacados. Não testei estas pesquisas dentro do jogo.')}</p><ul class="lista">${S.pesquisas.map(([t,x])=>`<li class="faixa" style="margin:0"><span>${e(t)}</span><code>${e(x)}</code><button class="p" data-copiar="${e(x)}">${L('Copiar')}</button></li>`).join('')}</ul></section><section><h2>${L('Fontes')}</h2><ul class="lista">${S.fontes.map(([t,u])=>`<li><a href="${e(u)}" target="_blank" rel="noopener">${e(t)}</a></li>`).join('')}${S.build.link?`<li><a href="${e(S.build.link)}" target="_blank" rel="noopener">Planner: ${e(S.build.nome)}</a></li>`:''}</ul></section>`},
-opcoes(){
-  const s=k=>`<select id="op-${k}" data-cfg="${k}">${S.teclas.filter(t=>k!=='apanhar'||t!=='Mouse 3'||S.cfg[k]===t).map(t=>`<option value="${e(t)}" ${S.cfg[k]===t?'selected':''}>${e(t)||L('nenhum')}</option>`).join('')}</select>`;
-  const escolha=(k,t,o)=>`<label for="op-${k}">${t}</label><select id="op-${k}" data-cfg="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${S.cfg[k]===v?'selected':''}>${x}</option>`).join('')}</select>`;
-  return `<h2>${L('Opções')}</h2><section class="faixa"><label for="op-lingua">${S.lingua==='en'?'Language':L('Língua')+' / Language'}</label><select id="op-lingua" data-lingua="1">${Object.entries(S.linguas).map(([k,v])=>`<option value="${e(k)}" ${k===S.lingua?'selected':''}>${e(v)}</option>`).join('')}</select></section>
-  <section><h2>${L('Quanto já jogaste Path of Exile?')}</h2>${niveis()}</section>
-  <section><h2>${L('Ajuda ao teu gosto')}</h2>${[['explicar',L('Explicar as palavras do jogo e onde se faz cada coisa')],['so_agora',L('Mostrar só o que já posso usar')],['curtos',L('Avisos curtos por cima do jogo')]].map(([k,t])=>`<label class="marca" style="margin-top:6px"><input type="checkbox" id="op-${k}" ${S.cfg[k]?'checked':''} ${ac({a:'cfg',k,v:!S.cfg[k]})}><span>${t}</span></label>`).join('')}
-  <div class="faixa" style="margin-top:14px">${escolha('bosses',L('Dicas de bosses'),{todos:L('todos'),principais:L('sem os opcionais'),nenhum:L('nenhum')})}${escolha('duracao',L('Duração dos avisos'),{curta:L('curta'),normal:L('normal'),longa:L('longa')})}</div>
-  <h3 style="margin:16px 0 4px">${L('Lembrete por cima do jogo')}</h3><p class="fraco">${L('Um cartão pequeno com o que fazer na zona, os bónus e como lutar com o boss. Na cidade passa para cima, ao centro, para não tapar o stash nem os vendedores.')}</p>
-  <div class="faixa">${escolha('lembrete',L('Mostrar'),{sempre:L('enquanto estou na zona'),breve:L('só 20 segundos'),nunca:L('nunca')})}${escolha('lugar',L('Sítio'),{esquerda:L('à esquerda'),direita:L('à direita'),cima:L('em cima'),baixo:L('em baixo')})}<button class="p" ${ac({a:'mostrar_lembrete'})}>${L('Ver onde fica')}</button></div>
-  ${S.cfg.so_agora?'':`<h3 style="margin:16px 0 4px"><label for="perigos">${L('Mods de mapas que quero evitar')}</label></h3><p class="fraco">${L('Em inglês, separados por vírgulas. Quando copiares uma Waystone, digo-te quais tem.')}</p><input type="text" id="perigos" data-perigos="1" value="${e(S.cfg.perigos)}" style="width:100%">`}
-  <h3 style="margin:16px 0 4px">${L('Avisar por cima do jogo')}</h3>${Object.entries(AVISOS).map(([k,t])=>`<label class="marca" style="margin-top:6px"><input type="checkbox" id="av-${k}" ${S.cfg.avisos[k]?'checked':''} ${ac({a:'aviso',k,v:!S.cfg.avisos[k]})}><span>${L(t)}</span></label>`).join('')}</section>
-  <section><label class="marca"><input type="checkbox" ${S.cfg.ativo?'checked':''} ${ac({a:'cfg',k:'ativo',v:!S.cfg.ativo})}><span>${L('Usar os botões do rato dentro do jogo')}</span></label></section>
-  <section class="faixa"><label for="op-apanhar">${L('Apanhar item')}</label>${s('apanhar')}<label for="op-mudar">${L('Mudar de modo')}</label>${s('mudar')}<label for="op-esconder">${L('Esconder e mostrar')}</label>${s('esconder')}${[['apanhar','Apanhar item'],['mudar','Mudar de modo'],['esconder','Esconder e mostrar']].filter(([k])=>!S.cfg[k]).map(([,t])=>`<span class="aqui" role="status">${L('{x}: sem tecla.',{x:L(t)})}</span>`).join('')}</section>
-  <section><p>${L('Cada clique carrega uma vez no atalho de copiar do jogo. As regras da GGG permitem uma ação por clique. A aplicação não faz mais nada dentro do jogo, não clica por ti e não lê a memória dele.')}</p>
-  <p>${L('Não escolhas uma tecla que já uses no jogo. O Mouse 3 (roda) costuma ter uma skill.')}</p>
-  <p>${L('Ctrl+C e Ctrl+Alt+C continuam a funcionar com os botões desligados.')}</p>
-  <p>${L('Quando copias um item com o jogo à frente, leio a área de transferência uma vez para o avaliar. O que não for um item é ignorado e não é guardado.')}</p></section>
-  <section><p class="fraco">${L('O registo do jogo está em {x}: leio-o para saber o teu nível, zona e pontos gastos. Não sai do computador.',{x:e(S.jogo.log_caminho)})}</p><p class="fraco">${L('Guardo cópias dos teus dados durante 7 dias, na mesma pasta.')}</p><button class="p" ${ac({a:'abrir_pasta'})}>${L('Abrir a pasta dos dados')}</button></section>
-  <section><h2>${L('Preços e imagens')}</h2><label class="marca"><input type="checkbox" id="op-precos" ${S.cfg.precos?'checked':''} ${ac({a:'cfg',k:'precos',v:!S.cfg.precos})}><span>${L('Mostrar quanto valem os únicos e os materiais')}</span></label><label class="marca" style="margin-top:6px"><input type="checkbox" id="op-imagens" ${S.cfg.imagens?'checked':''} ${ac({a:'cfg',k:'imagens',v:!S.cfg.imagens})}><span>${L('Mostrar as imagens dos itens e das skills')}</span></label>
-  <p class="fraco" style="margin-top:8px">${L('Os preços vêm do poe2scout.com, de 4 em 4 horas, e as imagens do projeto RePoE. Cada imagem é pedida uma vez e fica guardada: esse site só fica a saber que imagens foram pedidas.')}</p>
-  ${S.cfg.precos&&S.precos.ligas.length?`<div class="faixa"><label for="op-liga">${L('Liga dos preços')}</label><select id="op-liga" data-liga="1">${S.precos.ligas.map(x=>`<option ${x===S.precos.liga?'selected':''}>${e(x)}</option>`).join('')}</select><button class="p" ${S.precos.a_procurar?'disabled':''} ${ac({a:'precos'})}>${S.precos.a_procurar?L('A procurar'):L('Procurar agora')}</button></div>`:''}</section>
-  <section><h2>${L('Dados do jogo')}</h2><label class="marca"><input type="checkbox" id="op-atualizar" ${S.cfg.atualizar?'checked':''} ${ac({a:'cfg',k:'atualizar',v:!S.cfg.atualizar})}><span>${L('Procurar dados novos uma vez por dia')}</span></label><p class="fraco" style="margin-top:8px">${L('Skills, supports e árvore vêm do Path of Building, no GitHub. Não envio os teus itens nem a tua personagem.')}</p>
-  <div class="faixa"><span>${L('Versão {x}.',{x:e(S.jogo_dados.versao)})} ${S.jogo_dados.quando?L('Última procura: {x}.',{x:e(S.jogo_dados.quando)}):''} ${S.jogo_dados.falhou?`<span class="aqui">${L('A última procura falhou. Continuo com os dados que tenho.')}</span>`:''}</span><button class="p" ${S.jogo_dados.a_procurar?'disabled':''} ${ac({a:'atualizar'})}>${S.jogo_dados.a_procurar?L('A procurar'):L('Procurar agora')}</button></div></section>
-  <section><h2>${L('Fechar')}</h2><p class="fraco">${L('Se fechares só a janela com o jogo aberto, os avisos continuam por cima dele e o computador fica mais leve.')}</p><button data-sair="1">${L('Fechar tudo')}</button></section>`}
+  const at=[...new Set(S.bonus.map(b=>b.act))];
+  return `<h2>${L('Permanent bonuses')}</h2><p>${L('They give points, resistance, life or Spirit forever. The game doesn\'t warn you if you skip one. Confirm the ones you\'ve done.')}</p>
+  ${S.characters.length>1?`<section><h2>${L('On each character')}</h2><table><tr><th>${L('Character')}</th><th>${L('Bonuses')}</th><th>${L('Ascendancy')}</th><th>${L('Left behind')}</th></tr>${S.characters.map(p=>`<tr><td><b>${e(p.name)}</b>${p.current?` <span class="here">${L('now')}</span>`:''}<br><span class="weak">${e(p.char_class)}, ${L('Level {n}',{n:p.level})}</span></td><td class="n">${p.done_ids}/${p.total}</td><td class="n">${p.asc}/8</td><td>${p.missing_ones.length?`<details><summary>${p.missing_ones.length}</summary><ul class="item_list">${p.missing_ones.map(x=>`<li>${e(x)}</li>`).join('')}</ul></details>`:'0'}</td></tr>`).join('')}</table></section>`:''}
+  <section><h2>${L('Ascendancy points')}</h2><ul class="item_list">${S.asc_steps.map(([n,x])=>{const has=S.characters.find(p=>p.current)?.asc||0;return `<li class="${has>=n?'done':''}"><b>${L('Points {a} and {b}',{a:n-1,b:n})}</b>${has>=n?`, ${L('done')}`:''}<br><span class="weak">${e(x)}</span></li>`}).join('')}</ul></section>
+  ${at.map(a=>`<section><h2>${L('Act {n}',{n:a})}</h2>${!S.cfg.only_now&&S.bonus.some(b=>b.act===a&&!b.done&&a<=S.game.act)?`<button class="p" ${ac({a:'act_bonus',act:a})}>${L('I\'ve done them all')}</button>`:''}<ul class="item_list">${S.bonus.filter(b=>b.act===a).map(b=>`<li><label class="mark ${b.done?'done':''}"><input type="checkbox" ${b.done?'checked':''} ${ac({a:'bonus',id:b.id,v:!b.done})}><span><b>${e(b.gives)}</b><br>${e(b.how)} <span class="${b.here?'here':'weak'}">${e(b.zone)}${b.here?', '+L('you are here'):b.from_log?', '+L('confirmed by the game'):b.visited&&!b.done?', '+L('you\'ve been there'):''}</span>${b.where&&!b.done?`<br><span class="weak">${e(b.where)}</span>`:''}</span></label></li>`).join('')}</ul></section>`).join('')}`},
+guide(){return `${S.guide.map(guide).join('')}<section><details><summary>${L('Game words')}</summary><ul class="item_list" style="margin-top:10px">${S.glossary.map(([t,,x])=>`<li><b>${e(t)}</b><br><span class="weak">${e(x)}</span></li>`).join('')}</ul></details></section><section><h2>${L('Search at vendors and in the stash')}</h2><p class="weak">${L('Copy and paste into the game\'s search box: matching items light up. I haven\'t tested these searches in the game.')}</p><ul class="item_list">${S.searches.map(([t,x])=>`<li class="strip" style="margin:0"><span>${e(t)}</span><code>${e(x)}</code><button class="p" data-copy_keys="${e(x)}">${L('Copy')}</button></li>`).join('')}</ul></section><section><h2>${L('Sources')}</h2><ul class="item_list">${S.sources.map(([t,u])=>`<li><a href="${e(u)}" target="_blank" rel="noopener">${e(t)}</a></li>`).join('')}${S.build.link?`<li><a href="${e(S.build.link)}" target="_blank" rel="noopener">Planner: ${e(S.build.name)}</a></li>`:''}</ul></section>`},
+options(){
+  const s=k=>`<select id="op-${k}" data-cfg="${k}">${S.keys_used.filter(t=>k!=='pickup'||t!=='Mouse 3'||S.cfg[k]===t).map(t=>`<option value="${e(t)}" ${S.cfg[k]===t?'selected':''}>${e(t)||L('none')}</option>`).join('')}</select>`;
+  const picker=(k,t,o)=>`<label for="op-${k}">${t}</label><select id="op-${k}" data-cfg="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${S.cfg[k]===v?'selected':''}>${x}</option>`).join('')}</select>`;
+  return `<h2>${L('Options')}</h2><section class="strip"><label for="op-language">${S.language==='en'?'Language':L('Language')+' / Language'}</label><select id="op-language" data-language="1">${Object.entries(S.languages).map(([k,v])=>`<option value="${e(k)}" ${k===S.language?'selected':''}>${e(v)}</option>`).join('')}</select></section>
+  <section><h2>${L('How much Path of Exile have you played?')}</h2>${levels()}</section>
+  <section><h2>${L('Help, your way')}</h2>${[['explain',L('Explain the game\'s words and where each thing is done')],['only_now',L('Only show what I can already use')],['short_texts',L('Short messages over the game')]].map(([k,t])=>`<label class="mark" style="margin-top:6px"><input type="checkbox" id="op-${k}" ${S.cfg[k]?'checked':''} ${ac({a:'cfg',k,v:!S.cfg[k]})}><span>${t}</span></label>`).join('')}
+  <div class="strip" style="margin-top:14px">${picker('bosses',L('Boss tips'),{all:L('all'),main_ones:L('without the optional ones'),none:L('none')})}${picker('duration',L('How long messages stay'),{short:L('short'),normal:L('normal'),long:L('long')})}</div>
+  <h3 style="margin:16px 0 4px">${L('Reminder over the game')}</h3><p class="weak">${L('A small card with what to do in the zone, the bonuses and how to fight the boss. In town it moves to the top centre, so it doesn\'t cover the stash or the vendors.')}</p>
+  <div class="strip">${picker('reminder',L('Show'),{always:L('while I\'m in the zone'),brief:L('only 20 seconds'),never:L('never')})}${picker('place',L('Place'),{left:L('on the left'),right:L('on the right'),top:L('at the top'),bottom:L('at the bottom')})}<button class="p" ${ac({a:'show_reminder'})}>${L('See where it goes')}</button></div>
+  ${S.cfg.only_now?'':`<h3 style="margin:16px 0 4px"><label for="dangers">${L('Map mods I want to avoid')}</label></h3><p class="weak">${L('In English, separated by commas. When you copy a Waystone, I tell you which ones it has.')}</p><input type="text" id="dangers" data-dangers="1" value="${e(S.cfg.dangers)}" style="width:100%">`}
+  <h3 style="margin:16px 0 4px">${L('Show over the game')}</h3>${Object.entries(MESSAGE_KINDS).map(([k,t])=>`<label class="mark" style="margin-top:6px"><input type="checkbox" id="av-${k}" ${S.cfg.messages[k]?'checked':''} ${ac({a:'message',k,v:!S.cfg.messages[k]})}><span>${L(t)}</span></label>`).join('')}</section>
+  <section><label class="mark"><input type="checkbox" ${S.cfg.active?'checked':''} ${ac({a:'cfg',k:'active',v:!S.cfg.active})}><span>${L('Use the mouse buttons inside the game')}</span></label></section>
+  <section class="strip"><label for="op-pickup">${L('Pick up item')}</label>${s('pickup')}<label for="op-switch">${L('Change mode')}</label>${s('switch')}<label for="op-hide_key">${L('Hide and show')}</label>${s('hide_key')}${[['pickup','Pick up item'],['switch','Change mode'],['hide_key','Hide and show']].filter(([k])=>!S.cfg[k]).map(([,t])=>`<span class="here" role="status">${L('{x}: no key set.',{x:L(t)})}</span>`).join('')}</section>
+  <section><p>${L('Each click triggers the game\'s copy shortcut once. GGG\'s rules allow one action per click. The app does nothing else inside the game, doesn\'t click for you and doesn\'t read its memory.')}</p>
+  <p>${L('Don\'t choose a key you already use in the game. Mouse 3 (wheel) usually has a skill on it.')}</p>
+  <p>${L('Ctrl+C and Ctrl+Alt+C keep working with the buttons turned off.')}</p>
+  <p>${L('When you copy an item with the game in front, I read the clipboard once to judge it. Anything that isn\'t an item is ignored and not saved.')}</p></section>
+  <section><p class="weak">${L('Your game log is at {x}: I read it for your level, zone and points spent. It never leaves your computer.',{x:e(S.game.log_path)})}</p><p class="weak">${L('I keep copies of your data for 7 days, in the same folder.')}</p><button class="p" ${ac({a:'open_folder'})}>${L('Open the data folder')}</button></section>
+  <section><h2>${L('Prices and pictures')}</h2><label class="mark"><input type="checkbox" id="op-prices" ${S.cfg.prices?'checked':''} ${ac({a:'cfg',k:'prices',v:!S.cfg.prices})}><span>${L('Show what uniques and materials are worth')}</span></label><label class="mark" style="margin-top:6px"><input type="checkbox" id="op-pictures" ${S.cfg.pictures?'checked':''} ${ac({a:'cfg',k:'pictures',v:!S.cfg.pictures})}><span>${L('Show pictures of items and skills')}</span></label>
+  <p class="weak" style="margin-top:8px">${L('Prices come from poe2scout.com, every 4 hours, and pictures from the RePoE project. Each picture is requested once and then kept: that site only learns which pictures were asked for.')}</p>
+  ${S.cfg.prices&&S.prices.leagues.length?`<div class="strip"><label for="op-league">${L('League for prices')}</label><select id="op-league" data-league="1">${S.prices.leagues.map(x=>`<option ${x===S.prices.league?'selected':''}>${e(x)}</option>`).join('')}</select><button class="p" ${S.prices.searching?'disabled':''} ${ac({a:'prices'})}>${S.prices.searching?L('Checking'):L('Check now')}</button></div>`:''}</section>
+  <section><h2>${L('Game data')}</h2><label class="mark"><input type="checkbox" id="op-update" ${S.cfg.update?'checked':''} ${ac({a:'cfg',k:'update',v:!S.cfg.update})}><span>${L('Check for new data once a day')}</span></label><p class="weak" style="margin-top:8px">${L('Skills, supports and the tree come from Path of Building, on GitHub. Your items and character are never sent.')}</p>
+  <div class="strip"><span>${L('Version {x}.',{x:e(S.game_data.version)})} ${S.game_data.fetched_at?L('Last check: {x}.',{x:e(S.game_data.fetched_at)}):''} ${S.game_data.failed?`<span class="here">${L('The last check failed. I keep using the data I have.')}</span>`:''}</span><button class="p" ${S.game_data.searching?'disabled':''} ${ac({a:'update'})}>${S.game_data.searching?L('Checking'):L('Check now')}</button></div></section>
+  <section><h2>${L('Close')}</h2><p class="weak">${L('If you close only this window while the game is open, the messages keep showing and your computer has less to do.')}</p><button data-quit_app="1">${L('Close everything')}</button></section>`}
 };
-const guia=g=>{
-  const todos=[...new Set((g.niveis||[]).map(x=>x[0]))],niveis=todos.slice(Math.max(0,todos.filter(x=>x<=S.jogo.nivel).length-1)),segue=niveis.find(x=>x>S.jogo.nivel);  // of the ones already passed, only the last matters
-  return `<section><h2>${e(g.titulo)}</h2><div class="tema ${g.arte?'':'simples'}">${g.arte?`<img src="/art/${e(g.arte)}.webp" alt="">`:''}<div>${g.linhas.length?`<ul class="dicas">${g.linhas.map(l=>`<li>${quadro(S.imgs[l])}<span>${e(l)}</span></li>`).join('')}</ul>`:''}${g.falta?.length?`<p class="fraco">${L('Ainda não tens: {x}. Até lá, joga sem essa parte.',{x:g.falta.map(e).join(', ')})}</p>`:''}
-  ${niveis.length?`<p class="fraco">${L('Ao chegar a cada nível, procura isto nos vendedores.')}</p><ol class="compras">${niveis.map(x=>`<li class="${x<=S.jogo.nivel?'passou':x===segue?'segue':''}"><span class="num">${x}</span>${g.niveis.filter(y=>y[0]===x).map(y=>`<div class="coisa">${quadro(y[2])}<span>${e(y[1])}</span></div>`).join('')}</li>`).join('')}</ol>`:''}</div></div></section>`};
+const guide=g=>{
+  const all=[...new Set((g.levels||[]).map(x=>x[0]))],levels=all.slice(Math.max(0,all.filter(x=>x<=S.game.level).length-1)),follows=levels.find(x=>x>S.game.level);  // of the ones already passed, only the last matters
+  return `<section><h2>${e(g.title)}</h2><div class="topic ${g.art_image?'':'plain'}">${g.art_image?`<img src="/art/${e(g.art_image)}.webp" alt="">`:''}<div>${g.lines.length?`<ul class="tips">${g.lines.map(l=>`<li>${frame(S.imgs[l])}<span>${e(l)}</span></li>`).join('')}</ul>`:''}${g.missing?.length?`<p class="weak">${L('You don\'t have yet: {x}. Until then, play without that part.',{x:g.missing.map(e).join(', ')})}</p>`:''}
+  ${levels.length?`<p class="weak">${L('When you reach each level, look for these at the vendors.')}</p><ol class="purchases">${levels.map(x=>`<li class="${x<=S.game.level?'passed':x===follows?'follows':''}"><span class="num">${x}</span>${g.levels.filter(y=>y[0]===x).map(y=>`<div class="thing">${frame(y[2])}<span>${e(y[1])}</span></div>`).join('')}</li>`).join('')}</ol>`:''}</div></div></section>`};
 
 // the game's tree, with its real positions; drawn once per change, so it's light
-let MAPA=null,mapaVersion='',vista=null,vistaDe='';
-async function montarArvore(){
-  const c=$('arvore-mapa');if(!c)return;
-  if(!MAPA||mapaVersion!==S.jogo_dados.versao){const r=await fetch('/api/arvore');if(!r.ok)return;MAPA=await r.json();mapaVersion=S.jogo_dados.versao;return montarArvore()}
-  const N=MAPA.nos,passos=S.arvore.passos.filter(p=>N[p.id]),feito=new Set(passos.filter(p=>p.feito).map(p=>p.id).concat(S.arvore.tem)),build=new Set(passos.map(p=>p.id)),prox=S.arvore.proximos.filter(p=>N[p.id]);
+let VIEW_MAP=null,mapVersion='',view_of=null,viewKey='';
+async function mountTree(){
+  const c=$('passive_tree-area_map');if(!c)return;
+  if(!VIEW_MAP||mapVersion!==S.game_data.version){const r=await fetch('/api/tree');if(!r.ok)return;VIEW_MAP=await r.json();mapVersion=S.game_data.version;return mountTree()}
+  const N=VIEW_MAP.nodes,steps=S.passive_tree.steps.filter(p=>N[p.id]),done=new Set(steps.filter(p=>p.done).map(p=>p.id).concat(S.passive_tree.has)),build=new Set(steps.map(p=>p.id)),prox=S.passive_tree.next_ones.filter(p=>N[p.id]);
   const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1,g=c.getContext('2d'),W=r.width,H=r.height;c.width=W*dpr;c.height=H*dpr;
-  const enquadrar=ids=>{const q=ids.map(i=>N[i]),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...ys),f=Math.max(...ys);return {x:(a+b)/2,y:(d+f)/2,z:Math.min(W/(b-a+700),H/(f-d+700),.3)}};
-  const perto=()=>enquadrar(prox.length?prox.slice(0,4).map(p=>p.id):Object.keys(N)),chave=aba+(prox[0]?.id||'');
-  if(!vista||vistaDe!==chave){vista=perto();vistaDe=chave}
+  const frame_view=ids=>{const q=ids.map(i=>N[i]),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...ys),f=Math.max(...ys);return {x:(a+b)/2,y:(d+f)/2,z:Math.min(W/(b-a+700),H/(f-d+700),.3)}};
+  const near=()=>frame_view(prox.length?prox.slice(0,4).map(p=>p.id):Object.keys(N)),key_of=tab+(prox[0]?.id||'');
+  if(!view_of||viewKey!==key_of){view_of=near();viewKey=key_of}
   let sobre=null;
-  const desenha=()=>{
-    const v=vista,X=x=>(x-v.x)*v.z+W/2,Y=y=>(y-v.y)*v.z+H/2,fora=p=>{const x=X(p[0]),y=Y(p[1]);return x<-60||y<-60||x>W+60||y>H+60};
+  const redraw=()=>{
+    const v=view_of,X=x=>(x-v.x)*v.z+W/2,Y=y=>(y-v.y)*v.z+H/2,outside=p=>{const x=X(p[0]),y=Y(p[1]);return x<-60||y<-60||x>W+60||y>H+60};
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.lineCap='round';
     const camadas=[['#35474680',1.2,[]],['#7cc7b2',2.2,[]],['#d9b166',3,[]]];
-    for(const [a,b] of MAPA.ligacoes){const p=N[a],q=N[b];if(!p||!q||fora(p)&&fora(q)||Math.hypot(p[0]-q[0],p[1]-q[1])>2600)continue;
-      camadas[feito.has(a)&&feito.has(b)||feito.has(a)&&b===S.arvore.inicio||feito.has(b)&&a===S.arvore.inicio?2:(build.has(a)||feito.has(a))&&(build.has(b)||feito.has(b))?1:0][2].push([p,q])}
-    for(const [cor,l,ls] of camadas){g.strokeStyle=cor;g.lineWidth=l;g.beginPath();for(const [p,q] of ls){g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(q[0]),Y(q[1]))}g.stroke()}
-    for(const k in N){const p=N[k];if(fora(p))continue;const f=feito.has(k),b=build.has(k),raio=Math.max([34,54,78,54][p[2]]*v.z,b||f?3:1.1);
-      g.beginPath();g.arc(X(p[0]),Y(p[1]),raio,0,7);g.fillStyle=f?'#d9b166':b?'#1f3a36':'#1c2627';g.fill();g.lineWidth=b||f?2:1;g.strokeStyle=f?'#f3dba6':b?'#7cc7b2':'#4a5e5c';g.stroke();
-      if(p[2]&&raio>7){g.beginPath();g.arc(X(p[0]),Y(p[1]),raio*.55,0,7);g.strokeStyle=f?'#7a5a20':b?'#7cc7b2':'#4a5e5c';g.lineWidth=1;g.stroke()}}
+    for(const [a,b] of VIEW_MAP.links){const p=N[a],q=N[b];if(!p||!q||outside(p)&&outside(q)||Math.hypot(p[0]-q[0],p[1]-q[1])>2600)continue;
+      camadas[done.has(a)&&done.has(b)||done.has(a)&&b===S.passive_tree.home||done.has(b)&&a===S.passive_tree.home?2:(build.has(a)||done.has(a))&&(build.has(b)||done.has(b))?1:0][2].push([p,q])}
+    for(const [colour,l,ls] of camadas){g.strokeStyle=colour;g.lineWidth=l;g.beginPath();for(const [p,q] of ls){g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(q[0]),Y(q[1]))}g.stroke()}
+    for(const k in N){const p=N[k];if(outside(p))continue;const f=done.has(k),b=build.has(k),lightning_res=Math.max([34,54,78,54][p[2]]*v.z,b||f?3:1.1);
+      g.beginPath();g.arc(X(p[0]),Y(p[1]),lightning_res,0,7);g.fillStyle=f?'#d9b166':b?'#1f3a36':'#1c2627';g.fill();g.lineWidth=b||f?2:1;g.strokeStyle=f?'#f3dba6':b?'#7cc7b2':'#4a5e5c';g.stroke();
+      if(p[2]&&lightning_res>7){g.beginPath();g.arc(X(p[0]),Y(p[1]),lightning_res*.55,0,7);g.strokeStyle=f?'#7a5a20':b?'#7cc7b2':'#4a5e5c';g.lineWidth=1;g.stroke()}}
     g.textAlign='center';g.textBaseline='middle';
-    prox.slice().reverse().forEach((p,k)=>{const i=prox.length-1-k,q=N[p.id],x=X(q[0]),y=Y(q[1]),raio=Math.max([34,54,78,54][q[2]]*v.z,i?8:11);
-      g.beginPath();g.arc(x,y,raio,0,7);g.fillStyle=i?'#1f3a36':'#d9b166';g.fill();g.lineWidth=2;g.strokeStyle=i?'#7cc7b2':'#f3dba6';g.stroke();
-      if(!i){g.beginPath();g.arc(x,y,raio+6,0,7);g.strokeStyle='#d9b16699';g.lineWidth=3;g.stroke()}
+    prox.slice().reverse().forEach((p,k)=>{const i=prox.length-1-k,q=N[p.id],x=X(q[0]),y=Y(q[1]),lightning_res=Math.max([34,54,78,54][q[2]]*v.z,i?8:11);
+      g.beginPath();g.arc(x,y,lightning_res,0,7);g.fillStyle=i?'#1f3a36':'#d9b166';g.fill();g.lineWidth=2;g.strokeStyle=i?'#7cc7b2':'#f3dba6';g.stroke();
+      if(!i){g.beginPath();g.arc(x,y,lightning_res+6,0,7);g.strokeStyle='#d9b16699';g.lineWidth=3;g.stroke()}
       g.fillStyle=i?'#eee8d8':'#241a08';g.font=`600 ${i?11:13}px "Segoe UI",sans-serif`;g.fillText(i+1,x,y+.5)});
     if(sobre){const q=N[sobre];g.beginPath();g.arc(X(q[0]),Y(q[1]),Math.max([34,54,78,54][q[2]]*v.z,8)+4,0,7);g.strokeStyle='#eee8d8';g.lineWidth=2;g.stroke()}
   };
-  desenha();
-  const ajusta=(f,mx=W/2,my=H/2)=>{const z=Math.max(.012,Math.min(.6,vista.z*f));vista.x+=(mx-W/2)*(1/vista.z-1/z);vista.y+=(my-H/2)*(1/vista.z-1/z);vista.z=z;desenha()};
-  document.querySelectorAll('[data-mapa]').forEach(b=>b.onclick=()=>{const m=b.dataset.mapa;if(m==='perto')vista=perto();if(m==='tudo')vista=enquadrar(Object.keys(N));if(m==='mais')return ajusta(1.5);if(m==='menos')return ajusta(1/1.5);desenha()});
-  if(!document.querySelector('[data-mapa]')){c.style.cursor='pointer';c.onclick=()=>irPara('arvore');return}
-  c.onwheel=ev=>{ev.preventDefault();ajusta(ev.deltaY<0?1.25:.8,ev.offsetX,ev.offsetY)};
+  redraw();
+  const zoomBy=(f,mx=W/2,my=H/2)=>{const z=Math.max(.012,Math.min(.6,view_of.z*f));view_of.x+=(mx-W/2)*(1/view_of.z-1/z);view_of.y+=(my-H/2)*(1/view_of.z-1/z);view_of.z=z;redraw()};
+  document.querySelectorAll('[data-area_map]').forEach(b=>b.onclick=()=>{const m=b.dataset.area_map;if(m==='near')view_of=near();if(m==='everything')view_of=frame_view(Object.keys(N));if(m==='more')return zoomBy(1.5);if(m==='less')return zoomBy(1/1.5);redraw()});
+  if(!document.querySelector('[data-area_map]')){c.style.cursor='pointer';c.onclick=()=>goTo('passive_tree');return}
+  c.onwheel=ev=>{ev.preventDefault();zoomBy(ev.deltaY<0?1.25:.8,ev.offsetX,ev.offsetY)};
   c.onpointerdown=ev=>c.setPointerCapture(ev.pointerId);
   c.onpointermove=ev=>{
-    if(ev.buttons){vista.x-=ev.movementX/vista.z;vista.y-=ev.movementY/vista.z;return desenha()}
-    const x=(ev.offsetX-W/2)/vista.z+vista.x,y=(ev.offsetY-H/2)/vista.z+vista.y;let melhor=null,d=Math.max(80,14/vista.z);
-    for(const k in N){const q=Math.hypot(N[k][0]-x,N[k][1]-y);if(q<d){d=q;melhor=k}}
-    if(melhor===sobre)return;sobre=melhor;desenha();
-    const n=passos.find(p=>p.id===melhor);$('no-info').innerHTML=melhor?`<b>${e(n?.nome||N[melhor][3])}</b>${n?` <span class="fraco">${passoTxt(n)}${n.feito?', '+L('já tens'):''}</span>`:''}<br>${N[melhor][4].map(e).join('<br>')}`:''};
-  c.onpointerleave=()=>{sobre=null;$('no-info').textContent='';desenha()};
+    if(ev.buttons){view_of.x-=ev.movementX/view_of.z;view_of.y-=ev.movementY/view_of.z;return redraw()}
+    const x=(ev.offsetX-W/2)/view_of.z+view_of.x,y=(ev.offsetY-H/2)/view_of.z+view_of.y;let better=null,d=Math.max(80,14/view_of.z);
+    for(const k in N){const q=Math.hypot(N[k][0]-x,N[k][1]-y);if(q<d){d=q;better=k}}
+    if(better===sobre)return;sobre=better;redraw();
+    const n=steps.find(p=>p.id===better);$('no-info').innerHTML=better?`<b>${e(n?.name||N[better][3])}</b>${n?` <span class="weak">${stepText(n)}${n.done?', '+L('you have it'):''}</span>`:''}<br>${N[better][4].map(e).join('<br>')}`:''};
+  c.onpointerleave=()=>{sobre=null;$('no-info').textContent='';redraw()};
 }
-const irPara=a=>{aba=a;confirmar=false;history.replaceState(null,'','#'+aba);desenhar();$('main').scrollTop=0};
+const goTo=a=>{tab=a;confirming=false;history.replaceState(null,'','#'+tab);draw();$('main').scrollTop=0};
 
 // what a button does, without the value it flips: the same button after a redraw
-const chaveAc=el=>{const {v,...o}=acoes[el.dataset.ac]||{};return JSON.stringify(o)};
-const chaveDetalhes=d=>d.dataset.key||d.querySelector('summary').textContent.replace(/\d+/g,'');
-function desenhar(){
+const actionKey=el=>{const {v,...o}=actionList[el.dataset.ac]||{};return JSON.stringify(o)};
+const detailsKey=d=>d.dataset.key||d.querySelector('summary').textContent.replace(/\d+/g,'');
+function draw(){
   const box=document.activeElement,typed=box?.matches('input[type=text],input[type=number],input:not([type]),textarea')&&box.value!==box.defaultValue?box.value:null;
-  const j=S.jogo,foco=box?.id,det=new Set([...document.querySelectorAll('details[open]')].map(chaveDetalhes)),feito=!foco&&box?.dataset?.ac!==undefined?chaveAc(box):null,pos=$('main').scrollTop;
-  $('nivel').textContent=j.nivel;$('nivel').setAttribute('aria-label',L('Nível {n}',{n:j.nivel}));
-  $('onde').innerHTML=j.log?`<b>${e(j.zona)||L('Fora do jogo')}</b><div class="fraco">${S.personagens.length>1?`<select id="quem" data-quem="1" aria-label="${e(L('Personagem'))}">${S.personagens.map(p=>`<option ${p.atual?'selected':''}>${e(p.nome)}</option>`).join('')}</select> `:j.nome?e(j.nome)+'. ':''}${j.mapas?L('Mapas'):L('Ato {n}',{n:j.ato})}, ${j.cidade?L('cidade'):L('zona de nível {n}',{n:j.nivel_zona})}</div>`:`<span class="aqui">${L('Não encontro o registo do jogo. Abre o Path of Exile 2 e deixa-o à frente uns segundos.')}</span>`;
-  document.documentElement.lang=S.lingua==='pt'?'pt-PT':S.lingua;$('desfazer').textContent=L('Desfazer');
-  $('modos').setAttribute('aria-label',L('O que estás a apanhar'));$('nav').setAttribute('aria-label',L('Separadores'));
-  $('ligacao').textContent=L('A aplicação fechou. Abre-a outra vez para continuar.');
-  acoes=[];
-  $('modos').innerHTML=Object.entries(MODOS).map(([k,v])=>`<button id="modo-${k}" aria-pressed="${S.cfg.modo===k}" ${ac({a:'modo',v:k})}>${L(v)}</button>`).join('');
-  $('desfazer').disabled=!S.desfazer;
-  if(S.desfazer)$('desfazer').textContent+=': '+S.desfazer;$('desfazer').title=$('desfazer').textContent;
-  if(!V[aba])aba='inicio';
-  const n={inicio:S.inicio.passos.filter(x=>!x[1]).length+S.bonus.filter(b=>b.aqui&&!b.feito).length+(S.inicio.passos[0][1]?aTratar().length:0),loot:S.loot.length,loja:S.loja.length,arvore:S.arvore.livres,skills:S.tarefas_skills.length,equipado:S.melhorias.length,stash:S.stash.filter(i=>!guardavel(i)).length};
-  $('nav').innerHTML='<div class="marca-app"><img src="/art/logo.webp" alt="">Portal Gremlin</div>'+Object.entries(ABAS).map(([k,v])=>`<button id="aba-${k}" data-aba="${k}" ${['loot','arvore','opcoes'].includes(k)?'class="corte"':''} ${aba===k?'aria-current="page"':''}>${L(v)}${n[k]?`<i class="${['loot','loja'].includes(k)?'':'age'}">${n[k]}</i>`:''}</button>`).join('');
-  $('main').innerHTML=(S.erro_build&&S.build.ficheiro?`<div class="erro">${e(S.erro_build)}</div>`:'')+(S.classe_errada&&['skills','arvore'].includes(aba)?`<div class="erro">${e(S.classe_errada)}</div>`:'')+(['inicio','loot','loja','stash','equipado'].includes(aba)?tirada():'')+V[aba]()+'<footer>Portal Gremlin '+e(S.versao)+'. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way.</footer>';
-  document.querySelectorAll('details').forEach(d=>d.open=abaAntes===aba&&det.has(chaveDetalhes(d)));
-  if(abaAntes===aba)$('main').scrollTop=pos;else $('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});abaAntes=aba;
+  const j=S.game,foco=box?.id,det=new Set([...document.querySelectorAll('details[open]')].map(detailsKey)),done=!foco&&box?.dataset?.ac!==undefined?actionKey(box):null,pos=$('main').scrollTop;
+  $('level').textContent=j.level;$('level').setAttribute('aria-label',L('Level {n}',{n:j.level}));
+  $('where').innerHTML=j.log?`<b>${e(j.zone)||L('Not in game')}</b><div class="weak">${S.characters.length>1?`<select id="who" data-who="1" aria-label="${e(L('Character'))}">${S.characters.map(p=>`<option ${p.current?'selected':''}>${e(p.name)}</option>`).join('')}</select> `:j.name?e(j.name)+'. ':''}${j.maps?L('Maps'):L('Act {n}',{n:j.act})}, ${j.town?L('town'):L('zone level {n}',{n:j.zone_level})}</div>`:`<span class="here">${L('I can\'t find the game\'s log. Open Path of Exile 2 and keep it in front for a few seconds.')}</span>`;
+  document.documentElement.lang=S.language==='pt'?'pt-PT':S.language;$('undo').textContent=L('Undo');
+  $('modes').setAttribute('aria-label',L('What you are picking up'));$('nav').setAttribute('aria-label',L('Tabs'));
+  $('link_of').textContent=L('The app has closed. Open it again to continue.');
+  actionList=[];
+  $('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button id="mode-${k}" aria-pressed="${S.cfg.mode===k}" ${ac({a:'mode',v:k})}>${L(v)}</button>`).join('');
+  $('undo').disabled=!S.undo;
+  if(S.undo)$('undo').textContent+=': '+S.undo;$('undo').title=$('undo').textContent;
+  if(!V[tab])tab='home';
+  const n={home:S.home.steps.filter(x=>!x[1]).length+S.bonus.filter(b=>b.here&&!b.done).length+(S.home.steps[0][1]?toHandle().length:0),loot:S.loot.length,shop:S.shop.length,passive_tree:S.passive_tree.free_points,skills:S.skill_tasks.length,equipped:S.upgrades.length,stash:S.stash.filter(i=>!isKeepable(i)).length};
+  $('nav').innerHTML='<div class="mark-app"><img src="/art/logo.webp" alt="">Portal Gremlin</div>'+Object.entries(TABS).map(([k,v])=>`<button id="tab-${k}" data-tab="${k}" ${['loot','passive_tree','options'].includes(k)?'class="divider"':''} ${tab===k?'aria-current="page"':''}>${L(v)}${n[k]?`<i class="${['loot','shop'].includes(k)?'':'age'}">${n[k]}</i>`:''}</button>`).join('');
+  $('main').innerHTML=(S.build_error&&S.build.file_path?`<div class="error">${e(S.build_error)}</div>`:'')+(S.wrong_class_msg&&['skills','passive_tree'].includes(tab)?`<div class="error">${e(S.wrong_class_msg)}</div>`:'')+(['home','loot','shop','stash','equipped'].includes(tab)?pinned_bar():'')+V[tab]()+'<footer>Portal Gremlin '+e(S.version)+'. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way.</footer>';
+  document.querySelectorAll('details').forEach(d=>d.open=previousTab===tab&&det.has(detailsKey(d)));
+  if(previousTab===tab)$('main').scrollTop=pos;else $('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});previousTab=tab;
   if(foco)$(foco)?.focus({preventScroll:true});
-  else if(feito)[...document.querySelectorAll('[data-ac]')].find(el=>chaveAc(el)===feito)?.focus({preventScroll:true});
+  else if(done)[...document.querySelectorAll('[data-ac]')].find(el=>actionKey(el)===done)?.focus({preventScroll:true});
   if(typed!==null&&foco&&$(foco))$(foco).value=typed;
-  if(S.cfg.explicar)sublinhar();
-  montarArvore();
+  if(S.cfg.explain)underlineTerms();
+  mountTree();
 }
 // underlines the first time each game word appears on the page; clicking it shows what it means
-function sublinhar(){
-  const de={};S.glossario.forEach(([t,f],i)=>f.split('|').forEach(x=>de[x.toLowerCase()]=i));
-  const re=new RegExp('(?<![\\p{L}])('+Object.keys(de).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}])','giu'),ja=new Set(),w=document.createTreeWalker($('main'),NodeFilter.SHOW_TEXT),nos=[];
-  while(w.nextNode())if(!w.currentNode.parentElement.closest('button,a,summary,code,select,output,footer,.nome,.cena,.liga,h2'))nos.push(w.currentNode);
-  for(const no of nos){const p=[];let ate=0;
-    for(const m of no.data.matchAll(re)){const i=de[m[0].toLowerCase()];if(ja.has(i))continue;ja.add(i);const b=document.createElement('button');b.className='termo';b.dataset.termo=i;b.textContent=m[0];p.push(no.data.slice(ate,m.index),b);ate=m.index+m[0].length}
-    if(p.length)no.replaceWith(...p,no.data.slice(ate))}}
-const dica=i=>{const d=$('dica'),x=S.glossario[i];d.hidden=!x;d.innerHTML=x?`<b>${e(x[0])}</b><br>${e(x[2])}`:''};
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape')dica()});
-window.addEventListener('resize',()=>S&&montarArvore());
-document.addEventListener('error',ev=>{if(ev.target.classList?.contains('im'))ev.target.classList.add('falta')},true);
-document.addEventListener('load',ev=>ev.target.classList?.remove('falta'),true);
+function underlineTerms(){
+  const start={};S.glossary.forEach(([t,f],i)=>f.split('|').forEach(x=>start[x.toLowerCase()]=i));
+  const re=new RegExp('(?<![\\p{L}])('+Object.keys(start).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}])','giu'),already=new Set(),w=document.createTreeWalker($('main'),NodeFilter.SHOW_TEXT),nodes=[];
+  while(w.nextNode())if(!w.currentNode.parentElement.closest('button,a,summary,code,select,output,footer,.name,.scene,.league,h2'))nodes.push(w.currentNode);
+  for(const no of nodes){const p=[];let until=0;
+    for(const m of no.data.matchAll(re)){const i=start[m[0].toLowerCase()];if(already.has(i))continue;already.add(i);const b=document.createElement('button');b.className='term';b.dataset.term=i;b.textContent=m[0];p.push(no.data.slice(until,m.index),b);until=m.index+m[0].length}
+    if(p.length)no.replaceWith(...p,no.data.slice(until))}}
+const tip=i=>{const d=$('tip'),x=S.glossary[i];d.hidden=!x;d.innerHTML=x?`<b>${e(x[0])}</b><br>${e(x[2])}`:''};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')tip()});
+window.addEventListener('resize',()=>S&&mountTree());
+document.addEventListener('error',ev=>{if(ev.target.classList?.contains('im'))ev.target.classList.add('missing')},true);
+document.addEventListener('load',ev=>ev.target.classList?.remove('missing'),true);
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-termo]');dica(t?.dataset.termo);if(t){ev.preventDefault();return}
-  const b=ev.target.closest('[data-aba]');if(b)return irPara(b.dataset.aba);
-  const f=ev.target.closest('[data-fase]');if(f){faseVista=+f.dataset.fase;desenhar();return}
-  const q=ev.target.closest('[data-peca]');if(q){pecaVista=q.dataset.peca;desenhar();return}
-  const l=ev.target.closest('[data-limpar]');if(l){confirmar=l.dataset.limpar==='perguntar';if(l.dataset.limpar!=='sim'){desenhar();$('limpar-sim')?.focus();return}}
-  const k=ev.target.closest('[data-copiar]');if(k){navigator.clipboard.writeText(k.dataset.copiar).then(()=>k.textContent=L('Copiado'),()=>k.textContent=L('Não deu: seleciona e copia'));return}
-  const g=ev.target.closest('[data-guia]');if(g){abrirGuia(g.dataset.guia==='1'?linkGuia:g.dataset.guia);return}
-  if(ev.target.closest('[data-mudar]')){mudarBuild=!mudarBuild;erroImportar='';desenhar();$('main').scrollTop=0;return}
-  if(ev.target.closest('[data-sair]')){fetch('/api/sair',{method:'POST',headers:{'X-Gremlin':'1'},body:'{}'});return}
-  const c=ev.target.closest('[data-ac]');if(c)enviar(acoes[c.dataset.ac]);
+  const t=ev.target.closest('[data-term]');tip(t?.dataset.term);if(t){ev.preventDefault();return}
+  const b=ev.target.closest('[data-tab]');if(b)return goTo(b.dataset.tab);
+  const f=ev.target.closest('[data-phase]');if(f){phaseShown=+f.dataset.phase;draw();return}
+  const q=ev.target.closest('[data-piece]');if(q){pieceShown=q.dataset.piece;draw();return}
+  const l=ev.target.closest('[data-clear]');if(l){confirming=l.dataset.clear==='ask';if(l.dataset.clear!=='yes'){draw();$('clear-yes')?.focus();return}}
+  const k=ev.target.closest('[data-copy_keys]');if(k){navigator.clipboard.writeText(k.dataset.copy_keys).then(()=>k.textContent=L('Copied'),()=>k.textContent=L('Didn\'t work: select and copy'));return}
+  const g=ev.target.closest('[data-guide]');if(g){openGuide(g.dataset.guide==='1'?guideLink:g.dataset.guide);return}
+  if(ev.target.closest('[data-switch]')){changingBuild=!changingBuild;importError='';draw();$('main').scrollTop=0;return}
+  if(ev.target.closest('[data-quit_app]')){fetch('/api/quit',{method:'POST',headers:{'X-Gremlin':'1'},body:'{}'});return}
+  const c=ev.target.closest('[data-ac]');if(c)send(actionList[c.dataset.ac]);
 });
-async function abrirGuia(v){
-  const r=await fetch('/api/accao',{method:'POST',headers:{'X-Gremlin':'1'},body:JSON.stringify({a:'guia',v})});
-  erroImportar=r.ok?'':L('Não conheço esse link. Cola o endereço de um guia de um dos sites da lista.');if(r.ok)$('main').scrollTop=0;await puxar()}
-async function enviarFicheiro(f){
+async function openGuide(v){
+  const r=await fetch('/api/action',{method:'POST',headers:{'X-Gremlin':'1'},body:JSON.stringify({a:'guide',v})});
+  importError=r.ok?'':L('I don\'t know that link. Paste the address of a guide from one of the listed sites.');if(r.ok)$('main').scrollTop=0;await pull()}
+async function sendFile(f){
   if(!f)return;
-  let erro=L('Só leio ficheiros .build.');
-  if(/\.build$/i.test(f.name)&&f.size<=5e5){const r=await fetch('/api/importar',{method:'POST',headers:{'X-Gremlin':'1'},body:JSON.stringify({nome:f.name,texto:await f.text()})});erro=r.ok?(await r.json()).erro:L('Não consegui ler o ficheiro. Descarrega-o outra vez ou escolhe outro.')}
-  erroImportar=erro;if(erro)aba='inicio';mudarBuild=!!erro;await puxar()}
-document.addEventListener('input',ev=>{const w=ev.target;if(w.dataset.filtro){const x=(escolhas[w.dataset.item]??={})[w.dataset.filtro]??={};if(w.type==='checkbox')x.on=w.checked;else x.min=+w.value||0;
-    const i=[...S.loot,...S.loja,...S.stash].find(i=>i.t===w.dataset.item);if(i)document.querySelectorAll('[data-link]').forEach(a=>{if(a.dataset.link===i.t)a.href=linkTrade(i)});return}
-  if(ev.target.id==='procura-stash'){pesquisa=ev.target.value;const p=ev.target.selectionStart;desenhar();$('procura-stash').setSelectionRange(p,p)}if(ev.target.id==='guia-link')linkGuia=ev.target.value});
-document.addEventListener('keydown',ev=>{if(ev.target.id==='guia-link'&&ev.key==='Enter')abrirGuia(linkGuia)});
-document.addEventListener('dragover',ev=>{ev.preventDefault();document.body.classList.add('larga')});
-document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)document.body.classList.remove('larga')});
-document.addEventListener('drop',ev=>{ev.preventDefault();document.body.classList.remove('larga');enviarFicheiro(ev.dataTransfer.files[0])});
-document.addEventListener('change',ev=>{if(ev.target.dataset.perigos){enviar({a:'perigos',v:ev.target.value});return}if(ev.target.dataset.so){if(ev.target.dataset.so==='lugar')soLugar=ev.target.value;else soV=ev.target.value;desenhar();return}if(ev.target.type==='file')return enviarFicheiro(ev.target.files[0]);const d=ev.target.dataset,k=d.cfg;if(d.liga)enviar({a:'liga',v:ev.target.value});if(d.quem)enviar({a:'personagem',v:ev.target.value});if(d.lingua)enviar({a:'lingua',v:ev.target.value});if(d.build&&ev.target.value){mudarBuild=false;enviar({a:'build',v:ev.target.value})}if(d.barra)enviar({a:'barra',skill:d.barra,v:ev.target.value});if(d.atr)enviar({a:'atr',k:d.atr,v:ev.target.value||0});if(d.gem)enviar({a:'gem',skill:d.gem,v:ev.target.value||0});if(k)enviar({a:'cfg',k,v:ev.target.value})});
-$('desfazer').onclick=()=>enviar({a:'desfazer'});
-const es=new EventSource('/api/eventos');let ult=null;
-es.onmessage=m=>{$('ligacao').style.display='none';if(m.data!==ult){ult=m.data;puxar()}};
-es.onerror=()=>{ult=null;$('ligacao').style.display='block'};
+  let error=L('I only read .build files.');
+  if(/\.build$/i.test(f.name)&&f.size<=5e5){const r=await fetch('/api/import',{method:'POST',headers:{'X-Gremlin':'1'},body:JSON.stringify({name:f.name,text:await f.text()})});error=r.ok?(await r.json()).error:L('I couldn\'t read the file. Download it again or pick another one.')}
+  importError=error;if(error)tab='home';changingBuild=!!error;await pull()}
+document.addEventListener('input',ev=>{const w=ev.target;if(w.dataset.filter_of){const x=(choices[w.dataset.item]??={})[w.dataset.filter_of]??={};if(w.type==='checkbox')x.on=w.checked;else x.min=+w.value||0;
+    const i=[...S.loot,...S.shop,...S.stash].find(i=>i.t===w.dataset.item);if(i)document.querySelectorAll('[data-link]').forEach(a=>{if(a.dataset.link===i.t)a.href=tradeLink(i)});return}
+  if(ev.target.id==='watching-stash'){search=ev.target.value;const p=ev.target.selectionStart;draw();$('watching-stash').setSelectionRange(p,p)}if(ev.target.id==='guide-link')guideLink=ev.target.value});
+document.addEventListener('keydown',ev=>{if(ev.target.id==='guide-link'&&ev.key==='Enter')openGuide(guideLink)});
+document.addEventListener('dragover',ev=>{ev.preventDefault();document.body.classList.add('dragging')});
+document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)document.body.classList.remove('dragging')});
+document.addEventListener('drop',ev=>{ev.preventDefault();document.body.classList.remove('dragging');sendFile(ev.dataTransfer.files[0])});
+document.addEventListener('change',ev=>{if(ev.target.dataset.dangers){send({a:'dangers',v:ev.target.value});return}if(ev.target.dataset.only){if(ev.target.dataset.only==='place')onlySlot=ev.target.value;else onlyVerdict=ev.target.value;draw();return}if(ev.target.type==='file')return sendFile(ev.target.files[0]);const d=ev.target.dataset,k=d.cfg;if(d.league)send({a:'league',v:ev.target.value});if(d.who)send({a:'character',v:ev.target.value});if(d.language)send({a:'language',v:ev.target.value});if(d.build&&ev.target.value){changingBuild=false;send({a:'build',v:ev.target.value})}if(d.skill_bar)send({a:'skill_bar',skill:d.skill_bar,v:ev.target.value});if(d.attr)send({a:'attr',k:d.attr,v:ev.target.value||0});if(d.gem)send({a:'gem',skill:d.gem,v:ev.target.value||0});if(k)send({a:'cfg',k,v:ev.target.value})});
+$('undo').onclick=()=>send({a:'undo'});
+const es=new EventSource('/api/events');let last=null;
+es.onmessage=m=>{$('link_of').style.display='none';if(m.data!==last){last=m.data;pull()}};
+es.onerror=()=>{last=null;$('link_of').style.display='block'};
 </script>
 </body>
 </html>

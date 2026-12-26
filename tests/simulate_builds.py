@@ -21,294 +21,294 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 import app as A  # noqa: E402
 import core as n  # noqa: E402
 
-JOGO = Path(__file__).resolve().parent.parent / "app/game"
-MARGEM = 3  # levels: anything leaving the build sooner than this no longer deserves materials
+GAME = Path(__file__).resolve().parent.parent / "app/game"
+MARGIN = 3  # levels: anything leaving the build sooner than this no longer deserves materials
 
 
-def ler(nome):
-    return json.loads((JOGO / nome).read_text(encoding="utf-8"))
+def read(name):
+    return json.loads((GAME / name).read_text(encoding="utf-8"))
 
 
-class Mundo:
+class World:
     def __init__(self):
-        self.gems, self.nos, mapa = ler("gems.json"), ler("nodes.json"), ler("links.json")
+        self.gems, self.nodes, area_map = read("gems.json"), read("nodes.json"), read("links.json")
         self.viz = {}
-        for a, bs in mapa.items():
+        for a, bs in area_map.items():
             if a.startswith("*"):
                 continue
             for b in bs:
                 self.viz.setdefault(a, set()).add(b)
                 self.viz.setdefault(b, set()).add(a)
-        self.inicios = [x for x in mapa["*inicio"] if not x.startswith("Ascendancy")]
-        self.inicio_de = {k[1:]: v[0] for k, v in mapa.items() if k.startswith("*")}
-        self.classes = sorted(k[4:] for k in self.nos if k.startswith("asc:") and k[4:] in self.inicio_de)
-        unico = {}
+        self.starts = [x for x in area_map["*start"] if not x.startswith("Ascendancy")]
+        self.start_of = {k[1:]: v[0] for k, v in area_map.items() if k.startswith("*")}
+        self.classes = sorted(k[4:] for k in self.nodes if k.startswith("asc:") and k[4:] in self.start_of)
+        unique_item = {}
         for k, g in self.gems.items():
-            unico.setdefault(g["nome"], []).append(k)
-        self.ids = [k for k, g in self.gems.items() if len(unico[g["nome"]]) == 1]  # no repeated names: the rule has to know which one it is
+            unique_item.setdefault(g["name"], []).append(k)
+        self.ids = [k for k, g in self.gems.items() if len(unique_item[g["name"]]) == 1]  # no repeated names: the rule has to know which one it is
 
 
-def build_inventada(r, m):
+def made_up_build(r, m):
     """A .build file in one of these shapes: by phases, one lifetime per skill, without levels, with gaps."""
-    forma = r.choice(["fases", "por skill", "sem niveis", "buracos"])
-    ativos = [k for k in m.ids if m.gems[k]["tipo"] != "support" and (m.gems[k]["nivel"] or r.random() < .08)]
-    sups = [k for k in m.ids if m.gems[k]["tipo"] == "support"]
-    prefixo = "Metadata/Items/Gems/"
+    shape = r.choice(["phases", "by skill", "no levels", "holes"])
+    active_ones = [k for k in m.ids if m.gems[k]["kind"] != "support" and (m.gems[k]["level"] or r.random() < .08)]
+    sups = [k for k in m.ids if m.gems[k]["kind"] == "support"]
+    prefix = "Metadata/Items/Gems/"
 
-    def skill(k, de, ate):
-        s = {"id": prefixo + k, "support_skills": [r.choice([{"id": prefixo + x}, prefixo + x]) for x in r.sample(sups, r.randint(0, 5))]}
-        if forma != "sem niveis":
-            s["level_interval"] = [de, ate]
+    def skill(k, start, until):
+        s = {"id": prefix + k, "support_skills": [r.choice([{"id": prefix + x}, prefix + x]) for x in r.sample(sups, r.randint(0, 5))]}
+        if shape != "no levels":
+            s["level_interval"] = [start, until]
         return s
     skills = []
-    if forma == "sem niveis":
-        skills = [skill(k, 1, 100) for k in r.sample(ativos, r.randint(3, 9))]
-    elif forma == "por skill":
-        for k in r.sample(ativos, r.randint(5, 14)):
-            de = r.choice([1, 1, r.randint(1, 70)])
-            skills.append(skill(k, de, r.choice([100, r.randint(de, 100)])))
+    if shape == "no levels":
+        skills = [skill(k, 1, 100) for k in r.sample(active_ones, r.randint(3, 9))]
+    elif shape == "by skill":
+        for k in r.sample(active_ones, r.randint(5, 14)):
+            start = r.choice([1, 1, r.randint(1, 70)])
+            skills.append(skill(k, start, r.choice([100, r.randint(start, 100)])))
     else:
-        cortes = sorted(r.sample(range(4, 90), r.randint(1, 5)))
-        tem = r.sample(ativos, r.randint(3, 8))
-        for i, (de, ate) in enumerate(zip([1] + cortes, [c - 1 for c in cortes] + [100])):
-            if forma == "buracos" and r.random() < .5:
-                ate = max(de, ate - r.randint(1, 5))
-            skills += [skill(k, de, ate) for k in tem]
-            tem = [k for k in tem if r.random() > .3] + r.sample(ativos, r.randint(1, 3))
-            tem = list(dict.fromkeys(tem))
+        cuts = sorted(r.sample(range(4, 90), r.randint(1, 5)))
+        has = r.sample(active_ones, r.randint(3, 8))
+        for i, (start, until) in enumerate(zip([1] + cuts, [c - 1 for c in cuts] + [100])):
+            if shape == "holes" and r.random() < .5:
+                until = max(start, until - r.randint(1, 5))
+            skills += [skill(k, start, until) for k in has]
+            has = [k for k in has if r.random() > .3] + r.sample(active_ones, r.randint(1, 3))
+            has = list(dict.fromkeys(has))
     # a connected tree from a class's start, sometimes unordered and sometimes with a part only for levelling
-    classe = r.choice(m.classes)
-    raiz = m.inicio_de[classe]
-    def passeio(quantos, dentro):
-        dentro, novos = set(dentro), []
-        while len(novos) < quantos:
-            perto = sorted({v for x in dentro for v in m.viz.get(x, ()) if v not in dentro and v not in m.inicios and not v.startswith("Ascendancy")})
-            if not perto:
+    char_class = r.choice(m.classes)
+    root = m.start_of[char_class]
+    def walk(count_how, inside):
+        inside, new_items = set(inside), []
+        while len(new_items) < count_how:
+            near = sorted({v for x in inside for v in m.viz.get(x, ()) if v not in inside and v not in m.starts and not v.startswith("Ascendancy")})
+            if not near:
                 break
-            novos.append(r.choice(perto))
-            dentro.add(novos[-1])
-        return novos
-    fica = passeio(r.randint(20, 90), [raiz])
-    passivas = [{"id": x} for x in fica]
+            new_items.append(r.choice(near))
+            inside.add(new_items[-1])
+        return new_items
+    stays = walk(r.randint(20, 90), [root])
+    passives = [{"id": x} for x in stays]
     if r.random() < .4:
-        ate = r.randint(15, 60)
-        passivas += [{"id": x, "level_interval": [1, ate]} for x in passeio(r.randint(3, 12), [raiz, *fica])]
-    baralhada = r.random() < .5
-    if baralhada:
-        r.shuffle(passivas)
-    return {"name": f"Inventada {forma}", **({"ascendancy": classe} if r.random() < .5 else {}), "classe do jogo": m.nos["asc:" + classe], "passives": passivas, "skills": skills, "inventory_slots": []}, raiz
+        until = r.randint(15, 60)
+        passives += [{"id": x, "level_interval": [1, until]} for x in walk(r.randint(3, 12), [root, *stays])]
+    shuffled = r.random() < .5
+    if shuffled:
+        r.shuffle(passives)
+    return {"name": f"Inventada {shape}", **({"ascendancy": char_class} if r.random() < .5 else {}), "game class": m.nodes["asc:" + char_class], "passives": passives, "skills": skills, "inventory_slots": []}, root
 
 
-def vida(b, chave, nivel_max=100):
+def life(b, key_of, max_level=100):
     """From the raw file: skill (or skill and support) -> levels the build asks for it. A gap in the guide keeps what came before."""
-    usa = {}
-    todos = [(s.get("level_interval", [1, 100]), s) for s in b["skills"]]
-    cobertos = {x for (de, ate), _ in todos for x in range(de, ate + 1)}
-    for (de, ate), s in todos:
-        for x in range(de, ate + 1):
-            for k in chave(s):
-                usa.setdefault(k, set()).add(x)
-    fonte = {}
-    for x in range(1, nivel_max + 1):
-        antes = [c for c in cobertos if c <= x]
-        fonte[x] = max(antes) if antes else min(cobertos)
-    return {k: {x for x in fonte if fonte[x] in v} for k, v in usa.items()}
+    uses = {}
+    all = [(s.get("level_interval", [1, 100]), s) for s in b["skills"]]
+    covered = {x for (start, until), _ in all for x in range(start, until + 1)}
+    for (start, until), s in all:
+        for x in range(start, until + 1):
+            for k in key_of(s):
+                uses.setdefault(k, set()).add(x)
+    font_of = {}
+    for x in range(1, max_level + 1):
+        before = [c for c in covered if c <= x]
+        font_of[x] = max(before) if before else min(covered)
+    return {k: {x for x in font_of if font_of[x] in v} for k, v in uses.items()}
 
 
-def material(classe, nome, quantos=1):
-    return "\n".join([f"Item Class: {classe}", "Rarity: Currency", nome, "--------", f"Stack Size: {quantos}/20"])
+def material(char_class, name, count_how=1):
+    return "\n".join([f"Item Class: {char_class}", "Rarity: Currency", name, "--------", f"Stack Size: {count_how}/20"])
 
 
-class Erro(AssertionError):
+class SimError(AssertionError):
     pass
 
 
-def jogar(a, m, b, raiz, r):
+def play(a, m, b, root, r):
     """Follows the advice to the letter and blows up at the first one that makes no sense."""
-    nome = lambda x: m.gems[(x["id"] if isinstance(x, dict) else x).rsplit("/", 1)[-1]]["nome"]
-    de_nome = {m.gems[k]["nome"]: m.gems[k] for k in m.ids}
-    skills = vida(b, lambda s: [nome(s)])
-    pares = vida(b, lambda s: [(nome(s), nome(x)) for x in s["support_skills"]])
-    fica = lambda niveis, nv: any(x >= min(nv + MARGEM, 100) for x in niveis)
-    nivel_de = a.dados["gem_nivel"]
-    pede = lambda s: nivel_de[max(de_nome[s]["nivel"], 1) - 1]
-    passivas = {p["id"]: p.get("level_interval", [1, 100]) for p in b["passives"]}
-    a.sk = {"barra": {}, "tenho": {}, "gem": {}, "atr": {k: r.choice([15, 60, 400]) for k in n.ATR} if r.random() < .5 else {}, "atr_nos": 0}
-    a.cfg["personagens"] = {}
-    a.log.passivas, a.log.pontos_ato, a.log.classe = {}, {}, b["classe do jogo"]  # with no ascendancy in the file, play as this one
-    primeira = next(iter(skills), None)
-    if primeira:
-        a.sk["tenho"][primeira] = True  # with nothing ticked, the app only asks to tick
+    name = lambda x: m.gems[(x["id"] if isinstance(x, dict) else x).rsplit("/", 1)[-1]]["name"]
+    from_name = {m.gems[k]["name"]: m.gems[k] for k in m.ids}
+    skills = life(b, lambda s: [name(s)])
+    pairs = life(b, lambda s: [(name(s), name(x)) for x in s["support_skills"]])
+    stays = lambda levels, lvl: any(x >= min(lvl + MARGIN, 100) for x in levels)
+    level_of = a.data["gem_levels"]
+    asks = lambda s: level_of[max(from_name[s]["level"], 1) - 1]
+    passives = {p["id"]: p.get("level_interval", [1, 100]) for p in b["passives"]}
+    a.sk = {"skill_bar": {}, "owned": {}, "gem": {}, "attr": {k: r.choice([15, 60, 400]) for k in n.ATTRS} if r.random() < .5 else {}, "attr_nodes": 0}
+    a.cfg["characters"] = {}
+    a.log.passives, a.log.act_points, a.log.char_class = {}, {}, b["game class"]  # with no ascendancy in the file, play as this one
+    first_one = next(iter(skills), None)
+    if first_one:
+        a.sk["owned"][first_one] = True  # with nothing ticked, the app only asks to tick
     orbs = {}
-    for nv in sorted({1, 100, *r.sample(range(2, 100), 14)}):
-        a.log.nivel = nv
-        maximo = sum(x <= nv for x in nivel_de)
-        gem = lambda: r.randint(max(1, maximo - 4), min(20, maximo + 1))
-        saco = Counter([f"Uncut Skill Gem (Level {gem()})" for _ in range(r.randint(0, 4))] + [f"Uncut Spirit Gem (Level {gem()})" for _ in range(r.randint(0, 2))]
+    for lvl in sorted({1, 100, *r.sample(range(2, 100), 14)}):
+        a.log.level = lvl
+        maximum = sum(x <= lvl for x in level_of)
+        gem = lambda: r.randint(max(1, maximum - 4), min(20, maximum + 1))
+        bag = Counter([f"Uncut Skill Gem (Level {gem()})" for _ in range(r.randint(0, 4))] + [f"Uncut Spirit Gem (Level {gem()})" for _ in range(r.randint(0, 2))]
                        + [f"Uncut Support Gem (Level {r.randint(1, 5)})" for _ in range(r.randint(0, 4))] + ["Lesser Jeweller's Orb"] * (r.random() < .3))
-        a.listas["materiais"] = [material("Stackable Currency", x, q) for x, q in saco.items()]
-        def falha(x):
-            raise Erro(f"level {nv}: {x}\n  materials {dict(saco)}\n  has {a.sk}\n  advice " + "\n            ".join(fazer))
-        ecra = json.loads(json.dumps(a.ver()))  # what the window receives
-        fazer = ecra["tarefas_skills"]
-        agora = [s for s, x in skills.items() if nv in x]
-        fase = [f for f in ecra["fases"] if f["atual"]]
-        if len(fase) != 1:
-            falha(f"{len(fase)} fases ao mesmo tempo")
-        mostradas = [s["nome"] for s in fase[0]["skills"] if not s.get("nota")]
-        if sorted(mostradas) != sorted(agora):
-            falha(f"a janela mostra {sorted(mostradas)} e a build pede {sorted(agora)}")
-        if any(x in ecra["gems"]["prioridade"] for x in skills if not fica(skills[x], nv)):
-            falha("a lista de prioridades tem uma skill que vai sair")
+        a.lists["materials"] = [material("Stackable Currency", x, q) for x, q in bag.items()]
+        def failure(x):
+            raise SimError(f"level {lvl}: {x}\n  materials {dict(bag)}\n  has {a.sk}\n  advice " + "\n            ".join(todo))
+        screen = json.loads(json.dumps(a.view()))  # what the window receives
+        todo = screen["skill_tasks"]
+        now = [s for s, x in skills.items() if lvl in x]
+        phase = [f for f in screen["phases"] if f["current"]]
+        if len(phase) != 1:
+            failure(f"{len(phase)} phases at once")
+        shown_ones = [s["name"] for s in phase[0]["skills"] if not s.get("note_text")]
+        if sorted(shown_ones) != sorted(now):
+            failure(f"the window shows {sorted(shown_ones)} and the build asks for {sorted(now)}")
+        if any(x in screen["gems"]["priority"] for x in skills if not stays(skills[x], lvl)):
+            failure("the priority list has a skill that is leaving")
 
-        def conferir(x, saco, subiu):
+        def check_build(x, bag, went_up):
             """One piece of advice: what it spends must be in the bag and what it says to do must be in the build. Returns whether it's a level-up."""
-            def gasta(nome, minimo=1):
-                if not saco[nome]:
-                    falha(f"manda usar {nome}, que ele não tem: {x}")
-                if int((re.findall(r"Level (\d+)", nome) or [99])[0]) < minimo:
-                    falha(f"{nome} não chega: {x}")
-                saco[nome] -= 1
-            if c := re.match(r"Cria (.+?) com a tua Uncut (Skill|Spirit) Gem de nível (\d+)\.", x):
+            def spends(name, minimum=1):
+                if not bag[name]:
+                    failure(f"says to use {name}, which they don't have: {x}")
+                if int((re.findall(r"Level (\d+)", name) or [99])[0]) < minimum:
+                    failure(f"{name} isn't enough: {x}")
+                bag[name] -= 1
+            if c := re.match(r"Create (.+?) with your level (\d+) Uncut (Skill|Spirit) Gem\.", x):
                 k = c[1]
-                if subiu:
-                    falha(f"manda subir uma skill antes de criar {k}")
-                if nv not in skills[k] or not fica(skills[k], nv) or a.sk["tenho"].get(k):
-                    falha(f"cria {k}, que a build não quer")
-                if pede(k) > nv or not de_nome[k]["nivel"] or de_nome[k]["tipo"] != c[2].lower():
-                    falha(f"cria {k}, que não se pode criar assim")
-                gasta(f"Uncut {c[2]} Gem (Level {c[3]})", de_nome[k]["nivel"])
-            elif c := re.match(r"Guarda a Uncut Spirit Gem de nível (\d+) para (.+?): ainda não te vejo Spirit", x):
-                if any(b["feito"] and "Spirit" in b["da"] for b in ecra["bonus"]):
-                    falha(f"diz que não há Spirit, e há: {x}")
-                gasta(f"Uncut Spirit Gem (Level {c[1]})", de_nome[c[2]]["nivel"])
-            elif c := re.match(r"Guarda a Uncut (Skill|Spirit) Gem de nível (\d+) para (.+?), que entra no nível (\d+)", x):
-                gasta(f"Uncut {c[1]} Gem (Level {c[2]})", de_nome[c[3]]["nivel"])
-                if int(c[4]) not in skills[c[3]] or not nv < int(c[4]) <= nv + MARGEM:
-                    falha(f"{c[3]} não entra no nível {c[4]}")
-            elif c := re.match(r"Sobe (.+?) de (\d+) para (\d+) com a tua Uncut (Skill|Spirit) Gem", x):
+                if went_up:
+                    failure(f"says to level a skill before creating {k}")
+                if lvl not in skills[k] or not stays(skills[k], lvl) or a.sk["owned"].get(k):
+                    failure(f"creates {k}, which the build doesn't want")
+                if asks(k) > lvl or not from_name[k]["level"] or from_name[k]["kind"] != c[3].lower():
+                    failure(f"creates {k}, which can't be created that way")
+                spends(f"Uncut {c[3]} Gem (Level {c[2]})", from_name[k]["level"])
+            elif c := re.match(r"Keep the level (\d+) Uncut Spirit Gem for (.+?): I don't see you having any Spirit yet", x):
+                if any(b["done"] and "Spirit" in b["gives"] for b in screen["bonus"]):
+                    failure(f"says there is no Spirit, and there is: {x}")
+                spends(f"Uncut Spirit Gem (Level {c[1]})", from_name[c[2]]["level"])
+            elif c := re.match(r"Keep the level (\d+) Uncut (Skill|Spirit) Gem for (.+?), which joins the build at level (\d+)", x):
+                spends(f"Uncut {c[2]} Gem (Level {c[1]})", from_name[c[3]]["level"])
+                if int(c[4]) not in skills[c[3]] or not lvl < int(c[4]) <= lvl + MARGIN:
+                    failure(f"{c[3]} doesn't join at level {c[4]}")
+            elif c := re.match(r"Level (.+?) from (\d+) to (\d+) with your level \d+ Uncut (Skill|Spirit) Gem", x):
                 k = c[1]
-                if nv not in skills[k] or not fica(skills[k], nv) or a.sk["gem"].get(k) != int(c[2]):
-                    falha(f"gasta uma gem em {k}, que vai sair")
-                gasta(f"Uncut {c[4]} Gem (Level {c[3]})", int(c[2]) + 1)
+                if lvl not in skills[k] or not stays(skills[k], lvl) or a.sk["gem"].get(k) != int(c[2]):
+                    failure(f"spends a gem on {k}, which is leaving")
+                spends(f"Uncut {c[4]} Gem (Level {c[3]})", int(c[2]) + 1)
                 return True
-            elif c := re.match(r"(?:Põe (.+?) no (.+?)(?: com a tua Uncut Support Gem de nível (\d+))?|Muda (.+?) de (.+?) para (.+?))\.(?: |$)", x):
+            elif c := re.match(r"(?:Put (.+?) in (.+?)(?: with your level (\d+) Uncut Support Gem)?|Move (.+?) from (.+?) to (.+?))\.(?: |$)", x):
                 sup, k = c[1] or c[4], c[2] or c[6]
-                if (k, sup) not in pares or nv not in pares[k, sup] or not fica(pares[k, sup], nv):
-                    falha(f"põe {sup} no {k}, que a build não quer")
-                if not a.sk["tenho"].get(k):
-                    falha(f"põe um support em {k}, que ele não tem")
+                if (k, sup) not in pairs or lvl not in pairs[k, sup] or not stays(pairs[k, sup], lvl):
+                    failure(f"puts {sup} in {k}, which the build doesn't want")
+                if not a.sk["owned"].get(k):
+                    failure(f"puts a support in {k}, which they don't have")
                 if c[5]:
-                    if not a.sk["tenho"].get(f"{c[5]}|{sup}") or nv in pares.get((c[5], sup), ()):
-                        falha(f"tira {sup} de {c[5]}, que precisa dele")
+                    if not a.sk["owned"].get(f"{c[5]}|{sup}") or lvl in pairs.get((c[5], sup), ()):
+                        failure(f"takes {sup} out of {c[5]}, which needs it")
                 else:
-                    gasta(f"Uncut Support Gem (Level {c[3]})" if c[3] else sup, de_nome[sup]["nivel"])
-                if o := re.search(r"Abre primeiro o lugar com a tua (.+?)\.", x):
-                    gasta(o[1])
-                if (y := re.search(r"Tira (.+?) para lhe dar lugar", x)) and nv in pares.get((k, y[1]), ()):
-                    falha(f"tira {y[1]}, que a build quer")
-            elif saco or "Conta os teus materiais" not in x:
-                falha(f"conselho que o simulador não conhece: {x}")
-            return subiu
-        subiu, resto = False, Counter(saco)
-        for x in fazer:  # the whole list must fit in what the player has
-            subiu = conferir(x, resto, subiu)
+                    spends(f"Uncut Support Gem (Level {c[3]})" if c[3] else sup, from_name[sup]["level"])
+                if o := re.search(r"Open the socket first with your (.+?)\.", x):
+                    spends(o[1])
+                if (y := re.search(r"Take out (.+?) to make room", x)) and lvl in pairs.get((k, y[1]), ()):
+                    failure(f"takes out {y[1]}, which the build wants")
+            elif bag or "Count your materials" not in x:
+                failure(f"advice the simulator doesn't know: {x}")
+            return went_up
+        went_up, rest_of = False, Counter(bag)
+        for x in todo:  # the whole list must fit in what the player has
+            went_up = check_build(x, rest_of, went_up)
         for _ in range(80):  # and now do it all, one at a time, with the window's button
-            if not ecra["com_botao"]:
+            if not screen["with_button"]:
                 break
-            x = ecra["com_botao"][0]
-            conferir(x, saco, False)
-            if not a.acao({"a": "fiz", "t": x}):
-                falha(f"o botão não fez nada: {x}")
+            x = screen["with_button"][0]
+            check_build(x, bag, False)
+            if not a.action({"a": "done_it", "t": x}):
+                failure(f"the button did nothing: {x}")
             for k in skills:
-                postos = [y for y, v in a.sk["tenho"].items() if v and y.startswith(k + "|")]
-                orbs[k] = orbs.get(k, 2) + ((f" no {k} " in x or f" para {k}." in x) and "Abre primeiro" in x)
-                if len(postos) > orbs[k]:
-                    falha(f"{k} ficou com {len(postos)} supports em {orbs[k]} lugares: {x}")
-            ecra = json.loads(json.dumps(a.ver()))
-            fazer = ecra["tarefas_skills"]
-            if +saco != Counter({y["nome"]: y["total"] for y in ecra["materiais"]}):
-                falha(f"o botão gastou outra coisa: {x}")
+                placed_list = [y for y, v in a.sk["owned"].items() if v and y.startswith(k + "|")]
+                orbs[k] = orbs.get(k, 2) + ((f" in {k} " in x or f" to {k}." in x) and "Open the socket" in x)
+                if len(placed_list) > orbs[k]:
+                    failure(f"{k} ended up with {len(placed_list)} supports in {orbs[k]} sockets: {x}")
+            screen = json.loads(json.dumps(a.view()))
+            todo = screen["skill_tasks"]
+            if +bag != Counter({y["name"]: y["total"] for y in screen["materials"]}):
+                failure(f"the button spent something else: {x}")
         else:
-            falha("a lista nunca acaba")
+            failure("the list never ends")
         # nothing that could be done was left unsaid
-        for y in ecra["espera"]:  # gems saved until the attribute is there don't count
-            if c := re.search(r"^(.+?): .*Guarda a Uncut de nível (\d+) para ela", y["t"]):
-                saco[f"Uncut {de_nome[c[1]]['tipo'].title()} Gem (Level {c[2]})"] -= 1
-        espera, dito = " ".join(y["t"] for y in ecra["espera"]), " ".join(fazer)
-        sobra = lambda tipo, minimo: any(q > 0 and (y := re.match(rf"Uncut {tipo} Gem \(Level (\d+)\)", g)) and minimo <= int(y[1]) and (tipo == "Support" or int(y[1]) <= maximo) for g, q in saco.items())
-        for k in agora:
-            g = de_nome[k]
-            if not fica(skills[k], nv) or "Guarda a" in dito or k in espera:
+        for y in screen["waiting"]:  # gems saved until the attribute is there don't count
+            if c := re.search(r"^(.+?): .*Save the level (\d+) Uncut for it", y["t"]):
+                bag[f"Uncut {from_name[c[1]]["kind"].title()} Gem (Level {c[2]})"] -= 1
+        waiting, said = " ".join(y["t"] for y in screen["waiting"]), " ".join(todo)
+        spare = lambda kind, minimum: any(q > 0 and (y := re.match(rf"Uncut {kind} Gem \(Level (\d+)\)", g)) and minimum <= int(y[1]) and (kind == "Support" or int(y[1]) <= maximum) for g, q in bag.items())
+        for k in now:
+            g = from_name[k]
+            if not stays(skills[k], lvl) or ("Keep the" in said or "Save the" in said) or k in waiting:
                 continue
-            if not a.sk["tenho"].get(k) and g["nivel"] and pede(k) <= nv and sobra(g["tipo"].title(), g["nivel"]):
-                falha(f"não diz que já pode criar {k}")
-            if a.sk["tenho"].get(k) and a.sk["gem"].get(k) and (k in ecra["gems"]["prioridade"] or g["tipo"] == "spirit") and sobra(g["tipo"].title(), a.sk["gem"][k] + 1):
-                falha(f"não diz que já pode subir {k}")
-            postos = [y for y, v in a.sk["tenho"].items() if v and y.startswith(k + "|")]
-            for (k2, sup), niveis in pares.items():
-                if k2 == k and a.sk["tenho"].get(k) and pede(k) <= nv and nv in niveis and fica(niveis, nv) and len(postos) < 2 and not a.sk["tenho"].get(f"{k}|{sup}") \
-                        and de_nome[sup]["nivel"] and sobra("Support", de_nome[sup]["nivel"]) and sup not in espera:
-                    falha(f"não diz que já pode pôr {sup} no {k}")
-        for g in ecra["materiais"]:
-            if g["nome"].startswith("Uncut Skill"):
+            if not a.sk["owned"].get(k) and g["level"] and asks(k) <= lvl and spare(g["kind"].title(), g["level"]):
+                failure(f"doesn't say {k} can already be created")
+            if a.sk["owned"].get(k) and a.sk["gem"].get(k) and (k in screen["gems"]["priority"] or g["kind"] == "spirit") and spare(g["kind"].title(), a.sk["gem"][k] + 1):
+                failure(f"doesn't say {k} can already be levelled")
+            placed_list = [y for y, v in a.sk["owned"].items() if v and y.startswith(k + "|")]
+            for (k2, sup), levels in pairs.items():
+                if k2 == k and a.sk["owned"].get(k) and asks(k) <= lvl and lvl in levels and stays(levels, lvl) and len(placed_list) < 2 and not a.sk["owned"].get(f"{k}|{sup}") \
+                        and from_name[sup]["level"] and spare("Support", from_name[sup]["level"]) and sup not in waiting:
+                    failure(f"doesn't say {sup} can already go in {k}")
+        for g in screen["materials"]:
+            if g["name"].startswith("Uncut Skill"):
                 for s in skills:
-                    if re.search(rf"(?:Cria |depois |: |, ){re.escape(s)}(?=[.,])", g["uso"]) and not fica(skills[s], nv):
-                        falha(f"{g['nome']} serve para {s}, que vai sair")
-        for e in ecra["espera"]:
+                    if re.search(rf"(?:Create |then |: |, ){re.escape(s)}(?=[.,])", g["usage"]) and not stays(skills[s], lvl):
+                        failure(f"{g["name"]} is for {s}, which is leaving")
+        for e in screen["waiting"]:
             s = e["t"].split(":")[0].split(" no ")[-1]
-            if s in skills and not fica(skills[s], nv):
-                falha(f"pede atributos para {s}, que vai sair")
+            if s in skills and not stays(skills[s], lvl):
+                failure(f"asks for attributes for {s}, which is leaving")
         # the tree: each node must be clickable now and stay in the build
-        for _ in range(max(0, nv - 1 - len(a.log.passivas))):
-            p = a.arvore()["proximos"]
+        for _ in range(max(0, lvl - 1 - len(a.log.passives))):
+            p = a.passive_tree()["next_ones"]
             if not p:
                 break
             i = p[0]["id"]
-            if not m.viz.get(i, set()) & ({raiz} | set(a.log.passivas)):
-                falha(f"o nó {i} não está ligado ao que ele tem")
-            if not passivas[i][0] <= nv or passivas[i][1] < min(nv + MARGEM, 100):
-                falha(f"o nó {i} não é para este nível")
-            a.log.passivas[i] = m.nos[i]
-        acabou = [i for i in a.log.passivas if passivas[i][1] < nv]
-        if len(a.arvore()["fora"]) != len(acabou):
-            falha("não diz que nós já se podem tirar")
-        for i in acabou:
-            a.log.passivas.pop(i)
-    faltou = [i for i, (de, ate) in passivas.items() if ate == 100 and i not in a.log.passivas]
-    if faltou and len(a.log.passivas) < 99:
-        raise Erro(f"followed everything and still lacks {len(faltou)} nodes")
+            if not m.viz.get(i, set()) & ({root} | set(a.log.passives)):
+                failure(f"node {i} isn't connected to what they have")
+            if not passives[i][0] <= lvl or passives[i][1] < min(lvl + MARGIN, 100):
+                failure(f"node {i} isn't for this level")
+            a.log.passives[i] = m.nodes[i]
+        finished = [i for i in a.log.passives if passives[i][1] < lvl]
+        if len(a.passive_tree()["outside"]) != len(finished):
+            failure("doesn't say which nodes can already be taken")
+        for i in finished:
+            a.log.passives.pop(i)
+    was_missing = [i for i, (start, until) in passives.items() if until == 100 and i not in a.log.passives]
+    if was_missing and len(a.log.passives) < 99:
+        raise SimError(f"followed everything and still lacks {len(was_missing)} nodes")
 
 
-def correr(a, quantas, semente=1):
-    m = Mundo()
-    for i in range(quantas):
-        r = random.Random(f"{semente}/{i}")
-        b, raiz = build_inventada(r, m)
+def run_sim(a, how_many, seed=1):
+    m = World()
+    for i in range(how_many):
+        r = random.Random(f"{seed}/{i}")
+        b, root = made_up_build(r, m)
         f = A.BUILDS / "simulada.build"
         f.write_text(json.dumps(b), encoding="utf-8")
         try:
-            a.usar_build(n.ler_build(f, a.gems, a.nos, a.bases))
-            jogar(a, m, b, raiz, r)
+            a.use_build(n.read_build(f, a.gems, a.nodes, a.bases))
+            play(a, m, b, root, r)
         except Exception as e:
-            raise Erro(f"build {semente}/{i} ({b['name']}): {type(e).__name__}: {e}") from e
+            raise SimError(f"build {seed}/{i} ({b['name']}): {type(e).__name__}: {e}") from e
         finally:
             f.unlink()
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    A.achar_log = lambda: Path(os.environ["GREMLIN_DATA"]) / "Client.txt"
-    A.k32.GetUserDefaultUILanguage = lambda: 0x816
-    quantas, semente = (int(x) for x in (sys.argv[1:] + ["200", "1"][len(sys.argv) - 1:])[:2])
+    A.find_log = lambda: Path(os.environ["GREMLIN_DATA"]) / "Client.txt"
+    A.k32.GetUserDefaultUILanguage = lambda: 0x409  # English, whatever the Windows language
+    how_many, seed = (int(x) for x in (sys.argv[1:] + ["200", "1"][len(sys.argv) - 1:])[:2])
     app = A.App()
-    erros = []
-    for i in range(quantas):
+    errors = []
+    for i in range(how_many):
         try:
-            correr(app, 1, f"{semente}-{i}")
-        except Erro as e:
-            erros.append(str(e))
-    for e in erros[:4]:
+            run_sim(app, 1, f"{seed}-{i}")
+        except SimError as e:
+            errors.append(str(e))
+    for e in errors[:4]:
         print(e, "\n")
-    print(f"{quantas} builds, {len(erros)} with wrong advice")
-    sys.exit(bool(erros))
+    print(f"{how_many} builds, {len(errors)} with wrong advice")
+    sys.exit(bool(errors))

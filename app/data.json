@@ -1,116 +1,116 @@
 {
- "dicas_zonas": {
-  "The Riverbank": ["Mata The Bloated Miller", "Ele bate devagar: rola quando levantar a arma e ataca depois"],
-  "Clearfell": ["Encontra a saída para The Grelwood", "A saída costuma ficar em cima, à direita"],
-  "Mud Burrow": ["Zona opcional: mata The Devourer", "Dá uma Uncut Support Gem e gold"],
-  "The Grelwood": ["Encontra a Tree of Souls", "Faz antes The Red Vale, para teres os 3 Runed Spikes"],
-  "The Red Vale": ["Toca nos 3 Obelisks of Rust", "O boss aparece no terceiro"],
-  "The Grim Tangle": ["Encontra a saída para Cemetery of the Eternals", "É estreita e cheia de curvas: segue sempre em frente"],
-  "Cemetery of the Eternals": ["Faz os dois túmulos e volta aqui para falar com Lachlann", "O Memorial Gate fica ao lado dele"],
-  "Tomb of the Consort": ["Mata Asinia: dá metade da chave"],
-  "Mausoleum of the Praetor": ["Mata Draven: dá metade da chave"],
-  "Hunting Grounds": ["Encontra a saída para Ogham Farmlands", "Freythorn também sai daqui, e vale a pena"],
-  "Freythorn": ["Limpa os 3 Ritual Altars e depois o altar grande", "O altar grande fica no topo da zona"],
-  "Ogham Farmlands": ["Encontra a saída para Ogham Village"],
-  "Ogham Village": ["Mata The Executioner e liberta o prisioneiro", "Procura também as Renly's Smithing Tools: abrem o Salvage Bench"],
-  "The Manor Ramparts": ["Avança até Ogham Manor"],
-  "Ogham Manor": ["Sobe até ao último piso e mata Count Geonor", "Candlemass fica no primeiro piso"],
-  "Vastiri Outskirts": ["Mata Rathbreaker e fala com Zarka na cidade"],
-  "Mawdun Quarry": ["Encontra a entrada de Mawdun Mine", "Depois de uma ponte há uma War Cache com Artificer's Orb"],
-  "Mawdun Mine": ["Mata Rudja e liberta o Risu"],
-  "The Halani Gates": ["Chama a Asala e abre as 3 alavancas do portão", "Se o portão estiver fechado, vai por Traitor's Passage"],
-  "Traitor's Passage": ["Encontra a passagem para The Halani Gates"],
-  "Mastodon Badlands": ["Encontra a entrada de The Bone Pits"],
-  "The Bone Pits": ["Mata Iktab e Ekbab e apanha as Mastodon Tusks"],
-  "Keth": ["Encontra a entrada de The Lost City"],
-  "The Lost City": ["Encontra a passagem para Buried Shrines", "Golden Tomb é opcional e dá uma Uncut Spirit Gem"],
-  "Buried Shrines": ["Mata Azarian e apanha The Essence of Water", "Acende a Water Goddess com as Everburning Cinders"],
-  "Valley of the Titans": ["Ativa os 3 Ancient Seals", "O terceiro abre The Titan Grotto"],
-  "The Titan Grotto": ["Mata Zalmarath e volta à cidade pelo Horn of the Vastiri"],
-  "Deshar": ["Encontra a saída para Path of Mourning"],
-  "Path of Mourning": ["Avança até The Spires of Deshar", "Segue as passagens altas, sempre em frente"],
-  "The Spires of Deshar": ["Mata Tor Gul e volta à cidade"],
-  "Dreadnought": ["Avança de carro em carro até ao da frente", "Lá está Jamanra: sobe de nível antes, se te custar"],
-  "Sandswept Marsh": ["Atravessa o pântano até ao Ziggurat"],
-  "Jungle Ruins": ["Chama a Alva e encontra Infested Barrens", "Venom Crypts fica perto do waypoint"],
-  "The Venom Crypts": ["Encontra o Corpse-snake Venom"],
-  "Infested Barrens": ["Avança até Chimeral Wetlands", "The Azak Bog é opcional, mas dá Spirit"],
-  "Chimeral Wetlands": ["Mata Xyclucian: guarda a entrada do Machinarium", "Apanha o Inscribed Ultimatum: abre o Trial of Chaos"],
-  "Jiquani's Machinarium": ["Usa os Small Soul Cores para abrir as portas", "Um abre o caminho, outro abre a entrada do Sanctum"],
-  "Jiquani's Sanctum": ["Leva 2 Medium Soul Cores aos 2 geradores", "O sítio dos cores muda de jogo para jogo"],
-  "The Matlan Waterways": ["Esvazia os canais e puxa a última alavanca", "A última alavanca fica no fim da zona"],
-  "The Azak Bog": ["Fala antes com Servi e mata Ignagduk"],
-  "The Drowned City": ["Encontra Apex of Filth", "The Molten Vault também sai daqui"],
-  "The Molten Vault": ["Segue o ouro derretido até à alavanca", "Depois desce no elevador"],
-  "Apex of Filth": ["Mata a Queen of Filth e apanha o ídolo", "Ela está no centro da zona"],
-  "Temple of Kopec": ["Sobe até ao último andar", "As escadas ficam nos cantos"],
-  "Utzaal": ["Mata Viper Napuatzi", "Apanha um Sacrificial Heart: vale 2 pontos em Aggorat"],
-  "Aggorat": ["Encontra a entrada de The Black Chambers"],
-  "The Black Chambers": ["Encontra o Testing Pit e mata Doryani"],
-  "Isle of Kin": ["Encontra Volcanic Warrens"],
-  "Volcanic Warrens": ["Mata Krutog na sala do trono", "Fica no fundo da caverna"],
-  "Kedge Bay": ["Avança até Journey's End"],
-  "Journey's End": ["Chama o Tujen e mata Captain Hartlin", "A Freya está presa nos Karui Totems"],
-  "Abandoned Prison": ["Encontra Solitary Confinement", "A Chapel Key abre a capela da Goddess of Justice"],
-  "Solitary Confinement": ["Mata The Prisoner", "As balistas estão à volta da arena"],
-  "Whakapanu Island": ["Encontra Singing Caverns"],
-  "Singing Caverns": ["Mata Diamora e liberta a Matiki"],
-  "Shrike Island": ["Mata Scourge of the Skies"],
-  "Eye of Hinekora": ["Completa os 3 Tests of Mettle", "O Silent Hall fica perto do fim, atrás de um checkpoint"],
-  "Halls of the Dead": ["Mata Yama e entra no Trial of the Ancestors", "O Trial fica no fim da zona"],
-  "Arastas": ["Parte a barreira e mata Torvian", "Ele está no fim da zona"],
-  "The Excavation": ["Mata Benedictus"],
-  "Ngakanu": ["Atravessa a aldeia até Heart of the Tribe"],
-  "Heart of the Tribe": ["Mata Tavakai"]
+ "zone_tips": {
+  "The Riverbank": ["Kill The Bloated Miller", "He hits slowly: roll when he raises his weapon, then attack"],
+  "Clearfell": ["Find the exit to The Grelwood", "The exit is usually near the top right"],
+  "Mud Burrow": ["Optional zone: kill The Devourer", "Gives an Uncut Support Gem and gold"],
+  "The Grelwood": ["Find the Tree of Souls", "Do The Red Vale first, to get the 3 Runed Spikes"],
+  "The Red Vale": ["Touch the 3 Obelisks of Rust", "The boss appears at the third one"],
+  "The Grim Tangle": ["Find the exit to Cemetery of the Eternals", "Narrow and winding: keep going forward"],
+  "Cemetery of the Eternals": ["Clear both tombs, then come back and talk to Lachlann", "The Memorial Gate is next to him"],
+  "Tomb of the Consort": ["Kill Asinia: she drops half the key"],
+  "Mausoleum of the Praetor": ["Kill Draven: he drops half the key"],
+  "Hunting Grounds": ["Find the exit to Ogham Farmlands", "Freythorn also branches off here, and is worth it"],
+  "Freythorn": ["Cleanse the 3 Ritual Altars, then the big one", "The big altar is at the top of the zone"],
+  "Ogham Farmlands": ["Find the exit to Ogham Village"],
+  "Ogham Village": ["Kill The Executioner and free the prisoner", "Also look for Renly's Smithing Tools: they unlock the Salvage Bench"],
+  "The Manor Ramparts": ["Move on to Ogham Manor"],
+  "Ogham Manor": ["Reach the final floor and kill Count Geonor", "Candlemass is on the first floor"],
+  "Vastiri Outskirts": ["Kill Rathbreaker, then talk to Zarka in town"],
+  "Mawdun Quarry": ["Find the entrance to Mawdun Mine", "Past a bridge there is a War Cache with an Artificer's Orb"],
+  "Mawdun Mine": ["Kill Rudja and free Risu"],
+  "The Halani Gates": ["Summon Asala and open the 3 gate levers", "If the gate is shut, go through Traitor's Passage"],
+  "Traitor's Passage": ["Find the way to The Halani Gates"],
+  "Mastodon Badlands": ["Find the entrance to The Bone Pits"],
+  "The Bone Pits": ["Kill Iktab and Ekbab and take the Mastodon Tusks"],
+  "Keth": ["Find the entrance to The Lost City"],
+  "The Lost City": ["Find the way to Buried Shrines", "Golden Tomb is optional and gives an Uncut Spirit Gem"],
+  "Buried Shrines": ["Kill Azarian and take The Essence of Water", "Light the Water Goddess with the Everburning Cinders"],
+  "Valley of the Titans": ["Activate the 3 Ancient Seals", "The third one opens The Titan Grotto"],
+  "The Titan Grotto": ["Kill Zalmarath, then go to town for the Horn of the Vastiri"],
+  "Deshar": ["Find the exit to Path of Mourning"],
+  "Path of Mourning": ["Move on to The Spires of Deshar", "Follow the raised walkways, always forward"],
+  "The Spires of Deshar": ["Kill Tor Gul, then go back to town"],
+  "Dreadnought": ["Move from cart to cart up to the lead one", "Jamanra is there: level up first if you struggle"],
+  "Sandswept Marsh": ["Cross the marsh to the Ziggurat"],
+  "Jungle Ruins": ["Summon Alva and find Infested Barrens", "Venom Crypts is near the waypoint"],
+  "The Venom Crypts": ["Find the Corpse-snake Venom"],
+  "Infested Barrens": ["Move on to Chimeral Wetlands", "The Azak Bog is optional, but gives Spirit"],
+  "Chimeral Wetlands": ["Kill Xyclucian: it guards the Machinarium entrance", "Take the Inscribed Ultimatum: it opens the Trial of Chaos"],
+  "Jiquani's Machinarium": ["Use Small Soul Cores to open the doors", "One opens the way, another opens the Sanctum entrance"],
+  "Jiquani's Sanctum": ["Bring 2 Medium Soul Cores to the 2 generators", "The cores are in a different place each game"],
+  "The Matlan Waterways": ["Drain the canals and pull the final lever", "The final lever is at the end of the zone"],
+  "The Azak Bog": ["Talk to Servi first, then kill Ignagduk"],
+  "The Drowned City": ["Find Apex of Filth", "The Molten Vault also branches off here"],
+  "The Molten Vault": ["Follow the molten gold to the lever", "Then take the lift down"],
+  "Apex of Filth": ["Kill the Queen of Filth and take the idol", "She is in the centre of the zone"],
+  "Temple of Kopec": ["Climb to the top floor", "The stairs are in the corners"],
+  "Utzaal": ["Kill Viper Napuatzi", "Get a Sacrificial Heart: it's worth 2 points in Aggorat"],
+  "Aggorat": ["Find the entrance to The Black Chambers"],
+  "The Black Chambers": ["Find the Testing Pit and kill Doryani"],
+  "Isle of Kin": ["Find Volcanic Warrens"],
+  "Volcanic Warrens": ["Kill Krutog in the throne room", "It's deep in the cavern"],
+  "Kedge Bay": ["Move on to Journey's End"],
+  "Journey's End": ["Summon Tujen and kill Captain Hartlin", "Freya is held at the Karui Totems"],
+  "Abandoned Prison": ["Find Solitary Confinement", "The Chapel Key opens the Goddess of Justice chapel"],
+  "Solitary Confinement": ["Kill The Prisoner", "The ballistae are around the arena"],
+  "Whakapanu Island": ["Find Singing Caverns"],
+  "Singing Caverns": ["Kill Diamora and free Matiki"],
+  "Shrike Island": ["Kill Scourge of the Skies"],
+  "Eye of Hinekora": ["Complete the 3 Tests of Mettle", "The Silent Hall is near the end, behind a checkpoint"],
+  "Halls of the Dead": ["Kill Yama and enter the Trial of the Ancestors", "The Trial is at the end of the zone"],
+  "Arastas": ["Break the barrier and kill Torvian", "He is at the end of the zone"],
+  "The Excavation": ["Kill Benedictus"],
+  "Ngakanu": ["Fight through the village to Heart of the Tribe"],
+  "Heart of the Tribe": ["Kill Tavakai"]
  },
- "dicas_bosses": {
-  "Beira of the Rotten Pack": ["Os estilhaços no chão mostram onde vai rebentar: sai daí", "Com 80% de vida, os lobos voltam a levantar-se"],
-  "The Devourer": ["Cabeça verde: sai de perto dela", "Clarão vermelho: vem um jato de veneno, rola"],
-  "The Brambleghast": ["Braços no chão: sai da frente, pode matar de uma vez"],
-  "The Rust King": ["A espada vira chicote: dois golpes e depois estilhaços em linha"],
-  "The Rotten Druid": ["Levanta uma pedra: rola quando o braço desce", "Bate-lhe enquanto chama vinhas, para o interromper"],
-  "Asinia, The Praetor's Consort": ["4 runas seguidas: a última é maior e demora mais", "Longe das campas: saem de lá cavaleiros"],
-  "Draven, the Eternal Praetor": ["Bate com o pé e abre uma linha à frente: sai para o lado", "Longe das campas: saem de lá cavaleiros"],
-  "Lachlann of Endless Lament": ["Espada no chão: sai da frente, pode matar de uma vez"],
-  "The Crowbell": ["Espera que acabe o golpe e só depois bate", "Salta e cai com força: rola quando ele aterra"],
-  "The King in the Mists": ["Bola rápida que larga esporos: atrai-a para a borda", "Ritual roxo: não pares. Ritual vermelho: fica quieto"],
-  "The Executioner": ["Machado no ar e vermelho: sai de onde vai cair"],
-  "Candlemass, The Living Rite": ["O sopro de fogo segue-te: anda à volta dele"],
-  "Count Geonor": ["3 esferas de sangue: passa para trás dele", "Mais tarde vira lobo e vem nevoeiro"],
-  "Rathbreaker": ["Corre com lanças a cair ao lado: afasta-te da linha", "Com 60% chama hienas: mata-as logo"],
-  "Rudja": ["Sai do óleo: o lança-chamas pega-lhe fogo", "Puxa-a para cima de uma granada: fica atordoada"],
-  "Balbala": ["Runa dourada no chão: rola para fora", "Quando se teleporta, vêm adagas de fogo"],
-  "Jamanra, Risen King": ["Espada cravada no chão: corre para o círculo dela", "Com 25%, abriga-te atrás do escudo da Asala"],
-  "Kabala": ["Jaula de ossos: sai pela única abertura antes de rebentar"],
-  "Azarian": ["Armas a rodar em fogo: rola quando ele começa", "Parte os 4 potes dos cantos: o centro fica seguro"],
-  "Iktab and Ekbab": ["Mata Iktab primeiro", "O que ficar vivo fica mais forte"],
-  "Zalmarath": ["Com 50% lança um raio: fica atrás da adaga", "Com 35%, destrói as peças que voam"],
-  "Tor Gul": ["O fogo varre um terço da arena: anda com ele", "Com 50% há tornados e caveiras atrás de ti"],
-  "Jamanra, the Abomination": ["Levanta a espada: passa para trás dele", "Tempestade: esconde-te atrás do escudo da Asala"],
-  "Rootdredge": ["O corpo segue-te e rebenta: rola quando chegar"],
-  "Mighty Silverfist": ["O rolar dele é o que mais mata: rola para o lado", "Tem paciência: bate só nas pausas"],
-  "Ignagduk, The Bog Witch": ["Corredor de ossos: fica atrás dela", "Com 75% passa a usar fogo"],
-  "Xyclucian, The Chimera": ["Voa: esconde-te atrás de um pilar de pedra", "A cada 25% pousa num pilar: parte-o para o atordoar"],
-  "Blackjaw, The Remnant": ["Não fiques à frente dele: vem uma parede de fogo"],
-  "Zicoatl, Warden of the Core": ["Triângulo no chão: fica fora dos cantos"],
-  "Mektul, the Forgemaster": ["Tens cerca de 4 minutos antes de a sala inundar", "Pedras a sair do chão: rebentam, afasta-te"],
-  "Queen of Filth": ["Grita \"Flatten!\": sai de onde vai bater"],
-  "Ketzuli, High Priest of the Sun": ["Raio contínuo: corre para ele e rola para trás dele", "Foge dos buracos negros"],
-  "Viper Napuatzi": ["A lança volta: esquiva-te duas vezes", "Os meteoros crescem quando a arena encolhe"],
-  "Doryani, Royal Thaumaturge": ["O punho gigante segue-te: corre e rola quando abranda", "Com 50% sobe para o mech"],
-  "The Prisoner": ["Dois punhos no ar: sai de onde vai bater", "Com 50% fica atordoado: dispara as balistas"],
-  "Scourge of the Skies": ["A chuva segue-te: não pares", "Mata depressa as crias"],
-  "Great White One": ["Sai das poças de piranhas", "Com 50% vêm tornados"],
-  "Diamora": ["O raio da canção petrifica: sai dele", "Luta perto da entrada da arena"],
-  "Captain Hartlin": ["Âncora fantasma por cima de ti: rola logo"],
-  "Blind Beast": ["Fendas no chão: rebentam a seguir, sai", "Com 50% fica muito mais rápida"],
-  "Krutog": ["Atira corpos que rebentam: não fiques parado"],
-  "Yama The White": ["O tempo para e há 4 cópias tuas: corre para elas até veres a zona segura"],
-  "Torvian": ["Machados cravados: rebentam em anel, afasta-te", "Leva as pedras a cair nos sacerdotes"],
-  "Benedictus": ["Raio na segunda fase: rola ou passa para trás dele", "Com 50% a arena fica com metade"],
-  "Tavakai, the Chieftain": ["Aparece um espírito gigante: afasta-te depressa", "Com 50% foge e volta mais forte"]
+ "boss_tips": {
+  "Beira of the Rotten Pack": ["Shards on the ground show where it will burst: move off", "At 80% life, the wolves rise again"],
+  "The Devourer": ["Green head: get away from it", "Red flash: a poison spray is coming, roll"],
+  "The Brambleghast": ["Arms on the ground: move away, it can one-shot you"],
+  "The Rust King": ["His sword turns into a whip: two slashes, then shards in a line"],
+  "The Rotten Druid": ["He lifts a rock: roll when the arm comes down", "Hit him while he calls vines, to interrupt him"],
+  "Asinia, The Praetor's Consort": ["4 runes in a row: the last is bigger and slower", "Keep away from graves: knights come out"],
+  "Draven, the Eternal Praetor": ["He stomps and opens a line ahead: step aside", "Keep away from graves: knights come out"],
+  "Lachlann of Endless Lament": ["Sword slam: get out of the cone, it can one-shot you"],
+  "The Crowbell": ["Wait for the attack to finish, then hit", "He leaps and slams: roll as he lands"],
+  "The King in the Mists": ["Fast orb that leaves spores: bait it to the edge", "Purple ritual: keep moving. Red: stand still"],
+  "The Executioner": ["Axe raised and glowing red: leave the spot"],
+  "Candlemass, The Living Rite": ["His fire breath follows you: circle around him"],
+  "Count Geonor": ["3 blood spheres: get behind him", "Later he turns into a wolf and fog rolls in"],
+  "Rathbreaker": ["He charges with spears raining beside him: leave the line", "At 60% he calls hyenas: kill them fast"],
+  "Rudja": ["Leave the oil: her flamethrower lights it", "Lure her over a grenade: it staggers her"],
+  "Balbala": ["Golden rune on the ground: roll out", "When she teleports, fire daggers follow"],
+  "Jamanra, Risen King": ["Sword planted in the ground: run into its circle", "At 25%, hide behind Asala's shield"],
+  "Kabala": ["Bone cage: leave by the only gap before it blows"],
+  "Azarian": ["Burning weapons spinning: roll as he starts", "Break the 4 corner pots: the centre stays safe"],
+  "Iktab and Ekbab": ["Kill Iktab first", "The survivor gets stronger"],
+  "Zalmarath": ["At 50% he fires a beam: stand behind the dagger", "At 35%, destroy the flying pieces"],
+  "Tor Gul": ["His fire sweeps a third of the arena: move with it", "At 50%, tornadoes and skulls chase you"],
+  "Jamanra, the Abomination": ["He raises his sword: get behind him", "Storm: hide behind Asala's shield"],
+  "Rootdredge": ["The corpse chases and explodes: roll when it arrives"],
+  "Mighty Silverfist": ["His roll kills the most: dodge sideways", "Be patient: hit only between attacks"],
+  "Ignagduk, The Bog Witch": ["Bone corridor: stand behind her", "At 75% she switches to fire"],
+  "Xyclucian, The Chimera": ["It flies: hide behind a stone pillar", "Every 25% it lands on a pillar: break it to stun it"],
+  "Blackjaw, The Remnant": ["Don't stand in front of him: a wall of fire comes"],
+  "Zicoatl, Warden of the Core": ["Triangle on the ground: stay off the corners"],
+  "Mektul, the Forgemaster": ["You have about 4 minutes before the room floods", "Rocks rising from the floor: they explode, move away"],
+  "Queen of Filth": ["She yells \"Flatten!\": leave the spot"],
+  "Ketzuli, High Priest of the Sun": ["Steady beam: run at him and roll past", "Avoid the black holes"],
+  "Viper Napuatzi": ["The spear comes back: dodge twice", "Meteors grow as the arena shrinks"],
+  "Doryani, Royal Thaumaturge": ["The giant fist follows you: run, roll when it slows", "At 50% he climbs into the mech"],
+  "The Prisoner": ["Both fists raised: leave the spot", "At 50% he is staggered: fire the ballistae"],
+  "Scourge of the Skies": ["The rain follows you: keep moving", "Kill the spawn fast"],
+  "Great White One": ["Stay out of the piranha pools", "At 50%, tornadoes come"],
+  "Diamora": ["Her song beam petrifies: get out of it", "Fight near the arena entrance"],
+  "Captain Hartlin": ["Ghostly anchor above you: roll at once"],
+  "Blind Beast": ["Cracks in the ground: they explode next, leave", "At 50% it gets much faster"],
+  "Krutog": ["He throws corpses that explode: don't stand still"],
+  "Yama The White": ["Time stops with 4 copies of you: run into them until a safe zone shows"],
+  "Torvian": ["Axes in the ground: they burst in rings, move away", "Make the boulders land on the priests"],
+  "Benedictus": ["Beam in phase two: roll or get behind him", "At 50% the arena is cut in half"],
+  "Tavakai, the Chieftain": ["A giant spirit appears: move away fast", "At 50% he runs and comes back stronger"]
  },
- "gem_nivel": [
+ "gem_levels": [
   0,
   3,
   6,
@@ -135,335 +135,335 @@
  "bonus": [
   {
    "id": "a1-beira",
-   "ato": 1,
-   "zona": "Clearfell",
-   "como": "Mata Beira of the Rotten Pack",
-   "da": "+10% resistência a frio",
+   "act": 1,
+   "zone": "Clearfell",
+   "how": "Kill Beira of the Rotten Pack",
+   "gives": "+10% cold resistance",
    "res": {
-    "Frio": 10
+    "Cold": 10
    },
-   "onde": "Procura a única colina com neve, a norte do centro do mapa. Tem marcas de sangue no chão e ouves a Beira a cantar quando estás perto. Não entres na gruta ao lado do waypoint: essa é a Mud Burrow, de outro boss."
+   "where": "Look for the only snowy hill, north of the centre of the map. There are blood marks on the ground and you hear Beira singing when you're close. Don't enter the cave beside the waypoint: that's the Mud Burrow, with another boss."
   },
   {
    "id": "a1-crowbell",
-   "ato": 1,
-   "zona": "Hunting Grounds",
-   "como": "Mata The Crowbell",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "Numa zona lateral, dentro de um fosso atrás de um portão de madeira. Os pontos importantes desta zona costumam estar um em cada canto."
+   "act": 1,
+   "zone": "Hunting Grounds",
+   "how": "Kill The Crowbell",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "In a side area, inside a pit behind a wooden gate. The important spots in this zone are usually one in each corner."
   },
   {
    "id": "a1-king",
-   "ato": 1,
-   "zona": "Freythorn",
-   "como": "Faz os rituais, mata The King in the Mists e usa o Gembloom Skull",
-   "da": "+30 Spirit",
-   "onde": "Segue os passadiços de madeira e ativa os três Ritual Altars. Depois vai ao altar grande, no topo da zona. Chegas a Freythorn pelos Hunting Grounds."
+   "act": 1,
+   "zone": "Freythorn",
+   "how": "Do the rituals, kill The King in the Mists and use the Gembloom Skull",
+   "gives": "+30 Spirit",
+   "where": "Follow the wooden walkways and activate the three Ritual Altars. Then go to the big altar at the top of the zone. You reach Freythorn through the Hunting Grounds."
   },
   {
    "id": "a1-una",
-   "ato": 1,
-   "zona": "Ogham Farmlands",
-   "como": "Encontra Una's Lute e entrega à Una",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "Dentro de uma cabana em ruínas da aldeia, atrás de carroças partidas."
+   "act": 1,
+   "zone": "Ogham Farmlands",
+   "how": "Find Una's Lute and give it to Una",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "Inside a ruined hut in the village, behind broken carts."
   },
   {
    "id": "a1-candlemass",
-   "ato": 1,
-   "zona": "Ogham Manor",
-   "como": "Mata Candlemass, The Living Rite",
-   "da": "+20 vida máxima",
-   "onde": "No primeiro piso da mansão. Procura o livro Psalm of Madness e lê-o: é isso que o faz aparecer."
+   "act": 1,
+   "zone": "Ogham Manor",
+   "how": "Kill Candlemass, The Living Rite",
+   "gives": "+20 maximum life",
+   "where": "On the first floor of the manor. Find the book Psalm of Madness and read it: that is what makes him appear."
   },
   {
    "id": "a2-sekhemas",
-   "ato": 2,
-   "zona": "Traitor's Passage",
-   "como": "Mata Balbala e usa a Barya dela no Trial of the Sekhemas (mapa do deserto)",
-   "da": "Ascendência + 2 pontos de {asc}",
-   "onde": "A Balbala aparece a meio da exploração. A porta selada do Trial fica perto de um Lore Pillar.",
+   "act": 2,
+   "zone": "Traitor's Passage",
+   "how": "Kill Balbala and use her Barya at the Trial of the Sekhemas (desert map)",
+   "gives": "Ascendancy + 2 {asc} points",
+   "where": "Balbala appears partway through the zone. The sealed Trial door is near a Lore Pillar.",
    "asc": 1,
-   "segue": [{"zona": "Trial of the Sekhemas", "como": "Acaba o Trial e escolhe a ascendência no altar do fim", "onde": "O altar aparece depois do último boss."}]
+   "follows": [{"zone": "Trial of the Sekhemas", "how": "Finish the Trial and choose your ascendancy at the altar at the end", "where": "The altar appears after the last boss."}]
   },
   {
    "id": "a2-kabala",
-   "ato": 2,
-   "zona": "Keth",
-   "como": "Mata Kabala, Constrictor Queen",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "Num fosso assinalado, a meio da zona, com um checkpoint à entrada. A luta é debaixo da terra."
+   "act": 2,
+   "zone": "Keth",
+   "how": "Kill Kabala, Constrictor Queen",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "In a marked pit, midway through the zone, with a checkpoint at the entrance. The fight is underground."
   },
   {
    "id": "a2-kabala-relic",
-   "ato": 2,
-   "zona": "Keth",
-   "como": "Apanha a Kabala Clan Relic",
-   "da": "Peça para o altar de Valley of the Titans",
-   "onde": "Não tem sítio fixo: cai dos inimigos ao acaso. Limpa a zona até aparecer."
+   "act": 2,
+   "zone": "Keth",
+   "how": "Pick up the Kabala Clan Relic",
+   "gives": "Piece for the altar in Valley of the Titans",
+   "where": "No fixed spot: it drops from enemies at random. Clear the zone until it appears."
   },
   {
    "id": "a2-relic",
-   "ato": 2,
-   "zona": "The Bone Pits",
-   "como": "Apanha a Sun Clan Relic",
-   "da": "Peça para o altar de Valley of the Titans",
-   "onde": "Não tem sítio fixo: cai dos inimigos ao acaso. Limpa a zona até aparecer."
+   "act": 2,
+   "zone": "The Bone Pits",
+   "how": "Pick up the Sun Clan Relic",
+   "gives": "Piece for the altar in Valley of the Titans",
+   "where": "No fixed spot: it drops from enemies at random. Clear the zone until it appears."
   },
   {
    "id": "a2-altar",
-   "ato": 2,
-   "zona": "Valley of the Titans",
-   "como": "Leva as relíquias de Kabala e do Sun Clan ao altar",
-   "da": "+1 slot de charm, e escolhes: 30% mais cargas de charm ou 30% mais duração (podes trocar depois)",
-   "onde": "O altar das relíquias fica perto do waypoint da zona.",
-   "depois_de": [
+   "act": 2,
+   "zone": "Valley of the Titans",
+   "how": "Take the Kabala and Sun Clan relics to the altar",
+   "gives": "+1 charm slot, and you choose: 30% more charm charges or 30% longer effect (you can change it later)",
+   "where": "The relic altar is near the zone's waypoint.",
+   "after_ids": [
     "a2-relic",
     "a2-kabala-relic"
    ]
   },
   {
    "id": "a2-letter",
-   "ato": 2,
-   "zona": "Deshar",
-   "como": "Apanha a Final Letter e entrega a Shambrin",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "No corpo de um Fallen Dekhara. Vê a base de cada edifício redondo."
+   "act": 2,
+   "zone": "Deshar",
+   "how": "Pick up the Final Letter and give it to Shambrin",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "On the body of a Fallen Dekhara. Check the base of every round building."
   },
   {
    "id": "a2-garukhan",
-   "ato": 2,
-   "zona": "The Spires of Deshar",
-   "como": "Clica no altar das Sisters of Garukhan",
-   "da": "+10% resistência a raio",
+   "act": 2,
+   "zone": "The Spires of Deshar",
+   "how": "Click the altar of the Sisters of Garukhan",
+   "gives": "+10% lightning resistance",
    "res": {
-    "Raio": 10
+    "Lightning": 10
    },
-   "onde": "Procura o altar antes de saíres da zona. Quando clicas nele, as estátuas atacam-te."
+   "where": "Look for the altar before you leave the zone. When you click it, the statues attack you."
   },
   {
    "id": "a3-orok",
-   "ato": 3,
-   "zona": "Sandswept Marsh",
-   "como": "Abre o cesto do Orok Campfire",
-   "da": "Lesser Jeweller's Orb garantida",
-   "onde": "Na parte com mais vegetação, a mesma onde fica a saída. Mata Ranbu e Garkam para abrir o cesto."
+   "act": 3,
+   "zone": "Sandswept Marsh",
+   "how": "Open the basket at the Orok Campfire",
+   "gives": "Guaranteed Lesser Jeweller's Orb",
+   "where": "In the most overgrown part, the same one as the exit. Kill Ranbu and Garkam to open the basket."
   },
   {
    "id": "a3-silverfist",
-   "ato": 3,
-   "zona": "Jungle Ruins",
-   "como": "Mata Mighty Silverfist",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "Dentro das ruínas de pedra."
+   "act": 3,
+   "zone": "Jungle Ruins",
+   "how": "Kill Mighty Silverfist",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "Inside the stone ruins."
   },
   {
    "id": "a3-ignagduk",
-   "ato": 3,
-   "zona": "The Azak Bog",
-   "como": "Mata Ignagduk, The Bog Witch",
-   "da": "+30 Spirit",
-   "onde": "Acende as fogueiras Flameskin Ritual antes da luta: ajudam. Chegas ao Azak Bog pela Infested Barrens."
+   "act": 3,
+   "zone": "The Azak Bog",
+   "how": "Kill Ignagduk, The Bog Witch",
+   "gives": "+30 Spirit",
+   "where": "Light the Flameskin Ritual fires before the fight: they help. You reach the Azak Bog through the Infested Barrens."
   },
   {
    "id": "a3-venom",
-   "ato": 3,
-   "zona": "The Venom Crypts",
-   "como": "Leva o frasco de veneno a Servi",
-   "da": "Escolha permanente, não dá para trocar: 25% stun threshold, 30% elemental ailment threshold ou 25% regeneração de mana",
-   "onde": "O frasco está num corpo, no Den of the Serpent Priestess. A entrada fica perto do waypoint das Jungle Ruins."
+   "act": 3,
+   "zone": "The Venom Crypts",
+   "how": "Take the venom vial to Servi",
+   "gives": "Permanent choice, you can't change it: 25% stun threshold, 30% elemental ailment threshold or 25% mana regeneration",
+   "where": "The vial is on a corpse in the Den of the Serpent Priestess. The entrance is near the Jungle Ruins waypoint."
   },
   {
    "id": "a3-blackjaw",
-   "ato": 3,
-   "zona": "Jiquani's Machinarium",
-   "como": "Mata Blackjaw, The Remnant (precisa de um Small Soul Core)",
-   "da": "+10% resistência a fogo",
+   "act": 3,
+   "zone": "Jiquani's Machinarium",
+   "how": "Kill Blackjaw, The Remnant (needs a Small Soul Core)",
+   "gives": "+10% fire resistance",
    "res": {
-    "Fogo": 10
+    "Fire": 10
    },
-   "onde": "Atrás de uma porta selada. O Small Soul Core que a abre está numa das duas salas laterais da entrada."
+   "where": "Behind a sealed door. The Small Soul Core that opens it is in one of the two rooms beside the entrance."
   },
   {
    "id": "a3-chaos",
-   "ato": 3,
-   "zona": "Chimeral Wetlands",
-   "como": "Mata Xyclucian e faz o Trial of Chaos",
+   "act": 3,
+   "zone": "Chimeral Wetlands",
+   "how": "Kill Xyclucian and do the Trial of Chaos",
    "boss": "Xyclucian, The Chimera",
-   "da": "+2 pontos de {asc}",
-   "onde": "O Xyclucian está bem no fundo da zona. O waypoint fica no Temple of Chaos.",
+   "gives": "+2 {asc} points",
+   "where": "Xyclucian is right at the back of the zone. The waypoint is at the Temple of Chaos.",
    "asc": 3,
-   "segue": [{"zona": "Trial of Chaos", "como": "Acaba o Trial of Chaos"}, {"zona": "Temple of Chaos", "como": "Acaba o Trial of Chaos"}]
+   "follows": [{"zone": "Trial of Chaos", "how": "Finish the Trial of Chaos"}, {"zone": "Temple of Chaos", "how": "Finish the Trial of Chaos"}]
   },
   {
    "id": "a3-mektul",
-   "ato": 3,
-   "zona": "The Molten Vault",
-   "como": "Mata Mektul e fala com Oswald",
+   "act": 3,
+   "zone": "The Molten Vault",
+   "how": "Kill Mektul and talk to Oswald",
    "boss": "Mektul, the Forgemaster",
-   "da": "Reforging Bench: 3 itens iguais dão 1 novo",
-   "onde": "Puxa a alavanca e apanha o elevador. Para cá chegar, entra na Drowned City e segue sempre uma parede até à saída."
+   "gives": "Reforging Bench: 3 matching items make 1 new one",
+   "where": "Pull the lever and take the lift. To get here, enter the Drowned City and follow one wall all the way to the exit."
   },
   {
    "id": "a3-heart",
-   "ato": 3,
-   "zona": "Aggorat",
-   "como": "Leva um Sacrificial Heart ao altar",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "O coração cai dos Vaal Goliaths. O altar está na área coberta de sangue, depois da luta com a Viper Napuatzi."
+   "act": 3,
+   "zone": "Aggorat",
+   "how": "Take a Sacrificial Heart to the altar",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "The heart drops from Vaal Goliaths. The altar is in the blood-covered area, after the fight with Viper Napuatzi."
   },
   {
    "id": "a4-omniphobia",
-   "ato": 4,
-   "zona": "Journey's End",
-   "como": "Missão Dark Mists: mata Omniphobia",
-   "da": "+2 pontos de passivas",
-   "pontos": 2,
-   "onde": "Chegas pela Kedge Bay. Primeiro mata o Captain Hartlin e pede os Runeforged Spikes ao Dannig, na cidade."
+   "act": 4,
+   "zone": "Journey's End",
+   "how": "Dark Mists quest: kill Omniphobia",
+   "gives": "+2 passive points",
+   "points": 2,
+   "where": "You get there through Kedge Bay. First kill Captain Hartlin and ask Dannig, in town, for the Runeforged Spikes."
   },
   {
    "id": "a4-hinekora",
-   "ato": 4,
-   "zona": "Eye of Hinekora",
-   "como": "Presta homenagem no Silent Hall",
-   "da": "+5% mana máxima"
+   "act": 4,
+   "zone": "Eye of Hinekora",
+   "how": "Pay your respects in the Silent Hall",
+   "gives": "+5% maximum mana"
   },
   {
    "id": "a4-tattoos",
-   "ato": 4,
-   "zona": "Halls of the Dead",
-   "como": "Completa os 3 testes",
-   "da": "3 tatuagens. Em cada uma escolhes: Str ou resistência a fogo, Dex ou raio, Int ou frio"
+   "act": 4,
+   "zone": "Halls of the Dead",
+   "how": "Complete the 3 trials",
+   "gives": "3 tattoos. In each one you choose: Str or fire resistance, Dex or lightning, Int or cold"
   },
   {
    "id": "a4-yama",
-   "ato": 4,
-   "zona": "Trial of the Ancestors",
-   "como": "Mata Yama The White e fala com Hinekora",
-   "da": "+2 pontos de passivas",
-   "pontos": 2
+   "act": 4,
+   "zone": "Trial of the Ancestors",
+   "how": "Kill Yama The White and talk to Hinekora",
+   "gives": "+2 passive points",
+   "points": 2
   },
   {
    "id": "a4-justice",
-   "ato": 4,
-   "zona": "Abandoned Prison",
-   "como": "Escolhe na Goddess of Justice",
-   "da": "+30% recuperação de vida ou mana dos frascos (podes trocar)"
+   "act": 4,
+   "zone": "Abandoned Prison",
+   "how": "Choose at the Goddess of Justice",
+   "gives": "+30% life or mana recovery from flasks (you can change it)"
   },
   {
    "id": "a4-shark",
-   "ato": 4,
-   "zona": "Whakapanu Island",
-   "como": "Mata o Great White One e leva a barbatana a Kaimana",
-   "da": "Escolhes para sempre: 30% mais armadura, evasão e energy shield; ou parte da armadura conta contra dano elemental, ganhas deflection e o energy shield recarrega mais cedo"
+   "act": 4,
+   "zone": "Whakapanu Island",
+   "how": "Kill the Great White One and take the fin to Kaimana",
+   "gives": "You choose for good: 30% more armour, evasion and energy shield; or part of your armour counts against elemental damage, you gain deflection and energy shield recharges sooner"
   },
   {
    "id": "a5-cisterns",
-   "ato": 5,
-   "zona": "The Cisterns",
-   "como": "Missão Restoring the Supply",
-   "da": "+5% vida máxima"
+   "act": 5,
+   "zone": "The Cisterns",
+   "how": "Restoring the Supply quest",
+   "gives": "+5% maximum life"
   },
   {
    "id": "a5-thrax",
-   "ato": 5,
-   "zona": "The Grand Arena",
-   "como": "Missão Dear Veronica: mata Thrax",
-   "da": "+2 pontos de passivas",
-   "pontos": 2
+   "act": 5,
+   "zone": "The Grand Arena",
+   "how": "Dear Veronica quest: kill Thrax",
+   "gives": "+2 passive points",
+   "points": 2
   },
   {
    "id": "a5-blight",
-   "ato": 5,
-   "zona": "Blighted Crypt",
-   "como": "Destrói o Heart of the Blight e consome o Gemcrust Skull",
-   "da": "+40 Spirit"
+   "act": 5,
+   "zone": "Blighted Crypt",
+   "how": "Destroy the Heart of the Blight and consume the Gemcrust Skull",
+   "gives": "+40 Spirit"
   },
   {
    "id": "a5-armando",
-   "ato": 5,
-   "zona": "Den of Pleasure",
-   "como": "Mata Armando, The Showman",
-   "da": "+2 pontos de passivas",
-   "pontos": 2
+   "act": 5,
+   "zone": "Den of Pleasure",
+   "how": "Kill Armando, The Showman",
+   "gives": "+2 passive points",
+   "points": 2
   },
   {
    "id": "a6-oriana",
-   "ato": 6,
-   "zona": "Oriana's Dream",
-   "como": "Mata Oriana, The Fractured",
-   "da": "+2 pontos de passivas",
-   "pontos": 2
+   "act": 6,
+   "zone": "Oriana's Dream",
+   "how": "Kill Oriana, The Fractured",
+   "gives": "+2 passive points",
+   "points": 2
   },
   {
    "id": "a6-doryani",
-   "ato": 6,
-   "zona": "The Ziggurat Refuge",
-   "como": "Fala com Doryani depois do fim da campanha",
-   "da": "+2 pontos de passivas",
-   "pontos": 2
+   "act": 6,
+   "zone": "The Ziggurat Refuge",
+   "how": "Talk to Doryani after the campaign ends",
+   "gives": "+2 passive points",
+   "points": 2
   }
  ],
- "vendedores": {
-  "1": {"armas": "Renly", "magia": "Una", "sorte": "Finn"},
-  "2": {"armas": "Shambrin", "magia": "Zarka", "sorte": "Risu (só depois de matares Rudja, em Mawdun Mine)"},
-  "3": {"armas": "Oswald", "magia": "Servi", "sorte": "Alva"},
-  "4": {"armas": "Dannig", "magia": "Rog", "sorte": "Tujen"}
+ "vendors": {
+  "1": {"weapons": "Renly", "magic": "Una", "gamble": "Finn"},
+  "2": {"weapons": "Shambrin", "magic": "Zarka", "gamble": "Risu (only after you kill Rudja in Mawdun Mine)"},
+  "3": {"weapons": "Oswald", "magic": "Servi", "gamble": "Alva"},
+  "4": {"weapons": "Dannig", "magic": "Rog", "gamble": "Tujen"}
  },
- "uso_material": {
-  "Orb of Transmutation": "Usa à vontade: arma, botas, luvas e frascos brancos.",
-  "Orb of Augmentation": "Item azul com um só mod bom.",
-  "Regal Orb": "Item azul com dois mods bons que vás usar.",
-  "Orb of Alchemy": "Rara. Arma branca boa ou amuleto.",
-  "Exalted Orb": "Guarda para o endgame e para comprar no trade. Gasta 1 ou 2 só se estiveres preso.",
-  "Chaos Orb": "Guarda para o endgame.",
-  "Divine Orb": "Guarda sempre. É a moeda mais cara.",
-  "Vaal Orb": "Não uses na campanha: pode estragar o item.",
-  "Orb of Chance": "Guarda. Não faz falta na campanha.",
-  "Artificer's Orb": "Abre um socket. Arma e peito primeiro.",
-  "Armourer's Scrap": "Guarda até ao nível 30, depois peito.",
-  "Blacksmith's Whetstone": "Guarda até ao nível 30, depois arma.",
-  "Scroll of Wisdom": "Só para identificar longe da cidade. The Hooded One faz de graça.",
-  "Lesser Jeweller's Orb": "Mais um support na tua skill principal.",
-  "Lesser Essence of Enhancement": "Item azul de armadura: fica amarelo com 27 a 42% de armadura garantidos.",
-  "Lesser Essence of Insulation": "Item azul de armadura, cinto ou anel: fica amarelo com 11 a 15% de fogo garantidos.",
-  "Sanguar Resin": "Guarda para o Ato 3: sobe um mod da arma no Reforging Bench.",
-  "Sanguar Thread": "Guarda para o Ato 3: sobe um mod de armadura ou cinto no Reforging Bench.",
-  "Arcanist's Etcher": "Só serve para wand, staff ou sceptre."
+ "material_use": {
+  "Orb of Transmutation": "Use freely: white weapon, boots, gloves and flasks.",
+  "Orb of Augmentation": "A blue item with only one good mod.",
+  "Regal Orb": "A blue item with two good mods that you will use.",
+  "Orb of Alchemy": "Rare. A good white weapon or an amulet.",
+  "Exalted Orb": "Save for endgame and for buying on trade. Spend 1 or 2 only if you're stuck.",
+  "Chaos Orb": "Save for endgame.",
+  "Divine Orb": "Always save. It's the most valuable currency.",
+  "Vaal Orb": "Don't use it in the campaign: it can ruin the item.",
+  "Orb of Chance": "Save. You don't need it in the campaign.",
+  "Artificer's Orb": "Adds a socket. Weapon and body armour first.",
+  "Armourer's Scrap": "Save until level 30, then body armour.",
+  "Blacksmith's Whetstone": "Save until level 30, then weapon.",
+  "Scroll of Wisdom": "Only for identifying away from town. The Hooded One does it for free.",
+  "Lesser Jeweller's Orb": "One more support on your main skill.",
+  "Lesser Essence of Enhancement": "Blue armour item: turns yellow with 27 to 42% armour guaranteed.",
+  "Lesser Essence of Insulation": "Blue armour, belt or ring: turns yellow with 11 to 15% fire guaranteed.",
+  "Sanguar Resin": "Save for Act 3: upgrades a weapon mod at the Reforging Bench.",
+  "Sanguar Thread": "Save for Act 3: upgrades an armour or belt mod at the Reforging Bench.",
+  "Arcanist's Etcher": "Only works on a wand, staff or sceptre."
  },
- "uso_mapas": {
-  "Exalted Orb": "Junta um mod a um item amarelo com espaço, ou serve para pagar no trade.",
-  "Chaos Orb": "Troca um mod de um item amarelo por outro, ao acaso. Também serve para pagar no trade.",
-  "Vaal Orb": "Corrompe o item: pode melhorar ou estragar, e depois já não o podes mudar. Só em itens que aceites perder.",
-  "Orb of Chance": "Vê o preço antes de a gastares: pode valer mais no trade."
+ "map_use": {
+  "Exalted Orb": "Adds a mod to a yellow item with room for one, or pays for things in trade.",
+  "Chaos Orb": "Swaps one mod on a yellow item for another, at random. Also used to pay in trade.",
+  "Vaal Orb": "Corrupts the item: it may improve or ruin it, and you can't change it afterwards. Only on items you can afford to lose.",
+  "Orb of Chance": "Check the price before using it: it may be worth more in trade."
  },
- "uso_runa": {
-  "Iron Rune": "Arma: mais dano físico (a Lesser dá 14%). Só para builds de ataque.",
-  "Desert Rune": "Armadura: resistência a fogo.",
-  "Glacial Rune": "Armadura: resistência a frio.",
-  "Storm Rune": "Armadura: resistência a raio.",
-  "Body Rune": "Armadura: mais vida (a Lesser dá +30). A melhor para sobreviver.",
-  "Mind Rune": "Arma: 5% do dano físico volta como mana (Lesser). Só se ficares sem mana.",
-  "Adept Rune": "Só se te faltar Dexterity para um item."
+ "rune_use": {
+  "Iron Rune": "Weapon: more physical damage (the Lesser gives 14%). Attack builds only.",
+  "Desert Rune": "Armour: fire resistance.",
+  "Glacial Rune": "Armour: cold resistance.",
+  "Storm Rune": "Armour: lightning resistance.",
+  "Body Rune": "Armour: more life (the Lesser gives +30). The best one for survival.",
+  "Mind Rune": "Weapon: 5% of physical damage comes back as mana (Lesser). Only if you run out of mana.",
+  "Adept Rune": "Only if you lack Dexterity for an item."
  },
- "guia": [
+ "guide": [
   {
-   "titulo": "Em cada visita à cidade",
-   "de": 1,
-   "ate": 67,
-   "linhas": [
-    "Identifica tudo de graça no The Hooded One.",
-    "Vê os vendedores a cada nível: arma, botas com movimento, frasco novo.",
-    "Troca de arma mais ou menos a cada 10 níveis. É o que mais dano te dá.",
-    "Destrói só o que eu marcar como SALVAGE, DISENCHANT ou VENDER. Com qualidade ou sockets: Salvage Bench. Azuis e amarelos: vende se faltar gold, senão disenchant."
+   "title": "On every town visit",
+   "start": 1,
+   "until": 67,
+   "lines": [
+    "Identify everything for free at The Hooded One.",
+    "Check the vendors every level: weapon, movement speed boots, new flask.",
+    "Change weapon roughly every 10 levels. It gives you more damage than anything else.",
+    "Only destroy what I mark SALVAGE, DISENCHANT or SELL. With quality or sockets: Salvage Bench. Blue and yellow items: sell if you're short on gold, otherwise disenchant."
    ],
-   "arte": "guide-town",
+   "art_image": "guide-town",
    "imgs": [
     "Scroll of Wisdom",
     "Gold",
@@ -472,108 +472,108 @@
    ]
   },
   {
-   "titulo": "Níveis de compra",
-   "de": 1,
-   "ate": 67,
-   "linhas": [],
-   "arte": "guide-shopping",
-   "niveis": [
+   "title": "Levels to buy at",
+   "start": 1,
+   "until": 67,
+   "lines": [],
+   "art_image": "guide-shopping",
+   "levels": [
     [
      8,
-     "Anel de fogo",
+     "Fire ring",
      "Ruby Ring"
     ],
     [
      12,
-     "Anel de frio",
+     "Cold ring",
      "Sapphire Ring"
     ],
     [
      16,
-     "Anel de raio",
+     "Lightning ring",
      "Topaz Ring"
     ],
     [
      16,
-     "Botas com 15% de movimento",
+     "Boots with 15% movement speed",
      "Rough Greaves"
     ],
     [
      16,
-     "Frascos Grand",
+     "Grand flasks",
      "Grand Life Flask"
     ],
     [
      23,
-     "Frascos Giant",
+     "Giant flasks",
      "Giant Life Flask"
     ],
     [
      30,
-     "Frascos Colossal",
+     "Colossal flasks",
      "Colossal Life Flask"
     ],
     [
      33,
-     "Botas com 20% de movimento",
+     "Boots with 20% movement speed",
      "Rough Greaves"
     ],
     [
      35,
-     "Anel de todas as resistências",
+     "Ring with all resistances",
      "Prismatic Ring"
     ],
     [
      40,
-     "Frascos Gargantuan",
+     "Gargantuan flasks",
      "Gargantuan Life Flask"
     ],
     [
      46,
-     "Botas com 25% de movimento",
+     "Boots with 25% movement speed",
      "Rough Greaves"
     ],
     [
      50,
-     "Frascos Transcendent",
+     "Transcendent flasks",
      "Transcendent Life Flask"
     ],
     [
      60,
-     "Frascos Ultimate",
+     "Ultimate flasks",
      "Ultimate Life Flask"
     ]
    ]
   },
   {
-   "titulo": "Como se faz no jogo",
-   "de": 1,
-   "ate": 100,
-   "so_explicar": true,
-   "linhas": [
-    "Gastar um ponto: abre a árvore de passivas (tecla P) e clica num círculo ligado aos que já tens.",
-    "Vestir um item: abre o inventário (tecla I), clica no item e depois no lugar dele.",
-    "Identificar um item: na cidade, fala com o The Hooded One.",
-    "Ver o próximo nó aceso no jogo: na árvore, carrega no ícone do Build Planner e escolhe a tua build.",
-    "Criar uma skill: botão direito na Uncut Skill Gem e escolhe a skill.",
-    "Pôr um support: botão direito na Uncut Support Gem, escolhe o support e a skill onde fica.",
-    "Pôr uma runa: botão direito na runa e clica no item com o socket livre.",
-    "Usar uma orb: botão direito na orb e clica no item.",
-    "Destruir com Salvage: na cidade, no Salvage Bench. Ganha-se no Ato 1, ao devolver as ferramentas ao Renly.",
-    "Destruir com Disenchant: na cidade, fala com um vendedor e escolhe Disenchant.",
-    "As teclas são as que vêm com o jogo: se as mudaste, vê nas opções dele."
+   "title": "In-game how-to",
+   "start": 1,
+   "until": 100,
+   "explain_only": true,
+   "lines": [
+    "Spend a point: open the passive tree (P key) and click a circle connected to the ones you have.",
+    "Equip an item: open your inventory (I key), click the item and then its slot.",
+    "Identify an item: in town, talk to The Hooded One.",
+    "See the next node lit in the game: in the passive tree, click the Build Planner icon and pick your build.",
+    "Create a skill: right-click the Uncut Skill Gem and choose the skill.",
+    "Add a support: right-click the Uncut Support Gem, choose the support and the skill it goes on.",
+    "Add a rune: right-click the rune and click the item with the free socket.",
+    "Use an orb: right-click the orb and click the item.",
+    "Destroy by Salvage: in town, at the Salvage Bench. You unlock it in Act 1 by returning Renly's tools.",
+    "Destroy by Disenchant: in town, talk to a vendor and choose Disenchant.",
+    "These are the game's default keys: if you changed them, check its options."
    ]
   },
   {
-   "titulo": "Defesa",
-   "de": 1,
-   "ate": 100,
-   "linhas": [
-    "Cada ato que acabas tira 10% a fogo, frio e raio. Em mapas são 60%. O máximo é 75%. A resistência a Chaos não desce.",
-    "Ato 2: prioridade a fogo e raio, com frio acima de 0. Ato 4: as três em 75%.",
-    "Um mod de leech de mana num anel ou nas luvas resolve a falta de mana."
+   "title": "Defence",
+   "start": 1,
+   "until": 100,
+   "lines": [
+    "Each act you finish takes 10% off fire, cold and lightning. In maps it's 60%. The maximum is 75%. Chaos resistance doesn't drop.",
+    "Act 2: fire and lightning first, with cold above 0. Act 4: all three at 75%.",
+    "A mana leech mod on a ring or gloves fixes running out of mana."
    ],
-   "arte": "guide-defence",
+   "art_image": "guide-defence",
    "imgs": [
     "Prismatic Ring",
     "Ruby Ring",
@@ -581,15 +581,15 @@
    ]
   },
   {
-   "titulo": "Trial of the Sekhemas (Ato 2)",
-   "de": 15,
-   "ate": 45,
-   "linhas": [
-    "É aqui que passas a {asc}. A chave cai da Balbala, em Traitor's Passage.",
-    "Cada golpe que levas tira Honour. Se chegar a 0, falhas, mas podes repetir.",
-    "Com melee é mais difícil. Se falhares, sobe uns níveis e volta."
+   "title": "Trial of the Sekhemas (Act 2)",
+   "start": 15,
+   "until": 45,
+   "lines": [
+    "This is where you become a {asc}. The key drops from Balbala, in Traitor's Passage.",
+    "Every hit you take costs Honour. If it reaches 0 you fail, but you can try again.",
+    "It's harder with melee. If you fail, gain a few levels and come back."
    ],
-   "arte": "guide-trial",
+   "art_image": "guide-trial",
    "imgs": [
     "Djinn Barya",
     "",
@@ -597,32 +597,32 @@
    ]
   },
   {
-   "titulo": "Definições que valem a pena",
-   "de": 1,
-   "ate": 100,
-   "linhas": [
-    "Mantém o jogo em Windowed Fullscreen, senão os avisos desta aplicação não aparecem por cima.",
-    "Se sentires o jogo pesado, baixa primeiro sombras e iluminação.",
-    "Se o ecrã está fluido mas a personagem salta, muda de servidor no login.",
-    "Alt em cima do item mostra os mods com tiers."
+   "title": "Settings worth changing",
+   "start": 1,
+   "until": 100,
+   "lines": [
+    "Keep the game in Windowed Fullscreen, or this app's messages won't show on top of it.",
+    "If the game feels slow, lower shadows and lighting first.",
+    "If the picture is smooth but your character jumps around, change server at login.",
+    "Hold Alt over an item to see its mods with tiers."
    ],
-   "arte": "guide-settings"
+   "art_image": "guide-settings"
   },
   {
-   "titulo": "Antes de entrar em mapas",
-   "de": 40,
-   "ate": 100,
-   "linhas": [
-    "Fogo, frio e raio em 75%.",
-    "Todos os bónus permanentes feitos (separador Bónus).",
-    "4 pontos de {asc} (Sekhemas e Chaos).",
-    "Pontos 5 e 6 de {asc}: Sekhemas com uma Barya de nível 60 ou mais, ou Chaos com um Ultimatum de nível 75 ou mais.",
-    "Pontos 7 e 8 de {asc}: chave de nível 75 ou mais, e matar o boss final desse Trial.",
-    "Um mod de leech de vida e um de mana.",
-    "Charms contra Freeze, Ignite e Bleed.",
-    "Exalted, Chaos e Divine guardados para comprar as peças que faltam."
+   "title": "Before entering maps",
+   "start": 40,
+   "until": 100,
+   "lines": [
+    "Fire, cold and lightning at 75%.",
+    "All permanent bonuses done (Bonuses tab).",
+    "4 {asc} points (Sekhemas and Chaos).",
+    "{asc} points 5 and 6: Sekhemas with a level 60+ Barya, or Chaos with a level 75+ Ultimatum.",
+    "{asc} points 7 and 8: a level 75+ key, and killing that Trial's final boss.",
+    "One life leech mod and one mana leech mod.",
+    "Charms against Freeze, Ignite and Bleed.",
+    "Exalted, Chaos and Divine saved up to buy the missing pieces."
    ],
-   "arte": "guide-maps",
+   "art_image": "guide-maps",
    "imgs": [
     "Prismatic Ring",
     "",
@@ -635,178 +635,178 @@
    ]
   }
  ],
- "asc_passos": [
-  [2, "Primeiro Trial of the Sekhemas, no Ato 2."],
-  [4, "Trial of Chaos, no Ato 3."],
-  [6, "Sekhemas com uma Barya de nível 60 ou mais, ou Chaos com um Ultimatum de nível 75 ou mais."],
-  [8, "Chave de nível 75 ou mais, e matar o boss final desse Trial."]
+ "asc_steps": [
+  [2, "First Trial of the Sekhemas, in Act 2."],
+  [4, "Trial of Chaos, in Act 3."],
+  [6, "Sekhemas with a level 60+ Barya, or Chaos with a level 75+ Ultimatum."],
+  [8, "A level 75+ key, and killing that Trial's final boss."]
  ],
- "glossario": [
-  ["Build", "build|builds", "O plano da tua personagem: que skills usar, que pontos escolher e que equipamento procurar. Vem de um guia feito por outra pessoa."],
-  ["Passivas", "passiva|passivas", "Melhorias permanentes da árvore. Ganhas um ponto por nível e outros em missões, e gastas cada um num círculo."],
-  ["Ascendência", "ascendência", "A especialização da tua classe. Ganha-se nos Trials e tem uma árvore pequena só dela, com 8 pontos."],
-  ["Trial", "trial|trials", "Desafio à parte da história. Acabar o primeiro dá-te a ascendência."],
-  ["Gem", "gem|gems", "Uma pedra que te dá uma skill ou melhora uma."],
-  ["Uncut Gem", "Uncut|Uncut Skill Gem|Uncut Skill Gems|Uncut Support Gem|Uncut Spirit Gem", "Gem por lapidar. Clica nela com o botão direito e escolhes em que skill ou support a transformas. O nível dela é o nível da skill."],
-  ["Support", "support|supports|support gems", "Gem que se liga a uma skill e muda o que ela faz: mais dano, mais área, mais rápida."],
-  ["Spirit", "Spirit", "A reserva que as skills permanentes ocupam enquanto estão ligadas. Aumenta com alguns bosses e itens."],
-  ["Waypoint", "waypoint", "Ponto de viagem no chão. Depois de lhe tocares, podes voltar a essa zona a partir de qualquer outro."],
-  ["Orb", "orb|orbs", "Moeda que também se gasta em itens, para os melhorar. Não há outra moeda entre jogadores."],
-  ["Runa", "runa|runas", "Pedra que se põe num socket de uma arma ou armadura para lhe juntar um bónus."],
-  ["Socket", "socket|sockets", "Encaixe de um item, onde se põe uma runa."],
-  ["Mod", "mod|mods", "Cada linha de bónus de um item. Quanto mais e melhores, melhor o item."],
-  ["Tier", "tier|tiers", "O escalão de um mod. Tier 1 é o melhor. Vês com Alt em cima do item."],
-  ["Charm", "charm|charms", "Item que se ativa sozinho quando precisas, por exemplo quando te congelam."],
-  ["Resistência", "resistência|resistências", "Quanto desse tipo de dano não te chega. Com 75%, o máximo normal, só levas um quarto."],
-  ["Salvage", "salvage|Salvage Bench|desmantelar", "Desmantelar um item com qualidade ou sockets para ficar com materiais. Faz-se no Salvage Bench, que se ganha numa missão do Ato 1."],
-  ["Disenchant", "disenchant", "Trocar um item azul, amarelo ou único por pedaços de orbs. Faz-se num vendedor da cidade."],
-  ["Shards", "shard|shards", "Pedaços de orb. 10 fazem uma."],
-  ["DPS", "DPS", "Dano por segundo. Serve para comparar armas."],
-  ["Stun", "stun|primed for stun|Heavy Stunned|stun buildup", "Atordoar. Quando a barra do inimigo enche, ele fica primed for stun; um golpe forte deixa-o parado uns segundos."],
-  ["Dodge Roll", "Dodge Roll", "Rebolar para fugir de um ataque. Por defeito é a barra de espaço."],
-  ["Trade", "trade", "Site oficial onde os jogadores vendem itens uns aos outros, pagos com orbs."],
-  ["Stash", "stash", "O teu baú na cidade."],
-  ["Loot", "loot", "O que os inimigos deixam cair e tu apanhas."],
-  ["Raridade", "raridade|azul|azuis|amarelo|amarelos", "A cor do nome diz a raridade: branco é simples, azul é mágico (até 2 mods), amarelo é raro (vários mods) e laranja é único."],
-  ["Item level", "item level|ilvl", "O nível do item. Quanto mais alto, melhores os mods que lhe podem sair."],
-  ["Path of Building", "Path of Building", "Programa gratuito, feito por jogadores, para planear builds. Não precisas dele para usar esta aplicação."],
-  ["Leech", "leech", "Recuperar vida ou mana com o dano que dás."],
-  ["Honour", "Honour", "A tua reserva dentro do Trial of the Sekhemas. Cada golpe que levas tira uma parte; a zero, falhas."],
-  ["Barya", "Barya", "A chave que abre o Trial of the Sekhemas."],
-  ["Weapon Set", "Weapon Set", "Um de dois conjuntos de armas. Podes ter pontos da árvore que só contam com um deles na mão."],
-  ["Atributos", "Str|Dex|Int|Strength|Dexterity|Intelligence", "Força, destreza e inteligência. Os itens e as gems pedem um mínimo para os poderes usar."],
-  ["Mapas", "endgame", "O que se joga depois da campanha: zonas à escolha, cada vez mais difíceis."]
+ "glossary": [
+  ["Build", "build|builds", "The plan for your character: which skills to use, which points to take and what gear to look for. It comes from a guide someone else made."],
+  ["Passives", "passive|passives", "Permanent upgrades on the tree. You get a point per level and more from quests, and spend each one on a circle."],
+  ["Ascendancy", "ascendancy", "Your class's specialisation. You earn it in the Trials, and it has its own small tree with 8 points."],
+  ["Trial", "trial|trials", "A challenge apart from the story. Finishing the first one gives you your ascendancy."],
+  ["Gem", "gem|gems", "A stone that gives you a skill or improves one."],
+  ["Uncut Gem", "Uncut|Uncut Skill Gem|Uncut Skill Gems|Uncut Support Gem|Uncut Spirit Gem", "An unshaped gem. Right-click it and choose which skill or support it becomes. Its level is the skill's level."],
+  ["Support", "support|supports|support gems", "A gem you attach to a skill to change what it does: more damage, more area, faster."],
+  ["Spirit", "Spirit", "The reserve that permanent skills take up while they're on. Some bosses and items increase it."],
+  ["Waypoint", "waypoint", "A travel point on the ground. Once you've touched it, you can return to that zone from any other."],
+  ["Orb", "orb|orbs", "Currency that you can also use on items to improve them. Players trade with nothing else."],
+  ["Rune", "rune|runes", "A stone you put in a weapon or armour socket to add a bonus."],
+  ["Socket", "socket|sockets", "A slot in an item where you put a rune."],
+  ["Mod", "mod|mods", "Each bonus line on an item. The more and the better, the better the item."],
+  ["Tier", "tier|tiers", "A mod's rank. Tier 1 is the best. Hold Alt over the item to see it."],
+  ["Charm", "charm|charms", "An item that triggers by itself when you need it, for example when you get frozen."],
+  ["Resistance", "resistance|resistances", "How much of that damage type doesn't reach you. At 75%, the normal maximum, you take only a quarter."],
+  ["Salvage", "salvage|Salvage Bench", "Breaking down an item with quality or sockets to get materials. You do it at the Salvage Bench, which you unlock in an Act 1 quest."],
+  ["Disenchant", "disenchant", "Turning a blue, yellow or unique item into orb shards. You do it at a town vendor."],
+  ["Shards", "shard|shards", "Orb pieces. 10 make one orb."],
+  ["DPS", "DPS", "Damage per second. It's how you compare weapons."],
+  ["Stun", "stun|primed for stun|Heavy Stunned|stun buildup", "When an enemy's bar fills up it's primed for stun; a heavy hit then leaves it helpless for a few seconds."],
+  ["Dodge Roll", "Dodge Roll", "Rolling out of an attack's way. It's the space bar by default."],
+  ["Trade", "trade", "The official site where players sell each other items, paid for with orbs."],
+  ["Stash", "stash", "Your chest in town."],
+  ["Loot", "loot", "What enemies drop and you pick up."],
+  ["Rarity", "rarity|blue|yellow", "The colour of the name tells the rarity: white is normal, blue is magic (up to 2 mods), yellow is rare (several mods) and orange is unique."],
+  ["Item level", "item level|ilvl", "The item's level. The higher it is, the better the mods it can roll."],
+  ["Path of Building", "Path of Building", "A free program, made by players, to plan builds. You don't need it to use this app."],
+  ["Leech", "leech", "Getting life or mana back from the damage you deal."],
+  ["Honour", "Honour", "Your reserve inside the Trial of the Sekhemas. Each hit you take removes some; at zero, you fail."],
+  ["Barya", "Barya", "The key that opens the Trial of the Sekhemas."],
+  ["Weapon Set", "Weapon Set", "One of two weapon loadouts. You can have tree points that only count while holding one of them."],
+  ["Attributes", "Str|Dex|Int|Strength|Dexterity|Intelligence", "Strength, dexterity and intelligence. Items and gems need a minimum before you can use them."],
+  ["Maps", "endgame", "What you play after the campaign: zones you pick, harder and harder."]
  ],
- "sugestoes": [
+ "suggestions": [
   {
-   "classe": "Warrior",
-   "nome": "Boneshatter Titan",
-   "frase": "Martelo de duas mãos. Aguentas pancada e bates devagar, mas com força.",
+   "char_class": "Warrior",
+   "name": "Boneshatter Titan",
+   "sentence": "Two-handed mace. You can take a beating, and you hit slowly but hard.",
    "link": "https://maxroll.gg/poe2/build-guides/boneshatter-titan-leveling-guide"
   },
   {
-   "classe": "Warrior",
-   "nome": "Shield Wall Smith of Kitava",
-   "frase": "Luta com o escudo, virada para a defesa.",
+   "char_class": "Warrior",
+   "name": "Shield Wall Smith of Kitava",
+   "sentence": "Fights with the shield, leaning on defence.",
    "link": "https://maxroll.gg/poe2/build-guides/shield-wall-smith-of-kitava-leveling-guide"
   },
   {
-   "classe": "Ranger",
-   "nome": "Lightning Arrow Deadeye",
-   "frase": "Arco e relâmpagos. Atacas de longe e limpas grupos depressa.",
+   "char_class": "Ranger",
+   "name": "Lightning Arrow Deadeye",
+   "sentence": "Bow and lightning. You attack from afar and clear packs quickly.",
    "link": "https://maxroll.gg/poe2/build-guides/lightning-arrow-deadeye-leveling-build-guide"
   },
   {
-   "classe": "Witch",
-   "nome": "Essence Drain Lich",
-   "frase": "Feitiços que espalham dano ao longo do tempo de um inimigo para os outros.",
+   "char_class": "Witch",
+   "name": "Essence Drain Lich",
+   "sentence": "Spells that spread damage over time from one enemy to the next.",
    "link": "https://maxroll.gg/poe2/build-guides/essence-drain-lich-leveling-build-guide"
   },
   {
-   "classe": "Sorceress",
-   "nome": "Plant Disciple of Varashta",
-   "frase": "Feitiços de plantas. O guia cobre a campanha e os mapas.",
+   "char_class": "Sorceress",
+   "name": "Plant Disciple of Varashta",
+   "sentence": "Plant spells. The guide covers the campaign and maps.",
    "link": "https://maxroll.gg/poe2/build-guides/disciple-of-varashta-plant-build-guide"
   },
   {
-   "classe": "Monk",
-   "nome": "Storm Wave Martial Artist",
-   "frase": "Artes marciais. O guia cobre a campanha e os mapas.",
+   "char_class": "Monk",
+   "name": "Storm Wave Martial Artist",
+   "sentence": "Martial arts. The guide covers the campaign and maps.",
    "link": "https://maxroll.gg/poe2/build-guides/hollow-focus-storm-wave-martial-artist-build-guide"
   },
   {
-   "classe": "Mercenary",
-   "nome": "Grenade Mercenary",
-   "frase": "Besta e granadas, a meia distância.",
+   "char_class": "Mercenary",
+   "name": "Grenade Mercenary",
+   "sentence": "Crossbow and grenades, from mid range.",
    "link": "https://maxroll.gg/poe2/build-guides/grenade-mercenary-leveling-guide"
   },
   {
-   "classe": "Huntress",
-   "nome": "Spear Huntress",
-   "frase": "Lança, ao perto e à distância.",
+   "char_class": "Huntress",
+   "name": "Spear Huntress",
+   "sentence": "Spear, both up close and at range.",
    "link": "https://maxroll.gg/poe2/build-guides/spear-huntress-leveling-guide"
   },
   {
-   "classe": "Druid",
-   "nome": "Shapeshift Druid",
-   "frase": "Transformas-te em animal para lutar.",
+   "char_class": "Druid",
+   "name": "Shapeshift Druid",
+   "sentence": "You turn into an animal to fight.",
    "link": "https://maxroll.gg/poe2/build-guides/the-shapeshift-druid-leveling-guide"
   },
   {
-   "classe": "Shadow",
-   "nome": "Dagger Shadow",
-   "frase": "Punhais, rápido e ao perto.",
+   "char_class": "Shadow",
+   "name": "Dagger Shadow",
+   "sentence": "Daggers, fast and up close.",
    "link": "https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide"
   },
   {
-   "classe": "Duelist",
-   "nome": "Guias de Duelist",
-   "frase": "Ainda não encontrei um guia só para a campanha. Esta página tem os que há.",
+   "char_class": "Duelist",
+   "name": "Duelist guides",
+   "sentence": "I haven't found a campaign-only guide yet. This page lists the ones there are.",
    "link": "https://maxroll.gg/poe2/build-guides/duelist"
   }
  ],
- "fontes": [
+ "sources": [
   [
-   "Bónus permanentes (12 dez 2026)",
+   "Permanent bonuses (12 Dec 2026)",
    "https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign"
   ],
   [
-   "Guia de campanha (11 dez 2026)",
+   "Campaign guide (11 Dec 2026)",
    "https://maxroll.gg/poe2/getting-started/comprehensive-league-start-leveling-guide"
   ],
   [
-   "Defesas (11 dez 2026)",
+   "Defences (11 Dec 2026)",
    "https://maxroll.gg/poe2/getting-started/defence-guide"
   ],
   [
-   "Trials (15 dez 2026)",
+   "Trials (15 Dec 2026)",
    "https://maxroll.gg/poe2/getting-started/trials-of-ascendancy"
   ],
   [
-   "Níveis das gems",
+   "Gem levels",
    "https://poe2db.tw/us/Skill_Gems"
   ],
   [
-   "Regras da GGG para aplicações",
+   "GGG's rules for apps",
    "https://www.pathofexile.com/developer/docs#policy"
   ],
   [
-   "Bosses do Ato 2 (abril 2025, pode ter mudado na 1.0)",
+   "Act 2 bosses (April 2025, may have changed in 1.0)",
    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide"
   ],
   [
-   "Runas e materiais",
+   "Runes and materials",
    "https://poe2db.tw/us/Rune"
   ],
   [
-   "Onde ficam os bónus: Ato 1",
+   "Where the bonuses are: Act 1",
    "https://maxroll.gg/poe2/getting-started/act-1-campaign-secrets"
   ],
   [
-   "Onde ficam os bónus: Ato 2",
+   "Where the bonuses are: Act 2",
    "https://maxroll.gg/poe2/getting-started/act-2-campaign-secrets"
   ],
   [
-   "Onde ficam os bónus: Ato 3",
+   "Where the bonuses are: Act 3",
    "https://maxroll.gg/poe2/getting-started/act-3-campaign-secrets"
   ],
   [
-   "Bosses do Ato 1 (escrito em 2025, pode ter mudado na 1.0)",
+   "Act 1 bosses (written in 2025, may have changed in 1.0)",
    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide"
   ],
   [
-   "Bosses do Ato 3 (escrito em 2025, pode ter mudado na 1.0)",
+   "Act 3 bosses (written in 2025, may have changed in 1.0)",
    "https://maxroll.gg/poe2/getting-started/act-3-boss-guide"
   ],
   [
-   "Bosses do Ato 4 (escrito em 2025, pode ter mudado na 1.0)",
+   "Act 4 bosses (written in 2025, may have changed in 1.0)",
    "https://maxroll.gg/poe2/getting-started/act-4-boss-guide"
   ]
  ],
- "teclas_jogo": [
-  "Rato esq.",
-  "Rato meio",
-  "Rato dir.",
+ "game_keys": [
+  "Left mouse",
+  "Middle mouse",
+  "Right mouse",
   "Q",
   "W",
   "E",
@@ -818,426 +818,426 @@
   "Ctrl+E",
   "Ctrl+R",
   "Ctrl+T",
-  "sem tecla"
+  "no key"
  ],
  "bosses": [
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Clearfell"
    ],
-   "nome": "Beira of the Rotten Pack",
-   "dano": "Físico, frio",
-   "como": "Esquiva-te das rajadas de estilhaços de gelo e sai dos anéis de gelo que aparecem no chão."
+   "name": "Beira of the Rotten Pack",
+   "damage": "Physical, cold",
+   "how": "Dodge the volleys of ice shards and leave the ice rings that show up on the ground."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Mud Burrow"
    ],
-   "nome": "The Devourer",
-   "opcional": true,
-   "dano": "Físico, caos",
-   "como": "Opcional. Quando a cabeça fica verde, afasta-te dela: vem aí veneno. Mais tarde a cauda também ataca."
+   "name": "The Devourer",
+   "optional": true,
+   "damage": "Physical, chaos",
+   "how": "Optional. When the head turns green, get away from it: poison is coming. Later the tail attacks too."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "The Grelwood"
    ],
-   "nome": "The Brambleghast",
-   "opcional": true,
-   "dano": "Físico, frio",
-   "como": "Opcional. O golpe forte no chão mata quem tem pouca vida: sai da frente. Corta as vinhas que ele cria."
+   "name": "The Brambleghast",
+   "optional": true,
+   "damage": "Physical, cold",
+   "how": "Optional. His big ground slam can kill you if you have little life: get out of the way. Cut the vines he creates."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "The Red Vale"
    ],
-   "nome": "The Rust King",
-   "dano": "Físico",
-   "como": "Esquiva-te do anel de espadas e dos estilhaços em linha. Limpa os guerreiros que ele chama."
+   "name": "The Rust King",
+   "damage": "Physical",
+   "how": "Dodge the ring of swords and the shards in a line. Clear the warriors he calls."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "The Grim Tangle"
    ],
-   "nome": "The Rotten Druid",
-   "opcional": true,
-   "dano": "Físico, caos",
-   "como": "Opcional. Bate-lhe enquanto chama vinhas para o interromperes. Foge das pedras que atira."
+   "name": "The Rotten Druid",
+   "optional": true,
+   "damage": "Physical, chaos",
+   "how": "Optional. Hit him while he summons vines to interrupt him. Avoid the boulders he throws."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Tomb of the Consort"
    ],
-   "nome": "Asinia, The Praetor's Consort",
-   "dano": "Físico",
-   "como": "Quando te fecha com ossos, parte logo a parede e sai. Não passes por cima das campas: saem de lá cavaleiros."
+   "name": "Asinia, The Praetor's Consort",
+   "damage": "Physical",
+   "how": "When she closes you in with bones, break the wall at once and get out. Don't walk over the graves: knights come out."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Mausoleum of the Praetor"
    ],
-   "nome": "Draven, the Eternal Praetor",
-   "dano": "Físico, fogo",
-   "como": "Sai da linha do golpe comprido. Quando puxa espíritos, mantém-te a andar, longe das campas."
+   "name": "Draven, the Eternal Praetor",
+   "damage": "Physical, fire",
+   "how": "Leave the line of the long strike. When he drags spirits, keep moving, away from the graves."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Cemetery of the Eternals"
    ],
-   "nome": "Lachlann of Endless Lament",
-   "dano": "Físico, frio",
-   "como": "O golpe em cone à frente dele mata quem tem pouca vida. Não fiques no chão gelado."
+   "name": "Lachlann of Endless Lament",
+   "damage": "Physical, cold",
+   "how": "His cone strike hits what's in front of him and can kill you if you have little life. Don't stay on the frozen ground."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Hunting Grounds"
    ],
-   "nome": "The Crowbell",
-   "dano": "Físico",
-   "como": "Os ataques dele avisam antes. Esquiva-te primeiro e bate só depois de o golpe acabar."
+   "name": "The Crowbell",
+   "damage": "Physical",
+   "how": "His attacks give a warning. Dodge first and hit only after the swing ends."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Freythorn"
    ],
-   "nome": "The King in the Mists",
-   "dano": "Físico, caos",
-   "como": "Ritual roxo: não pares. Ritual vermelho: fica quieto. Destrói o totem depressa."
+   "name": "The King in the Mists",
+   "damage": "Physical, chaos",
+   "how": "Purple ritual: keep moving. Red ritual: stand still. Destroy the totem quickly."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Ogham Village"
    ],
-   "nome": "The Executioner",
-   "dano": "Físico, fogo",
-   "como": "Mata os soldados à medida que chegam. Sai das zonas da guilhotina e das explosões."
+   "name": "The Executioner",
+   "damage": "Physical, fire",
+   "how": "Kill the soldiers as they arrive. Leave the guillotine and explosion areas."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Ogham Manor"
    ],
-   "nome": "Candlemass, The Living Rite",
-   "dano": "Físico, fogo",
-   "como": "Esquiva-te do salto em chamas. O sopro de fogo segue-te: anda à volta dele."
+   "name": "Candlemass, The Living Rite",
+   "damage": "Physical, fire",
+   "how": "Dodge the flaming leap. His fire breath follows you: circle around him."
   },
   {
-   "ato": 1,
-   "zonas": [
+   "act": 1,
+   "zones": [
     "Ogham Manor"
    ],
-   "nome": "Count Geonor",
-   "dano": "Físico, frio",
-   "como": "Fecha o Ato 1. Leva pelo menos 30% de resistência a frio. Passa pelas paredes de gelo a rolar, uma de cada vez."
+   "name": "Count Geonor",
+   "damage": "Physical, cold",
+   "how": "Ends Act 1. Bring at least 30% cold resistance. Roll through the ice walls, one at a time."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "Vastiri Outskirts"
    ],
-   "nome": "Rathbreaker",
-   "dano": "Físico",
-   "como": "Chama hienas com cerca de 60% de vida. A armadura ajuda muito aqui."
+   "name": "Rathbreaker",
+   "damage": "Physical",
+   "how": "Summons hyenas at about 60% life. Armour helps a lot here."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "Mawdun Mine"
    ],
-   "nome": "Rudja",
-   "dano": "Físico, fogo",
-   "como": "Resistência a fogo no máximo que puderes. Foge do óleo: o lança-chamas pega-lhe fogo. Puxa-a para cima de uma granada por explodir."
+   "name": "Rudja",
+   "damage": "Physical, fire",
+   "how": "As much fire resistance as you can get. Run from the oil: the flamethrower ignites it. Pull her onto an unexploded grenade."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "Traitor's Passage"
    ],
-   "nome": "Balbala",
-   "dano": "Físico, fogo, caos",
-   "como": "Sai a rolar da runa dourada no chão. No gás venenoso, encontra-a e esquiva-te. Ajuda ir com níveis a mais."
+   "name": "Balbala",
+   "damage": "Physical, fire, chaos",
+   "how": "Roll out of the golden rune on the floor. In the poison gas, find her and dodge. Being over-levelled helps."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "The Halani Gates"
    ],
-   "nome": "Jamanra, Risen King",
-   "dano": "Físico, raio, fogo",
-   "como": "Fica dentro do círculo à volta da espada. Com 25% de vida, esconde-te da tempestade atrás do escudo da Asala."
+   "name": "Jamanra, Risen King",
+   "damage": "Physical, lightning, fire",
+   "how": "Stay inside the circle around the sword. At 25% life, hide from the storm behind Asala's shield."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "Keth"
    ],
-   "nome": "Kabala",
-   "dano": "Físico",
-   "como": "Sai da jaula de ossos pela abertura, ou parte uma parede, antes de rebentar."
+   "name": "Kabala",
+   "damage": "Physical",
+   "how": "Leave the bone cage through the gap, or break a wall, before it explodes."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "Buried Shrines"
    ],
-   "nome": "Azarian",
-   "dano": "Físico, fogo",
-   "como": "Leva resistência a fogo. A arena vai encolhendo. Foge do ciclone.",
-   "onde": "Entras pela Lost City. Antes da luta passas pela sala Elemental Offering."
+   "name": "Azarian",
+   "damage": "Physical, fire",
+   "how": "Bring fire resistance. The arena keeps shrinking. Run from the cyclone.",
+   "where": "You enter through the Lost City. Before the fight you pass the Elemental Offering room."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "The Bone Pits"
    ],
-   "nome": "Iktab and Ekbab",
-   "dano": "Físico, raio, fogo",
-   "como": "Mata Iktab primeiro."
+   "name": "Iktab and Ekbab",
+   "damage": "Physical, lightning, fire",
+   "how": "Kill Iktab first."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "The Titan Grotto"
    ],
-   "nome": "Zalmarath",
-   "dano": "Físico, fogo",
-   "como": "Com metade da vida lança um raio: fica atrás da adaga. Com 35%, destrói as peças voadoras.",
-   "onde": "A Titan Grotto só abre depois de clicares nos três Ancient Seals, no Valley of the Titans."
+   "name": "Zalmarath",
+   "damage": "Physical, fire",
+   "how": "At half life it fires a beam: stand behind the dagger. At 35%, destroy the flying pieces.",
+   "where": "The Titan Grotto only opens after you click the three Ancient Seals in the Valley of the Titans."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "The Spires of Deshar"
    ],
-   "nome": "Tor Gul",
-   "dano": "Físico, fogo, caos",
-   "como": "Não fiques à frente do sopro de fogo. Abaixo de metade aparecem tornados e caveiras que te seguem."
+   "name": "Tor Gul",
+   "damage": "Physical, fire, chaos",
+   "how": "Don't stand in front of the fire breath. Below half life, tornadoes and skulls appear and chase you."
   },
   {
-   "ato": 2,
-   "zonas": [
+   "act": 2,
+   "zones": [
     "The Dreadnought",
     "Dreadnought Vanguard"
    ],
-   "nome": "Jamanra, the Abomination",
-   "dano": "Físico, raio, fogo",
-   "como": "Passa para trás dele quando lança os faróis. Nas tempestades, esconde-te atrás do escudo da Asala."
+   "name": "Jamanra, the Abomination",
+   "damage": "Physical, lightning, fire",
+   "how": "Get behind him when he casts the beacons. During storms, hide behind Asala's shield."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Sandswept Marsh"
    ],
-   "nome": "Rootdredge",
-   "opcional": true,
-   "dano": "Físico, fogo",
-   "como": "Opcional. Foge dos corpos que te perseguem e mata os zombies antes de rebentarem."
+   "name": "Rootdredge",
+   "optional": true,
+   "damage": "Physical, fire",
+   "how": "Optional. Run from the corpses that chase you and kill the zombies before they explode."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Jungle Ruins"
    ],
-   "nome": "Mighty Silverfist",
-   "dano": "Físico",
-   "como": "O rolar dele é o golpe mais perigoso, sobretudo com pouca armadura. Se custar, volta com mais níveis."
+   "name": "Mighty Silverfist",
+   "damage": "Physical",
+   "how": "His roll is the most dangerous attack, above all with low armour. If it's hard, come back a few levels later."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "The Azak Bog"
    ],
-   "nome": "Ignagduk, The Bog Witch",
-   "dano": "Físico, fogo",
-   "como": "Acende antes as fogueiras Flameskin Ritual: dão resistência a fogo. No corredor de fogo, fica atrás dela ou bem longe."
+   "name": "Ignagduk, The Bog Witch",
+   "damage": "Physical, fire",
+   "how": "Light the Flameskin Ritual fires first: they give fire resistance. In the fire corridor, stay behind her or far away."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Chimeral Wetlands"
    ],
-   "nome": "Xyclucian, The Chimera",
-   "dano": "Físico, raio, fogo, frio, veneno",
-   "como": "Esconde-te atrás dos pilares de pedra quando ataca de longe. Quando pousa na plataforma, parte-a para o atordoares."
+   "name": "Xyclucian, The Chimera",
+   "damage": "Physical, lightning, fire, cold, poison",
+   "how": "Hide behind the stone pillars when it attacks from afar. When it lands on the platform, break it to stun it."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Jiquani's Machinarium"
    ],
-   "nome": "Blackjaw, The Remnant",
-   "dano": "Físico, fogo",
-   "como": "Não fiques à frente do lança-chamas. Leva resistência a fogo."
+   "name": "Blackjaw, The Remnant",
+   "damage": "Physical, fire",
+   "how": "Don't stand in front of the flamethrower. Bring fire resistance."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Jiquani's Sanctum"
    ],
-   "nome": "Zicoatl, Warden of the Core",
-   "dano": "Físico, raio",
-   "como": "No golpe em pirâmide, foge dos cantos. Sai dos caminhos de raio entre as fontes."
+   "name": "Zicoatl, Warden of the Core",
+   "damage": "Physical, lightning",
+   "how": "In the pyramid slam, stay out of the corners. Leave the lightning paths between the fonts."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "The Molten Vault"
    ],
-   "nome": "Mektul, the Forgemaster",
-   "dano": "Físico, fogo",
-   "como": "Tens cerca de 4 minutos antes de a sala inundar. Esquiva-te da pisadela. Podes voltar aqui mais tarde."
+   "name": "Mektul, the Forgemaster",
+   "damage": "Physical, fire",
+   "how": "You have about 4 minutes before the room floods. Dodge the stomp. You can come back here later."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Apex of Filth"
    ],
-   "nome": "Queen of Filth",
-   "dano": "Físico, caos",
-   "como": "Limpa os inimigos pequenos quando aparecem muitos. Rebenta os cogumelos laranja quando ficares sem espaço."
+   "name": "Queen of Filth",
+   "damage": "Physical, chaos",
+   "how": "Clear the small enemies when many appear. Pop the orange mushrooms when you run out of space."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Temple of Kopec"
    ],
-   "nome": "Ketzuli, High Priest of the Sun",
-   "dano": "Fogo",
-   "como": "Fica fora das zonas de buraco negro. Quando investe, corre para o lado contrário."
+   "name": "Ketzuli, High Priest of the Sun",
+   "damage": "Fire",
+   "how": "Stay out of the black hole areas. When he charges, run the other way."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "Utzaal",
     "Utzaal (Past)"
    ],
-   "nome": "Viper Napuatzi",
-   "dano": "Físico, raio, caos",
-   "como": "A lança que ela atira também volta: esquiva-te duas vezes. Quando a arena encolhe, o perigo são os meteoros."
+   "name": "Viper Napuatzi",
+   "damage": "Physical, lightning, chaos",
+   "how": "The spear she throws also comes back: dodge twice. When the arena shrinks, meteors are the danger."
   },
   {
-   "ato": 3,
-   "zonas": [
+   "act": 3,
+   "zones": [
     "The Black Chambers",
     "The Black Chambers (Past)"
    ],
-   "nome": "Doryani, Royal Thaumaturge",
-   "dano": "Físico, raio, frio, fogo",
-   "como": "Fecha o Ato 3. Não pares de correr do punho gigante e esquiva-te quando ele abranda. Foge das esferas em chamas."
+   "name": "Doryani, Royal Thaumaturge",
+   "damage": "Physical, lightning, cold, fire",
+   "how": "Ends Act 3. Keep running from the giant fist and dodge when it slows down. Avoid the burning orbs."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Solitary Confinement"
    ],
-   "nome": "The Prisoner",
-   "dano": "Físico, frio",
-   "como": "Com metade da vida fica atordoado: usa as balistas. Evita os anéis e as linhas de gelo."
+   "name": "The Prisoner",
+   "damage": "Physical, cold",
+   "how": "At half life he staggers: use the ballistae. Avoid the ice rings and lines."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Shrike Island"
    ],
-   "nome": "Scourge of the Skies",
-   "dano": "Físico",
-   "como": "Mata depressa a criatura que ele chama. A chuva segue-te: não pares."
+   "name": "Scourge of the Skies",
+   "damage": "Physical",
+   "how": "Kill the creature it calls quickly. The rain follows you: don't stop."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Whakapanu Island"
    ],
-   "nome": "Great White One",
-   "dano": "Físico",
-   "como": "Não fiques nas poças de piranhas: é de lá que salta. Abaixo de metade, foge dos tornados."
+   "name": "Great White One",
+   "damage": "Physical",
+   "how": "Don't stay in the piranha pools: it jumps out of them. Below half, avoid the tornadoes."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Singing Caverns"
    ],
-   "nome": "Diamora",
-   "dano": "Físico, frio",
-   "como": "Luta perto da entrada da arena. O raio da canção petrifica: sai dele."
+   "name": "Diamora",
+   "damage": "Physical, cold",
+   "how": "Fight near the arena entrance. The song beam petrifies: get out of it."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Journey's End"
    ],
-   "nome": "Captain Hartlin",
-   "dano": "Físico, frio",
-   "como": "Esquiva-te da âncora. Limpa os mortos-vivos que chama e sai das zonas dos canhões."
+   "name": "Captain Hartlin",
+   "damage": "Physical, cold",
+   "how": "Dodge the anchor. Clear the undead he calls and leave the cannon areas."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Isle of Kin"
    ],
-   "nome": "Blind Beast",
-   "dano": "Físico, raio",
-   "como": "Sai das fendas no chão antes de rebentarem. Abaixo de metade fica muito mais rápida."
+   "name": "Blind Beast",
+   "damage": "Physical, lightning",
+   "how": "Leave the cracks in the ground before they burst. Below half it gets much faster."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Volcanic Warrens"
    ],
-   "nome": "Krutog",
-   "dano": "Físico, raio",
-   "como": "Sai das poças e do sítio onde caem os corpos. Quando te persegue com a tempestade, continua a andar."
+   "name": "Krutog",
+   "damage": "Physical, lightning",
+   "how": "Leave the puddles and the places where corpses land. When he chases you with the storm, keep moving."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Halls of the Dead",
     "Trial of the Ancestors"
    ],
-   "nome": "Yama The White",
-   "dano": "Físico, caos",
-   "como": "Usa os pilares contra os tiros e desfaz depressa as cópias dele. Botas com movimento ajudam muito."
+   "name": "Yama The White",
+   "damage": "Physical, chaos",
+   "how": "Use the pillars against the shots and dispel his copies quickly. Movement speed boots help a lot."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Arastas"
    ],
-   "nome": "Torvian",
-   "dano": "Físico, fogo",
-   "como": "Leva as pedras a cair nas plataformas dos sacerdotes, para lhes cortar os bónus. No fim, foge do raio de fogo que roda."
+   "name": "Torvian",
+   "damage": "Physical, fire",
+   "how": "Make the boulders land on the priests' platforms to cut their buffs. At the end, avoid the rotating fire beam."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "The Excavation"
    ],
-   "nome": "Benedictus",
-   "dano": "Físico, fogo, raio",
-   "como": "Na explosão do teleporte, a zona segura é debaixo dele. Foge das pedras carregadas."
+   "name": "Benedictus",
+   "damage": "Physical, fire, lightning",
+   "how": "In the teleport blast, the safe spot is under him. Avoid the charged boulders."
   },
   {
-   "ato": 4,
-   "zonas": [
+   "act": 4,
+   "zones": [
     "Heart of the Tribe"
    ],
-   "nome": "Tavakai, the Chieftain",
-   "dano": "Físico, fogo, frio, raio",
-   "como": "Quando aparece o espírito gigante, sai depressa do golpe de jade. No fim, foge dos espinhos."
+   "name": "Tavakai, the Chieftain",
+   "damage": "Physical, fire, cold, lightning",
+   "how": "When the giant spirit appears, leave the jade slam area fast. At the end, avoid the spikes."
   }
  ],
- "nomes_antigos": {
+ "old_names": {
   "Overabundance": "Overabundance I",
   "Magnified Area": "Magnified Area I",
   "Window of Opportunity": "Window of Opportunity I",
