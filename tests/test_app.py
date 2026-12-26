@@ -1166,7 +1166,7 @@ class ReviewFailures(unittest.TestCase):
 
     def test_interrupted_character_switch_keeps_both_apart(self):
         self.a.cfg["principal"] = "Alice"
-        other = Path(TMP) / "personagem-Bob"
+        other = A.PASTA / "personagem-Bob"  # resolved: the temporary folder may have a short name (RUNNER~1)
         other.mkdir()
         (other / "loot.txt").write_text("x\n=====\n", encoding="utf-8")
         before, real = self.a.pasta, n.ler_lista
