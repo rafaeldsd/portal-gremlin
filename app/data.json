@@ -552,6 +552,9 @@
    "so_explicar": true,
    "linhas": [
     "Gastar um ponto: abre a árvore de passivas (tecla P) e clica num círculo ligado aos que já tens.",
+    "Vestir um item: abre o inventário (tecla I), clica no item e depois no lugar dele.",
+    "Identificar um item: na cidade, fala com o The Hooded One.",
+    "Ver o próximo nó aceso no jogo: na árvore, carrega no ícone do Build Planner e escolhe a tua build.",
     "Criar uma skill: botão direito na Uncut Skill Gem e escolhe a skill.",
     "Pôr um support: botão direito na Uncut Support Gem, escolhe o support e a skill onde fica.",
     "Pôr uma runa: botão direito na runa e clica no item com o socket livre.",
@@ -655,7 +658,7 @@
   ["Tier", "tier|tiers", "O escalão de um mod. Tier 1 é o melhor. Vês com Alt em cima do item."],
   ["Charm", "charm|charms", "Item que se ativa sozinho quando precisas, por exemplo quando te congelam."],
   ["Resistência", "resistência|resistências", "Quanto desse tipo de dano não te chega. Com 75%, o máximo normal, só levas um quarto."],
-  ["Salvage", "salvage|Salvage Bench|desmantelar", "Desfazer um item com qualidade ou sockets para ficar com materiais. Faz-se no Salvage Bench, que se ganha numa missão do Ato 1."],
+  ["Salvage", "salvage|Salvage Bench|desmantelar", "Desmantelar um item com qualidade ou sockets para ficar com materiais. Faz-se no Salvage Bench, que se ganha numa missão do Ato 1."],
   ["Disenchant", "disenchant", "Trocar um item azul, amarelo ou único por pedaços de orbs. Faz-se num vendedor da cidade."],
   ["Shards", "shard|shards", "Pedaços de orb. 10 fazem uma."],
   ["DPS", "DPS", "Dano por segundo. Serve para comparar armas."],
@@ -663,6 +666,10 @@
   ["Dodge Roll", "Dodge Roll", "Rebolar para fugir de um ataque. Por defeito é a barra de espaço."],
   ["Trade", "trade", "Site oficial onde os jogadores vendem itens uns aos outros, pagos com orbs."],
   ["Stash", "stash", "O teu baú na cidade."],
+  ["Loot", "loot", "O que os inimigos deixam cair e tu apanhas."],
+  ["Raridade", "raridade|azul|azuis|amarelo|amarelos", "A cor do nome diz a raridade: branco é simples, azul é mágico (até 2 mods), amarelo é raro (vários mods) e laranja é único."],
+  ["Item level", "item level|ilvl", "O nível do item. Quanto mais alto, melhores os mods que lhe podem sair."],
+  ["Path of Building", "Path of Building", "Programa gratuito, feito por jogadores, para planear builds. Não precisas dele para usar esta aplicação."],
   ["Leech", "leech", "Recuperar vida ou mana com o dano que dás."],
   ["Honour", "Honour", "A tua reserva dentro do Trial of the Sekhemas. Cada golpe que levas tira uma parte; a zero, falhas."],
   ["Barya", "Barya", "A chave que abre o Trial of the Sekhemas."],
@@ -769,7 +776,7 @@
   ],
   [
    "Runas e materiais",
-   "https://poe2db.tw/us/Runes"
+   "https://poe2db.tw/us/Rune"
   ],
   [
    "Onde ficam os bónus: Ato 1",

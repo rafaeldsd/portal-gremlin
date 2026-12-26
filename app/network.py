@@ -13,6 +13,7 @@ from urllib.parse import quote, urlsplit
 
 import core as n
 from config import AQUI, PASTA, VERSAO
+from update import numero
 
 PRECOS = "https://api.poe2scout.com/poe2/Leagues"
 IMAGENS = "https://repoe-fork.github.io/poe2/Art/"
@@ -39,6 +40,15 @@ def pedir(url, maximo, espera=20):
     if len(d) > maximo:
         raise ValueError("file too large")
     return d
+
+
+def versao_nova():
+    """The number of a newer published release of this app, or "". With no release yet GitHub answers 404."""
+    try:
+        v = json.loads(pedir("https://api.github.com/repos/rafaeldsd/portal-gremlin/releases/latest", 200_000))["tag_name"]
+    except (OSError, ValueError, KeyError, TypeError, HTTPException):
+        return ""
+    return v.lstrip("v") if numero(v) > numero(VERSAO) else ""
 
 
 def imagem(nome):

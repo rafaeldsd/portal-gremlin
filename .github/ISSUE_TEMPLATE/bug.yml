@@ -30,5 +30,5 @@ body:
     id: log
     attributes:
       label: Last lines of errors.log
-      description: "It is in %LOCALAPPDATA%\\Portal Gremlin (or your personal folder), if it exists. The app hides your user and character names, but read it before you paste it."
+      description: "It is in %LOCALAPPDATA%\\Portal Gremlin (or your personal folder), if it exists. The app hides your user folder and the character folder names, but read it before you paste it."
       render: text

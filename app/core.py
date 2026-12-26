@@ -982,7 +982,7 @@ class Log:
     RE_ZONA = re.compile(r"\[SCENE\] Set Source \[([^\]]+)\]")
     RE_PONTOS = re.compile(r": You have received (\d+) Passive Skill Points")
     RE_MORTE = re.compile(r": (\S+) has been slain")
-    DA_PERSONAGEM = ("classe", "nivel", "passivas", "pontos_ato", "premios", "ato_max", "zonas", "mortes", "morreu_em", "mapas")
+    DA_PERSONAGEM = ("classe", "nivel", "passivas", "pontos_ato", "premios", "ato_max", "zonas", "mortes", "morreu_em", "mapas", "superou")
     BLOCO = 1 << 20
 
     def __init__(self, ficheiro):
@@ -1000,6 +1000,7 @@ class Log:
         self.passivas, self.pontos_ato, self.premios = {}, {}, []
         self.ato_max, self.zonas, self.mortes = self.ato, [self.zona] if self.zona else [], {}
         self.morreu_em, self.mapas = "", False
+        self.superou = False  # a level or a new zone since the last death
 
     PERSISTE = ("nome", "outras", "zona", "nivel_zona", "area", "ato", "ingles", *DA_PERSONAGEM)
 
@@ -1049,6 +1050,7 @@ class Log:
                 self._trocar(m[1])
             self.entrou = False
             self.classe, self.nivel, self.ingles = m[2], int(m[4]), m[3] == "is now level"
+            self.superou = True
             return "nivel"
         elif m := self.RE_PASSIVA.match(l):
             if m[1] == "allocated":
@@ -1069,6 +1071,7 @@ class Log:
             self.zona = z
             if z not in self.zonas:
                 self.zonas.append(z)
+                self.superou = self.superou or not self.na_cidade()
                 return "zona nova"
             return "zona"
         elif m := self.RE_PONTOS.match(l):
@@ -1076,7 +1079,7 @@ class Log:
             self.premios.append((self.ato, int(m[1]), len(self.zonas)))
             return "pontos"
         elif (m := self.RE_MORTE.match(l)) and m[1] == self.nome:
-            self.morreu_em, self.mortes[self.zona] = self.zona, self.mortes.get(self.zona, 0) + 1
+            self.morreu_em, self.mortes[self.zona], self.superou = self.zona, self.mortes.get(self.zona, 0) + 1, False
             return "morte"
 
     def ler(self):

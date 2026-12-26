@@ -50,9 +50,9 @@ The tests use temporary folders and don't touch your data or the game. To keep y
 | `atr` | attribute | `pasta`, `ficheiro` | folder, file |
 | `avaliar` | judge an item | `peso` | weight of a mod |
 | `barra`, `tecla` | skill bar, key | `preco` | price |
-| `cidade`, `zona` | town, zone | `registo` | game log |
+| `cidade`, `zona` | town, zone | `ato`, `nivel_zona` | act, zone level |
 | `conselhos` | advice | `tenho` | what the player has |
-| `equipado`, `loja` | worn gear, shop | `veredicto` | verdict |
+| `equipado`, `loja` | worn gear, shop | `receber` | take in a copied item |
 | `fazer`, `espera` | to do, waiting | `vestir`, `tirar` | put on, take off |
 
 ## Translate
@@ -81,7 +81,7 @@ Create `app/advice/<build>.json`:
 }
 ```
 
-`builds` tells the app which `.build` file the advice belongs to; `de` and `ate` are levels. For advice only you will use, put the file in an `advice` folder inside your data folder instead. Write in your own words and link the guide in `fontes`; don't copy text from guides. Write it in Portuguese with an English entry in `app/languages/en.json`, or open an issue with the English text and someone will help.
+`builds` holds parts of the link stored inside the `.build` file (its `link` field), which tells the app which build the advice belongs to; `de` and `ate` are levels. For advice only you will use, put the file in an `advice` folder inside your data folder instead. Write in your own words and link the guide in `fontes`; don't copy text from guides. Like the sentences in the code, advice text is written in Portuguese and its English goes in `app/languages/en.json`; if you only write English, open an issue with your text and someone will add the Portuguese.
 
 ## Before a release
 

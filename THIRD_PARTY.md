@@ -10,7 +10,7 @@ or Grinding Gear Games' material.
 | Picture names (`app/game/images.json`); pictures downloaded while you use the app | RePoE; the pictures are Grinding Gear Games' |
 | Prices, downloaded while you use the app | poe2scout |
 | Gem levels and runes, checked against | poe2db |
-| Campaign bonuses, bosses and tips (`app/data.json`) | short summaries of Maxroll guides, linked in the app's Guide tab |
+| Campaign bonuses, bosses and tips (`app/data.json`) | short summaries of Maxroll and poe2db pages, linked in the app's Guide tab |
 | Attribute formula in `app/core.py` | Path of Building Community (PoE2) |
 | Pictures and icon in `app/art/` | made with Google Gemini |
 
@@ -44,7 +44,7 @@ SOFTWARE.
 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), under the MIT licence: Copyright (c) 2020 Alexander Drozdov.
 The text of the licence is the one above.
 
-`app/game/images.json` lists where each picture is on the [RePoE](https://github.com/repoe-fork/repoe-fork) site. The pictures
+`app/game/images.json` lists where each picture is on the [RePoE](https://github.com/repoe-fork/repoe) site. The pictures
 themselves belong to Grinding Gear Games and are not included here. Prices come from [poe2scout](https://poe2scout.com).
 
 Path of Exile 2 names and game data belong to Grinding Gear Games.

@@ -37,7 +37,8 @@ SITES = {"maxroll.gg": "maxroll", "mobalytics.gg": "mobalytics", "poe.ninja": "n
 ARTE = {f"/art/{f.name}": f for f in (AQUI / "art").glob("*.webp")}  # only these files can be requested
 MODOS = ["loot", "loja", "equipado"]  # orbs, runes and gems are recognised in any mode; in the shop they don't count, as they aren't the player's yet
 NOME_MODO = {"loot": "Avaliar o que apanho", "loja": "Ver se compro", "equipado": "Registar o que visto"}
-TECLAS = {"": 0, "Mouse 3": 0x04, "Mouse 4": 0x05, "Mouse 5": 0x06, "F6": 0x75, "F7": 0x76, "F9": 0x78}  # not F8: it is the game's screenshot key
+TECLAS = {"": 0, "Mouse 3": 0x04, "Mouse 4": 0x05, "Mouse 5": 0x06, "F6": 0x75, "F7": 0x76}
+# not F8 (the game's screenshot) nor F9 (/exit, which throws you out, in price checkers such as Exiled Exchange 2 and Sidekick)
 # kinds of on-screen message that can be turned off one by one
 AVISOS = ("ponto", "zona", "bonus", "boss", "mortes", "skill", "stash", "cidade")
 # "How much have you played?": only changes the amount of help; the app's advice is the same for everyone

@@ -2060,11 +2060,11 @@ class Seguranca(unittest.TestCase):
         self.assertEqual(corre(["5", *solto], sai_da_frente=True), (1, 0))  # never reads what another window copied
 
     def test_no_key_of_the_game(self):
-        """F8 is the game's screenshot key: not offered, and a saved one moves to F9."""
-        self.assertNotIn(0x77, A.TECLAS.values())
+        """F8 is the game's screenshot key and F9 is /exit in price checkers: not offered, and saved ones move."""
+        self.assertFalse({0x77, 0x78} & set(A.TECLAS.values()))
         (Path(TMP) / "config.json").write_text(json.dumps({"esconder": "F8", "apanhar": "F8"}), encoding="utf-8")
         a = A.App()
-        self.assertEqual((a.cfg["esconder"], a.cfg["apanhar"]), ("F9", "F9"))
+        self.assertEqual((a.cfg["esconder"], a.cfg["apanhar"]), ("F7", "F6"))
 
     def test_um_so_sitio_envia(self):
         fontes = "".join((A.AQUI / f).read_text(encoding="utf-8") for f in ("app.py", "server.py", "overlay.py", "core.py"))
@@ -2337,6 +2337,53 @@ class Servidor(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+class ReviewProduct(unittest.TestCase):
+    """The product and release findings."""
+    setUp, diz = Captura.setUp, Captura.diz
+
+    def test_first_loot_of_a_newcomer_is_not_recorded_as_worn(self):
+        self.a.cfg["modo"], self.a.listas["equipado"] = "equipado", []
+        self.diz('Generating level 2 area "G1_2" with seed 1', "[SCENE] Set Source [Clearfell]")
+        self.assertEqual(self.a.cfg["modo"], "loot")
+
+    def test_support_gem_waits_for_the_main_skill_being_created(self):
+        self.a.log.nivel = 3
+        self.a.build["fases"] = [{"de": 1, "ate": 100, "skills": [
+            {"nome": "Mace Strike", "supports": ["Concentrated Area"]}, {"nome": "Boneshatter", "supports": ["Impact Shockwave"]}]}]
+        self.a.dados["subir"] = ["Boneshatter"]
+        self.a.sk.update(tenho={"Mace Strike": True}, gem={}, atr={})
+        self.a.listas["materiais"] = [item("Uncut Skill Gems", "Currency", "Uncut Skill Gem (Level 1)"), item("Uncut Support Gems", "Currency", "Uncut Support Gem (Level 1)")]
+        fazer = " ".join(self.a.tarefas_skills()[0])
+        self.assertIn("Cria Boneshatter", fazer)
+        self.assertNotIn("no Mace Strike", fazer)
+
+    def test_bulk_stash_button_leaves_what_is_to_be_worn(self):
+        self.a.listas["loot"] = [MACA]
+        with mock.patch.object(self.a, "avaliar", return_value=(None, "EQUIPAR", [])):
+            self.a.acao({"a": "stash_todos"})
+        self.assertEqual(self.a.listas["loot"], [MACA])
+
+    def test_newer_release_is_reported(self):
+        for resposta, esperado in ((b'{"tag_name": "v99.0.0"}', "99.0.0"), (b'{"tag_name": "v0.0.1"}', ""), (b"<html>", ""), (b"[]", "")):
+            with mock.patch.object(network, "pedir", return_value=resposta):
+                self.assertEqual(network.versao_nova(), esperado)
+        with mock.patch.object(network, "pedir", side_effect=OSError("404")):  # no release published yet
+            self.assertEqual(network.versao_nova(), "")
+
+    def test_readmes_show_the_app_version(self):
+        root = Path(__file__).parent.parent
+        for f in ("README.md", "README.pt.md", "CHANGELOG.md"):
+            self.assertIn(A.VERSAO, (root / f).read_text(encoding="utf-8"), f)
+
+    def test_opening_from_inside_the_zip_says_to_extract(self):
+        for f in ("Portal Gremlin.cmd", "Create shortcut.cmd"):
+            pasta = Path(tempfile.mkdtemp())
+            shutil.copy(Path(__file__).parent.parent / f, pasta / f)
+            r = subprocess.run(["cmd", "/c", str(pasta / f)], input=b"\n", capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 1, f)
+            self.assertIn(b"Extract the ZIP first", r.stdout, f)
 
 
 if __name__ == "__main__":
