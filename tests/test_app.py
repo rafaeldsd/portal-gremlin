@@ -8,9 +8,11 @@ import os
 import random
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import types
 import threading
 import time
 import unittest
@@ -20,7 +22,9 @@ from urllib.parse import unquote
 
 TMP = tempfile.mkdtemp()
 os.environ["GREMLIN_DATA"] = TMP
-os.environ["GREMLIN_PORT"] = "8791"  # never the open app's
+with socket.socket() as s:  # a free one: never the open app's, nor another test run's
+    s.bind(("127.0.0.1", 0))
+    os.environ["GREMLIN_PORT"] = str(s.getsockname()[1])
 POB = tempfile.mkdtemp()
 os.environ["GREMLIN_POB"] = POB
 BUILDS = Path(tempfile.mkdtemp())
@@ -365,7 +369,7 @@ class Captura(unittest.TestCase):
         self.assertNotIn("não é para a tua", fala("Patrulheira"))  # game in another language: unknown, so no accusing
         aviso = fala("Sorceress")
         self.assertIn("A build é de Warrior e tu jogas com Sorceress", aviso)
-        self.assertNotIn("Próximo ponto", aviso)
+        self.assertNotIn("Próximo nó", aviso)
         self.assertEqual((self.a.ver()["inicio"]["diz"][1][0], self.a.ver()["alertas"][0][0]), ("Esta build não é para a tua personagem.", "build"))
         self.assertIn("Sorceress", fala("Stormweaver"))
 
@@ -453,7 +457,7 @@ class Captura(unittest.TestCase):
         self.assertIn("ouves a Beira", str(avisos["novo"]))
         self.assertIn("Mata Beira", str(avisos["joguei"]))
         self.assertNotIn("ouves a Beira", str(avisos["joguei"]))
-        self.assertIn("Próximo ponto", str(avisos["joguei"]))
+        self.assertIn("Próximo nó", str(avisos["joguei"]))
         self.assertEqual([len(x) for x in avisos["experiente"]], [1, 0])  # only the bonus
         self.assertEqual(json.loads((Path(TMP) / "config.json").read_text(encoding="utf-8"))["ajuda"], "experiente")
         self.assertEqual(A.App().cfg["avisos"]["boss"], False)
@@ -664,8 +668,8 @@ class Captura(unittest.TestCase):
         self.a.log.nivel = 20
         self.a.listas["loot"], self.a.listas["stash"] = [MACA, faca], [faca.replace("Faca", "Outra")]
         linhas = {x[0]: x[1:] for x in self.a.ver()["na_cidade"]}
-        self.assertEqual(linhas["Veste: Iron Verdict."], ["loot", "", "Veste: Iron Verdict."])
-        self.assertEqual(linhas["Faz Disenchant num vendedor: Faca, Outra."], ["loot", "DISENCHANT", "Faz Disenchant num vendedor: Faca (+1)."])
+        self.assertEqual(linhas["Veste: Iron Verdict."], ["loot", "", "Veste: Iron Verdict.", 1])
+        self.assertEqual(linhas["Faz Disenchant num vendedor: Faca, Outra."], ["loot", "DISENCHANT", "Faz Disenchant num vendedor: Faca (+1).", 2])
         self.assertIn("por tratar: 4", str([x for x in self.diz(*cena("Clearfell Encampment", "G1_town")) if "Na cidade" in x]))
         self.assertNotIn("Na cidade", str(self.diz(*cena("Clearfell", "G1_2"))))
         self.assertNotIn("Na cidade", str(self.diz(*cena("Clearfell Encampment", "G1_town"))))  # nothing changed: no repeat
@@ -793,11 +797,14 @@ class Captura(unittest.TestCase):
         json.dumps(self.a.ver())
 
     def test_uma_so_copia_ouve_os_botoes(self):
-        fora = "import app; print(app.so_eu())"
+        # its own mutex name: opening the real app while this runs must not find the buttons taken
+        fora = ("import windows as W; real = W.k32.CreateMutexW; "
+                f"W.k32.CreateMutexW = type('K', (), {{'__call__': lambda s, a, b, name: real(a, b, name + '-test{os.getpid()}')}})(); "
+                "import app; print(app.so_eu())")
         corre = lambda: subprocess.run([sys.executable, "-c", fora], cwd=A.AQUI, capture_output=True, text=True, timeout=30).stdout.strip()
         if corre() == "False":
             self.skipTest("a aplicação está aberta")
-        p = subprocess.Popen([sys.executable, "-c", fora + "; import sys; sys.stdout.flush(); input()"], cwd=A.AQUI, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        p = subprocess.Popen([sys.executable, "-c", fora + "; import sys; sys.stdout.flush(); sys.stdin.read()"], cwd=A.AQUI, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         try:
             self.assertEqual((p.stdout.readline().strip(), corre()), ("True", "False"))
         finally:
@@ -1024,6 +1031,8 @@ class Pob(unittest.TestCase):
         self.assertEqual(eq["Frasco de vida"]["recupera"], 372)
         self.assertEqual(self.a.sk["tenho"], {"Mace Strike": True, "Boneshatter": True, "Boneshatter|Impact Shockwave": True})
         self.assertEqual((self.a.sk["gem"]["Boneshatter"], self.a.sk["atr"]["Str"]), (6, 55))
+        for f in ("inventario.anterior.txt", "skills.anterior.json"):  # what the import replaced can be recovered
+            self.assertTrue((self.a.pasta / f).is_file(), f)
         json.dumps(self.a.ver())
         self.a.sk["atr"]["Str"] = 60  # the same file doesn't overwrite again what the player typed
         self.a.ver_pob()
@@ -1210,11 +1219,408 @@ class ReviewFailures(unittest.TestCase):
         self.assertIn(SHIELD, self.a.listas["loot"] + self.a.listas["stash"])  # sorted, never lost
 
     def test_log_found_later_is_read_quietly(self):
-        line = "2026/12/22 14:35:07 1 a [INFO Client 1] : Bob has been slain\n"
-        self.a.log.nome = "Bob"
-        self.a.log.morreu_em = "nowhere"
-        self.a.log.mortes = {}
-        self.a.novidades(["morte"])  # must not raise
+        f = Path(TMP) / "Later.txt"
+        f.write_text("".join(f"2026/12/22 14:35:07 1 a [INFO Client 1] {l}\n" for l in
+                             ("Async connecting to a.login.com", ": Bob (Titan) is now level 33")), encoding="utf-8")
+        while not self.a.avisos.empty():
+            self.a.avisos.get()
+        self.a.open_log(f)
+        self.assertEqual((self.a.log.nivel, self.a.cfg["log"], self.a.avisos.empty()), (33, str(f), True))
+
+
+def rings(n_, *mods):
+    return item("Rings", "Rare", f"Ring {n_}\nIron Ring", *mods)
+
+
+def boots(name, rarity="Normal", *mods):
+    return item("Boots", rarity, name + ("\nRough Greaves" if rarity != "Normal" else ""), "Armour: 20", *mods)
+
+
+def fresh():
+    for f in Path(TMP).iterdir():
+        shutil.rmtree(f) if f.is_dir() else f.unlink()
+    a = A.App()
+    a.mudar_modo("loot")  # a first run starts by recording what is worn
+    return a
+
+
+def orbs(name, q):
+    return item("Stackable Currency", "Currency", name, f"Stack Size: {q}/40")
+
+
+class ReviewFlows(unittest.TestCase):
+    def setUp(self):
+        self.a = fresh()
+
+    def queued(self):
+        out = []
+        while not self.a.avisos.empty():
+            out.append(self.a.avisos.get())
+        return out
+
+    def test_out_of_date_attribute_does_not_stop_anything(self):
+        self.a.sk["atr"] = {"Int": 7}
+        self.a.listas["equipado"] = [item("Amulets", "Rare", "Old\nGold Amulet", "+12 to Intelligence")]
+        self.a.receber(item("Amulets", "Rare", "New\nGold Amulet", "+90 to maximum Life"))
+        self.assertEqual(len(self.a.listas["loot"]), 1)
+        self.assertTrue(self.a.ver()["loot"])
+
+    def test_done_upgrade_leaves_the_screen_until_the_piece_is_copied_again(self):
+        self.a.listas["equipado"] = [boots("Rough Greaves")]
+        self.a.listas["materiais"] = [orbs("Orb of Transmutation", 3)]
+        m = self.a.ver()["melhorias"][0]
+        self.assertTrue(self.a.acao({"a": "melhorei", "t": m["slot"] + "|" + m["nome"]}))
+        v = self.a.ver()
+        self.assertEqual((v["melhorias"], v["copiar_outra"]), ([], ["Rough Greaves"]))
+        self.assertFalse(self.a.acao({"a": "melhorei", "t": m["slot"] + "|" + m["nome"]}))  # a second click spends nothing
+        self.assertIn("Stack Size: 2/", self.a.listas["materiais"][0])
+        self.a.acao({"a": "desfazer"})
+        self.assertEqual((len(self.a.ver()["melhorias"]), self.a.ver()["copiar_outra"]), (1, []))
+
+    def test_item_the_character_cannot_use_keeps_its_name(self):
+        t = "Item Class: Boots\nRarity: Rare\nYou cannot use this item. Its stats will be ignored\n--------\nSwift Path\nRough Greaves\n--------\nArmour: 20"
+        self.assertEqual((n.ler_item(t)["nome"], n.ler_item(t)["base"]), ("Swift Path", "Rough Greaves"))
+
+    def test_stack_with_any_thousands_separator(self):
+        for sep in ("\u202f", " ", "'", ".", ","):
+            left = n.gastar([orbs("Regal Orb", f"2{sep}448")], "Regal Orb")
+            self.assertEqual(n.ler_item(left[0])["pilha"], 2447, repr(sep))
+
+    def test_half_an_emoji_in_a_build_still_reaches_the_window(self):
+        f = Path(TMP) / "emoji.build"
+        f.write_text(json.dumps(TITAN | {"name": "Titan \ud83d"}), encoding="utf-8")
+        json.dumps(n.ler_build(f, self.a.gems, self.a.nos, self.a.bases)["nome"], ensure_ascii=False).encode("utf-8")
+
+    def test_wrong_types_in_files_do_not_stop_the_start(self):
+        (Path(TMP) / "skills.json").write_text('{"atr": {"Str": "50"}, "gem": {"X": "5"}}', encoding="utf-8")
+        (Path(TMP) / "config.json").write_text('{"pob": {}, "personagens": {"Bob": 5}, "modo": "loja"}', encoding="utf-8-sig")
+        a = A.App()
+        a.ver()
+        self.assertEqual((a.sk["atr"], a.cfg["personagens"].get("Bob"), a.cfg["modo"]), ({}, None, "loot"))
+        self.assertFalse(list(Path(TMP).glob("*.estragado*")))  # a BOM is not damage
+
+    def test_broken_advice_is_named_and_the_build_still_loads(self):
+        (Path(TMP) / "advice").mkdir()
+        (Path(TMP) / "advice" / "mine.json").write_text('{"builds": [1]}', encoding="utf-8")
+        a = A.App()
+        self.assertIn("mine.json", a.ver()["erro_build"])
+        self.assertTrue(a.build["passos"] or a.build["fases"])
+
+    def test_record_mode_ends_outside_town_and_on_restart(self):
+        self.a.listas["equipado"] = [boots("Rough Greaves")]
+        self.a.gravar_lista("equipado")
+        self.a.listas["loja"] = [boots("Old Offer")]
+        self.a.mudar_modo("equipado")
+        self.a.log.zona = "Clearfell"
+        self.a.novidades(["zona"])  # back through a portal: not a "new" zone
+        self.assertEqual((self.a.cfg["modo"], self.a.listas["loja"]), ("loot", []))
+        self.a.mudar_modo("equipado")
+        self.assertEqual(A.App().cfg["modo"], "loot")
+
+    def test_undo_names_the_action_and_covers_the_ticks(self):
+        act = self.a.ver()["bonus"][0]["ato"]
+        self.assertEqual(self.a.ver()["desfazer"], "")
+        self.a.acao({"a": "bonus_ato", "ato": act})
+        self.assertEqual(self.a.ver()["desfazer"], "bónus marcados")
+        self.a.acao({"a": "desfazer"})
+        self.assertFalse(any(self.a.meu("bonus").values()))
+        ids = [p["id"] for p in self.a.arvore()["passos"] if not p["asc"]]
+        self.a.acao({"a": "passivas_ate", "id": ids[-1]})
+        self.a.acao({"a": "desfazer"})
+        self.assertFalse(any(self.a.meu("passivas").values()))
+
+    def test_each_button_changes_only_what_it_says(self):
+        ring = [rings(i, "+10 to maximum Life") for i in range(4)]
+        orb, regal = orbs("Orb of Transmutation", 2), orbs("Regal Orb", 1)
+        start = {"equipado": [ring[0]], "loot": [ring[1], ring[2]], "stash": [ring[3]], "loja": [], "materiais": [orb, orb, regal]}
+        for action, expected in (
+                ({"a": "tirar", "lista": "loot", "t": ring[2]}, {"loot": [ring[1]]}),
+                ({"a": "limpar_loot"}, {"loot": []}),
+                ({"a": "tirar_material", "nome": "Orb of Transmutation"}, {"materiais": [orb, regal]}),
+                ({"a": "so_ultimo", "nome": "Orb of Transmutation"}, {"materiais": [regal, orb]}),
+                ({"a": "use_one", "nome": "Regal Orb"}, {"materiais": [orb, orb]}),
+                ({"a": "stash", "t": ring[1]}, {"loot": [ring[2]], "stash": [ring[3], ring[1]]})):
+            self.a.listas = {k: list(v) for k, v in start.items()}
+            self.assertTrue(self.a.acao(action), action)
+            self.assertEqual(self.a.listas, start | expected, action)
+            for k, v in expected.items():
+                self.assertEqual(n.ler_lista(A.F[k]), self.a.listas[k], action)
+            self.a.acao({"a": "desfazer"})
+            self.assertEqual(self.a.listas, start, action)
+
+    def test_window_views_never_say_to_destroy_what_is_protected(self):
+        """Random rounds through what the window really shows; "Sorted out" takes off exactly the lines it counts."""
+        r = random.Random(3)
+        pool = [rings(1, "+10 to maximum Life"), rings(2, "+90 to maximum Life"), boots("Rough Greaves"), boots("B", "Rare", "+80 to maximum Life"),
+                item("Boots", "Unique", "U\nRough Greaves", "Armour: 5"), item("Boots", "Rare", "Q\nRough Greaves", "Unidentified"),
+                item("Charms", "Magic", "Charm", "Used when you are hit"), item("Tinctures", "Rare", "T\nStrange Tincture"),
+                item("Boots", "Normal", "Old Greaves", "Armour: 1"), weapon("Two Hand Maces", "Big\nMaul", "60-90"), SHIELD]
+        for _ in range(60):
+            self.a.log.nivel = r.randint(1, 80)
+            self.a.sk["atr"] = {k: r.randint(1, 300) for k in ("Str", "Dex", "Int") if r.random() < .5}
+            self.a.listas.update(equipado=r.sample(pool, 3), loot=r.sample(pool, 4), stash=r.sample(pool, 3))
+            v = self.a.ver()
+            for x in v["loot"] + v["stash"]:
+                if x["v"] in n.LIXO:
+                    self.assertFalse(x["raridade"] == "Unique" or x["base"] in ("Charms", "Tinctures") or x["nome"] in ("Q", "Charm"), x)
+            for line in v["na_cidade"]:
+                if line[2]:
+                    before = len(self.a.listas["loot"] + self.a.listas["stash"])
+                    listed = sum(x["v"] == line[2] for x in self.a.ver()["loot"] + self.a.ver()["stash"])
+                    self.a.acao({"a": "tratados", "v": line[2]})
+                    self.assertEqual(before - len(self.a.listas["loot"] + self.a.listas["stash"]), listed, line)
+
+
+class ReviewSaving(unittest.TestCase):
+    def setUp(self):
+        self.a = fresh()
+
+    def test_interrupted_save_keeps_the_old_content(self):
+        f = Path(TMP) / "x.txt"
+        n.gravar(f, "old")
+        told, real = [], n.falha_ao_gravar
+        n.falha_ao_gravar = told.append
+        try:
+            with mock.patch.object(os, "fsync", side_effect=OSError), mock.patch.object(time, "sleep"):
+                with self.assertRaises(OSError):
+                    n.gravar(f, "new")
+        finally:
+            n.falha_ao_gravar = real
+        self.assertEqual((f.read_text(encoding="utf-8"), told), ("old", [f]))
+
+    def test_interrupted_move_duplicates_and_never_loses(self):
+        for action in ("stash", "vestir"):
+            t = rings(action, "+10 to maximum Life")
+            self.a.listas["loot"] = [t]
+            self.a.gravar_lista("loot")
+            real, calls = self.a.gravar_lista, []
+
+            def second_fails(k):
+                calls.append(k)
+                if len(calls) == 2:
+                    raise OSError
+                real(k)
+            self.a.gravar_lista = second_fails
+            try:
+                with self.assertRaises(OSError):
+                    self.a.acao({"a": action, "t": t})
+            finally:
+                self.a.gravar_lista = real
+            self.assertTrue(any(t in n.ler_lista(A.F[k]) for k in ("loot", "stash", "equipado")), action)
+
+    def test_everything_survives_a_restart_and_switching_keeps_the_loot(self):
+        worn, kept, left = rings(1), rings(2), rings(3)
+        for t in (worn, kept, left):
+            self.a.receber(t)
+        self.a.acao({"a": "vestir", "t": worn})
+        self.a.acao({"a": "stash", "t": kept})
+        again = A.App()
+        self.assertEqual((again.listas["equipado"], again.listas["stash"]), ([worn], [kept]))
+        self.assertEqual(n.ler_lista(Path(TMP) / "loot.anterior.txt"), [left])  # loot starts empty and a copy stays
+        again.receber(left)
+        again.cfg["principal"] = again.dono
+        again.abrir_dados("Other")
+        again.abrir_dados(again.cfg["principal"])
+        self.assertEqual(again.listas["loot"], [left])
+
+    def test_broken_state_file_is_set_aside_and_daily_copy_is_complete(self):
+        (Path(TMP) / "skills.json").write_text("{broken", encoding="utf-8")
+        other = Path(TMP) / "personagem-Bob"
+        other.mkdir()
+        for d in (Path(TMP), other):
+            for f in ("inventario.txt", "stash.txt", "materiais.txt"):
+                (d / f).write_text("x\n=====\n", encoding="utf-8")
+        shutil.rmtree(Path(TMP) / "backups", ignore_errors=True)
+        A.App()
+        self.assertEqual((Path(TMP) / "skills.estragado.json").read_text(encoding="utf-8"), "{broken")
+        copy = next((Path(TMP) / "backups").iterdir())
+        for f in ("inventario.txt", "stash.txt", "materiais.txt", "personagem-Bob/inventario.txt", "personagem-Bob/stash.txt"):
+            self.assertTrue((copy / f).is_file(), f)
+
+
+class ReviewRules(unittest.TestCase):
+    """Each rule that stops an item from being destroyed."""
+
+    def setUp(self):
+        self.a = fresh()
+
+    def verdict(self, t, **k):
+        return n.avaliar(n.ler_item(t) | {"texto": t}, [n.ler_item(x) | {"texto": x} for x in k.pop("worn", [])], **k)[0]
+
+    def test_unknown_types_and_charms_are_never_junk(self):
+        self.assertEqual(self.verdict(item("Tinctures", "Rare", "T\nStrange Tincture")), "GUARDAR")
+        self.assertEqual(self.verdict(item("Charms", "Magic", "Charm")), "GUARDAR")
+
+    def test_rare_without_tiers_and_corrupted_with_an_extra_mod_are_priced_first(self):
+        worn = [rings(1, "+90 to maximum Life"), rings(2, "+90 to maximum Life")]
+        plain = rings(3, "+5 to maximum Life", "--------", "Item Level: 70")
+        corrupted = rings(4, "+5% to Cold Resistance (enchant)", "--------", "+5 to maximum Life", "--------", "Corrupted")
+        for t in (plain, corrupted):
+            self.assertNotIn(self.verdict(t, worn=worn, nivel=80), n.LIXO)
+
+    def test_stash_keeps_old_movement_boots_and_spirit_pieces(self):
+        worn = [n.ler_item(boots("W", "Rare", "+90 to maximum Life")) | {"texto": "w"}]
+        for mod in ("10% increased Movement Speed", "+30 to Spirit"):
+            t = boots("S", "Rare", mod)
+            self.assertNotIn(n.avaliar_stash(n.ler_item(t) | {"texto": t}, worn, nivel=60)[0], n.LIXO, mod)
+
+    def test_unique_is_only_cheap_at_one_exalted(self):
+        i = n.ler_item(item("Boots", "Unique", "Cheap Boots\nRough Greaves")) | {"texto": "u"}
+        for price, may_drop in ((1, True), (2, False)):
+            self.a.precos = {"divine": 300, "quando": time.time(), "itens": {"Cheap Boots": price}}
+            reasons = " ".join(self.a.com_preco(i, *n.descartar(i))[1])
+            self.assertEqual("podes desfazer-te" in reasons, may_drop, price)
+
+    def test_price_list_refuses_other_money_and_picks_the_softcore_league(self):
+        leagues = [{"Value": "HC New", "IsCurrent": True, "DivinePrice": 100}, {"Value": "New", "IsCurrent": True, "DivinePrice": 200}]
+        items = [{"Name": "", "Text": "Regal Orb", "CurrentPrice": 2}]
+        with mock.patch.object(network, "pedir", side_effect=[json.dumps(leagues), json.dumps(items)]), mock.patch.object(n, "gravar"):
+            self.assertEqual(network.procurar_precos()["liga"], "New")
+        with mock.patch.object(network, "pedir", side_effect=[json.dumps([leagues[1] | {"BaseCurrencyApiId": "divine"}])]):
+            with self.assertRaises(ValueError):
+                network.procurar_precos()
+
+    def test_build_without_weapons_keeps_shields_and_old_gear_gets_no_materials(self):
+        self.assertTrue(n.serve_escudo("Shields", set(), {}))
+        old = n.ler_item(boots("Old", "Rare", "+5 to maximum Life")) | {"nivel": 1}
+        self.assertEqual(n.melhorias([old], {"Artificer's Orb": 3, "Iron Rune": 3}, 50, {"Fogo": 0}), [])
+
+
+class ReviewOneClick(unittest.TestCase):
+    def test_copy_shortcut_is_exactly_one_ctrl_alt_c(self):
+        sent = []
+        with mock.patch.object(W, "tecla", lambda scan, solta=False: sent.append((scan, solta))), mock.patch.object(W.time, "sleep"):
+            W.copiar_item()
+        self.assertEqual(sent, [(0x1D, False), (0x38, False), (0x2E, False), (0x2E, True), (0x38, True), (0x1D, True)])
+        sent.clear()
+
+        def fails(scan, solta=False):
+            if (scan, solta) == (0x38, False):
+                raise OSError
+            sent.append((scan, solta))
+        with mock.patch.object(W, "tecla", fails), mock.patch.object(W.time, "sleep"), self.assertRaises(OSError):
+            W.copiar_item()
+        self.assertEqual({s for s, up in sent if up}, {0x1D, 0x38, 0x2E})  # nothing stays held
+
+    def test_a_key_counts_only_while_it_is_down(self):
+        for state, down in ((-32767, True), (1, False), (0, False)):  # 1 = pressed some time since the last look
+            with mock.patch.object(W, "u32") as u:
+                u.GetAsyncKeyState.return_value = state
+                self.assertEqual(W.premida(5), down, state)
+
+    def test_every_modifier_blocks_sending(self):
+        for key in (0x10, 0x11, 0x12):
+            with mock.patch.object(W, "premida", lambda vk: vk == key):
+                self.assertTrue(W.a_usar_modificadores())
+
+    def test_only_the_button_loop_can_send(self):
+        forbidden = {"copiar_item", "tecla", "SendInput", "keybd_event", "mouse_event", "PostMessageW", "PostMessageA", "SendMessageW", "SendMessageA"}
+        used = []
+        for f in sorted(A.AQUI.glob("*.py")):
+            if f.name == "windows.py":
+                continue
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+            imported = {x.name for x in ast.walk(tree) if isinstance(x, ast.alias)}
+            inside = {id(x): fn.name for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef) for x in ast.walk(fn)}
+            for x in ast.walk(tree):
+                # a local variable that happens to be called "tecla" is not the function
+                name = x.id if isinstance(x, ast.Name) and x.id in imported else x.attr if isinstance(x, ast.Attribute) else None
+                if name in forbidden:
+                    used.append((f.name, inside.get(id(x)), name))
+                if isinstance(x, ast.alias) and x.name in forbidden and x.asname:
+                    used.append((f.name, "renamed", x.name))
+        self.assertEqual(used, [("app.py", "ciclo_teclas", "copiar_item")])
+
+    def test_main_starts_at_most_one_button_loop(self):
+        def run(args, alone=True):
+            started = []
+            app = mock.MagicMock()
+            thread = lambda target, daemon=None, args=(): types.SimpleNamespace(start=lambda: started.append(target))
+            with mock.patch.object(A.sys, "argv", ["app.py", *args]), mock.patch.object(A, "pedir", return_value=None), \
+                    mock.patch.object(A, "servidor", return_value=mock.MagicMock()), mock.patch.object(A, "App", return_value=app), \
+                    mock.patch.object(A, "so_eu", return_value=alone), mock.patch.object(A.threading, "Thread", thread), \
+                    mock.patch.object(A, "abrir_janela"), mock.patch.object(A, "avisos"), mock.patch.object(A.u32, "MessageBoxW") as box:
+                A.main()
+            self.assertFalse(box.called)
+            return started.count(app.ciclo_teclas)
+        self.assertEqual((run([]), run(["--no-keys"]), run([], alone=False)), (1, 0, 0))
+        with mock.patch.object(A.sys, "argv", ["app.py", "--nokeys"]), self.assertRaises(SystemExit):
+            A.main()
+
+
+class ReviewRounds(unittest.TestCase):
+    """The background loops, run for one round."""
+
+    def setUp(self):
+        self.a = fresh()
+
+    def log(self, *lines):
+        with open(Path(TMP) / "Client.txt", "a", encoding="utf-8") as h:
+            h.writelines(f"2026/12/22 14:35:07 1 a1 [INFO Client 1] {l}\n" for l in lines)
+
+    def test_log_round_switches_character_before_the_news(self):
+        with mock.patch.object(A, "jogo_a_frente", return_value=None):
+            self.log("Async connecting to a.login.com", ": Alice (Titan) is now level 20")
+            self.a.log_round()
+            self.a.receber(rings("alice"))
+            self.log("Async connecting to a.login.com", ": Bob (Titan) is now level 5")
+            self.a.log_round()
+        self.assertEqual((self.a.dono, self.a.listas["loot"]), ("Bob", []))
+        self.log("[SCENE] Set Source [Clearfell]")
+        with mock.patch.object(A, "jogo_a_frente", return_value=None):
+            self.a.log_round()
+
+    def test_restarted_log_is_read_from_the_start(self):
+        self.log("Async connecting to a.login.com", ": Alice (Titan) is now level 20", ": Alice (Titan) is now level 21")
+        self.a.log.ler()
+        (Path(TMP) / "Client.txt").write_text("2026/12/22 14:35:07 1 a1 [INFO Client 1] : Alice (Titan) is now level 22\n", encoding="utf-8")
+        self.a.log.ler()
+        self.assertEqual(self.a.log.nivel, 22)
+
+    def test_overlay_shows_queued_messages_and_lets_clicks_through(self):
+        import overlay
+        tk, win, shown = mock.MagicMock(), mock.MagicMock(), []
+        self.a.sair, self.a.sem_clientes_desde = False, None
+        self.a.avisar("Hello", ["line"])
+        with mock.patch.dict(sys.modules, {"tkinter": tk}), mock.patch.object(overlay, "u32", win), \
+                mock.patch.object(overlay, "area", return_value=(0, 0, 1280, 720)), \
+                mock.patch.object(overlay, "pintar", lambda *x, **k: shown.append(x[2])):
+            win.GetWindowLongW.return_value = 0
+            j = tk.Toplevel.return_value
+            j.winfo_reqwidth.return_value = j.winfo_reqheight.return_value = 100
+            overlay.avisos(self.a)
+        self.assertIn("Hello", shown)
+        style = win.SetWindowLongW.call_args[0][2]
+        self.assertEqual(style & (0x20 | 0x08000000), 0x20 | 0x08000000)  # click-through, never takes focus
+
+    def test_overlay_text_stays_readable_and_on_screen(self):
+        import overlay
+        self.assertEqual((overlay.escala(720), overlay.escala(2160)), (.85, 2))
+        for place in ("esquerda", "direita", "cima", "baixo"):
+            x, y = overlay.sitio(place, False, (0, 0, 1280, 720), 300, 200)
+            self.assertTrue(0 <= x <= 980 and 0 <= y <= 520, place)
+
+
+class ReviewGameData(unittest.TestCase):
+    def test_tree_and_base_readers_on_a_small_sample(self):
+        lua = 'itemBases["Test Maul"] = {\n\tname = "Test Maul",\n\ttype = "Two Hand Mace",\n\tweapon = { PhysicalMin = 10, PhysicalMax = 20, AttackRateBase = 1.1, },\n\treq = { level = 5, str = 11, },\n}\n'
+        source = types.SimpleNamespace(listar=lambda folder: ["mace.lua"], ler=lambda f: lua)
+        self.assertEqual(U.bases(source)["Test Maul"], ["Two Hand Maces", 10.0, 20.0, 1.1, [5, 11, 0, 0]])
+        tree = {"classes": [{"name": "Warrior", "ascendancies": [{"internalId": "Warrior1", "name": "Titan"}]}],
+                "constants": {"orbitAnglesByOrbit": [[0]], "orbitRadii": [0]}, "groups": [{"x": 1, "y": 2}],
+                "nodes": {"1": {"stringId": "a", "name": "Start", "classesStart": ["Warrior"], "connections": [{"id": 2}], "group": 1, "orbit": 0, "orbitIndex": 0},
+                          "2": {"stringId": "b", "name": "Big", "isNotable": True, "stats": ["one\ntwo"], "group": 1, "orbit": 0, "orbitIndex": 0}}}
+        self.assertEqual((U.ligacoes(tree)["a"], U.ligacoes(tree)["*Titan"], U.nos(tree)["asc:Warrior1"]), (["b"], ["a"], "Titan"))
+        self.assertEqual(U.posicoes(tree)["b"], [1, 2, 1, ["one two"]])
+
+    def test_half_of_the_data_is_rejected(self):
+        real = {k: json.loads((A.AQUI / "game" / f"{U.FICHEIROS[k]}.json").read_text(encoding="utf-8")) for k in ("gems", "nos", "ligacoes", "bases", "posicoes")}
+        half = dict(list(real["nos"].items())[::2])
+        with mock.patch.object(U, "arvore", return_value={}), mock.patch.object(U, "gems", return_value=real["gems"]), mock.patch.object(U, "nos", return_value=half), \
+                mock.patch.object(U, "ligacoes", return_value=real["ligacoes"]), mock.patch.object(U, "bases", return_value=real["bases"]), \
+                mock.patch.object(U, "posicoes", return_value=real["posicoes"]):
+            with self.assertRaises(ValueError):
+                U.gerar(None)
 
 
 def frases():
@@ -1605,16 +2011,18 @@ class Seguranca(unittest.TestCase):
         class Fim(BaseException):
             pass
 
-        def corre(quadros, frente=True, copia=True, modificador=False):
+        def corre(quadros, frente=True, copia=True, modificador=False, ativo=True, sai_da_frente=False):
             quadros = ["", *quadros]  # the loop sleeps before the first read
             a = A.App()
-            a.cfg["ativo"] = True
+            a.cfg["ativo"] = ativo
             vk5, vk4 = A.TECLAS["Mouse 5"], A.TECLAS["Mouse 4"]
             estado, enviados, lidos = {"n": 0, "seq": 1}, [], []
 
             def dormir(s):
                 if s >= .01 and s != .02:
                     estado["n"] += 1
+                    if estado["n"] < len(quadros) and "c" in quadros[estado["n"]]:
+                        estado["seq"] += 1  # with a manual Ctrl+C it is the game that copies
                 if estado["n"] >= len(quadros):
                     raise Fim
 
@@ -1623,8 +2031,8 @@ class Seguranca(unittest.TestCase):
                 estado["seq"] += copia
             guardado = {k: getattr(A, k) for k in ("premida", "copiar_item", "jogo_a_frente", "ler_clipboard", "time", "a_usar_modificadores")}
             numero = A.u32.GetClipboardSequenceNumber
-            A.premida = lambda vk: estado["n"] < len(quadros) and {vk5: "5", vk4: "4"}.get(vk, "-") in quadros[estado["n"]]
-            A.copiar_item, A.jogo_a_frente = copiar, lambda: frente
+            A.premida = lambda vk: estado["n"] < len(quadros) and {vk5: "5", vk4: "4", 0x11: "c", 0x43: "c"}.get(vk, "-") in quadros[estado["n"]]
+            A.copiar_item, A.jogo_a_frente = copiar, lambda: frente and not (sai_da_frente and enviados)
             A.ler_clipboard = lambda: lidos.append(1) or GEM
             A.a_usar_modificadores = lambda: modificador
             A.time = type("T", (), {"sleep": staticmethod(dormir), "time": staticmethod(lambda: estado["n"] * .1 + len(lidos)), "strftime": time.strftime, "localtime": time.localtime})
@@ -1647,6 +2055,9 @@ class Seguranca(unittest.TestCase):
         self.assertEqual(corre(["5", *solto], frente=False), (0, 0))
         self.assertEqual(corre(["5", *solto], copia=False), (1, 0))  # never tries again on its own
         self.assertEqual(corre(["5", *solto], modificador=True), (0, 0))
+        self.assertEqual(corre(["5", *solto], ativo=False), (0, 0))  # buttons turned off in the options
+        self.assertEqual(corre(["c", *solto], ativo=False), (0, 1))  # the player's own Ctrl+C: read, nothing sent
+        self.assertEqual(corre(["5", *solto], sai_da_frente=True), (1, 0))  # never reads what another window copied
 
     def test_no_key_of_the_game(self):
         """F8 is the game's screenshot key: not offered, and a saved one moves to F9."""
@@ -1845,6 +2256,38 @@ class Window(unittest.TestCase):
         r = subprocess.run([shutil.which("node"), "--check", str(f)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs Node, which GitHub's runners have")
+    def test_every_tab_draws_with_real_state(self):
+        a, states = fresh(), {}
+
+        def snap(name):
+            for lang in ("pt", "en"):
+                a.cfg["lingua"] = lang
+                a.carregar_lingua()
+                states[f"{name}-{lang}"] = json.loads(json.dumps(a.ver(), ensure_ascii=False))
+        snap("first")
+        a.log.nivel, a.log.nome, a.log.ato_max, a.log.zona = 30, "Me", 2, "Clearfell"
+        ring = rings(1, "+20 to maximum Life", "+30% to Fire Resistance")
+        a.listas.update(equipado=[ring, rings(2), boots("Rough Greaves")], loot=[rings(3, "+90 to maximum Life"), boots("Knife"), boots("Q", "Rare", "Unidentified")],
+                        stash=[boots("S", "Rare", "+90 to maximum Life")], loja=[weapon("Two Hand Maces", "Temple\nMaul", "32-66")],
+                        materiais=[orbs("Orb of Transmutation", 2), orbs("Regal Orb", 1)])
+        a.saiu = a.listas["stash"][0]
+        a.sk.update(tenho={"Boneshatter": True}, gem={"Boneshatter": 2}, atr={"Str": 20}, upgraded=[ring])
+        a.guardar_estado_anterior("x")
+        snap("full")
+        a.log.classe = "Huntress"
+        a.no_nivel()
+        snap("wrong-class")
+        a.lista_builds = lambda: []
+        a.carregar_build()
+        snap("no-build")
+        f = Path(tempfile.mkdtemp()) / "states.json"
+        tree = {"nos": {}, "ligacoes": []}
+        f.write_text(json.dumps({"states": states, "tree": tree}), encoding="utf-8")
+        r = subprocess.run([shutil.which("node"), str(Path(__file__).with_name("draw_window.js")), str(A.AQUI / "window.html"), str(f)],
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 class Servidor(unittest.TestCase):
     def test_portas_fechadas(self):
@@ -1881,6 +2324,16 @@ class Servidor(unittest.TestCase):
             self.assertEqual(pede("POST", "/api/accao", "[" * 50_000, X_Gremlin="1")[0], 400)
             self.assertEqual(pede("POST", "/api/accao", b"", X_Gremlin="1", Content_Length="-1")[0], 413)
             self.assertEqual(pede("POST", "/api/importar", '{"nome": 1}', X_Gremlin="1")[0], 400)
+            # and what the window really asks for is done
+            self.assertEqual(pede("GET", "/api/arvore")[0], 200)
+            self.assertEqual(pede("POST", "/api/accao", '{"a": "modo", "v": "loja"}', X_Gremlin="1")[0], 200)
+            self.assertEqual(srv.app.cfg["modo"], "loja")
+            code, _, body = pede("POST", "/api/importar", json.dumps({"nome": "titan.build", "texto": (BUILDS / "titan.build").read_text(encoding="utf-8")}), X_Gremlin="1")
+            self.assertEqual((code, json.loads(body)), (200, {"erro": ""}))
+            c = http.client.HTTPConnection("127.0.0.1", A.PORTA, timeout=5)
+            c.request("GET", "/api/eventos", headers={"X-Key": A.CHAVE})
+            self.assertTrue(c.getresponse().readline().startswith(b"data:"))
+            c.close()
         finally:
             srv.shutdown()
             srv.server_close()

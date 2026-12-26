@@ -15,6 +15,11 @@ MARCAS = {"ir": ("➜", "#7cc7b2"), "bonus": ("★", "#e6c36a"), "boss": ("⚔",
 BREVE = 20  # seconds the reminder stays, for those who don't want it always in view
 
 
+def escala(altura):
+    """Text follows the game's height, but never gets too small to read at 720p."""
+    return max(altura / 1080, .85)
+
+
 def nova_janela(tk, raiz, alfa):
     j = tk.Toplevel(raiz, bg=FUNDO)
     j.withdraw()
@@ -90,7 +95,7 @@ def avisos(app):
         if como != estado["pintado"]:
             estado["pintado"] = como
             tecla = app.cfg["esconder"]
-            pintar(tk, fixo, c["titulo"], c["linhas"], "#7cc7b2" if c["cidade"] else "#e6c36a", jogo[3] / 1080, 320, tr("{x} esconde", x=tecla) if tecla else "")
+            pintar(tk, fixo, c["titulo"], c["linhas"], "#7cc7b2" if c["cidade"] else "#e6c36a", escala(jogo[3]), 320, tr("{x} esconde", x=tecla) if tecla else "")
             x, y = sitio(app.cfg["lugar"], c["cidade"], jogo, fixo.winfo_reqwidth(), fixo.winfo_reqheight())
             fixo.geometry(f"+{x}+{y}")
             fixo.deiconify()
@@ -118,7 +123,7 @@ def avisos(app):
             if prox:
                 t, linhas, cor, seg = prox
                 jogo = ecra()
-                pintar(tk, j, t, [["", x] for x in linhas], cor, jogo[3] / 1080, 460)
+                pintar(tk, j, t, [["", x] for x in linhas], cor, escala(jogo[3]), 460)
                 j.geometry(f"+{jogo[0] + (jogo[2] - j.winfo_reqwidth()) // 2}+{estado['baixo'] or jogo[1] + round(jogo[3] * .09)}")
                 j.deiconify()
                 j.attributes("-topmost", True)

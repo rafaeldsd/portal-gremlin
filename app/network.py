@@ -76,7 +76,7 @@ def imagem(nome):
 def ler_precos():
     try:
         d = json.loads(F_PRECOS.read_text(encoding="utf-8"))
-        return d if isinstance(d["itens"], dict) and d["divine"] > 0 else {}
+        return d if isinstance(d["itens"], dict) and d["divine"] > 0 and isinstance(d.get("quando", 0), (int, float)) else {}
     except (OSError, ValueError, KeyError, TypeError):
         return {}
 

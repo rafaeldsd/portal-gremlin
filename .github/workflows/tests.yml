@@ -15,3 +15,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python tests/test_app.py
       - run: python tests/simulate_builds.py 60
+      # new builds on every run, on top of the fixed ones above; the number printed is the seed to repeat a failure
+      - run: python tests/simulate_builds.py 40 ${{ github.run_number }}

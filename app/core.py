@@ -82,6 +82,7 @@ def ler_item(texto):
 
 @lru_cache(maxsize=8192)  # every list is read again on every change; a smaller cache never hits with a long materials file
 def _ler_item(texto):
+    texto = re.sub(r"(?m)^You cannot use this item\..*\n\s*-{3,}\s*\n", "", texto)
     linhas = [l.strip().replace("\u200b", "") for l in texto.strip().lstrip("\ufeff").splitlines()]
     it = {"classe": "", "raridade": "", "nome": "", "base": "", "nivel": 0, "sockets": 0, "qualidade": 0,
           "pilha": 1, "por_identificar": False, "falta_atributo": [], "dps": 0.0, "stats": {}, "runas": {},
@@ -135,7 +136,7 @@ def _ler_item(texto):
             it["qualidade"] = int(m[1])
         elif m := re.match(r"Sockets: (.+)", c):
             it["sockets"] = len(m[1].split())
-        elif m := re.match(r"Stack Size: ([\d.,\s]+)/", c):
+        elif m := re.match(r"Stack Size: ([^/]*\d[^/]*)/", c):
             it["pilha"] = int(re.sub(r"\D", "", m[1]))
         elif c.startswith("Requires:"):
             if m := re.search(r"Level (\d+)", c):
@@ -533,9 +534,11 @@ def perdas(it, sai, resist, uso, outras=()):
         out.append(tr("Perdes {n}% de velocidade de movimento, o mais importante numas botas.", n=round(d)))
     for k, nome in ATR.items():
         d, tem, pede = a.get(nome, 0) - b.get(nome, 0), uso["atr"].get(k), uso["pede"].get(k, 0)
-        if d < 0 and tem is not None and tem + d < pede:
+        if d >= 0 or tem is None or tem + d < 0:  # below zero the typed value is certainly out of date
+            continue
+        if tem + d < pede:
             out.append(tr("Ficas com {n} {a} e as tuas gems pedem {p}: algumas deixam de funcionar.", n=tem + d, a=k, p=pede))
-        for e in (it, *outras) if d < 0 and tem is not None else ():
+        for e in (it, *outras):
             if tem + d < e["pede"].get(k, 0) <= tem:
                 out.append(tr("Ficas com {n} {a} e {x} pede {p}: deixas de o poder usar.", n=tem + d, a=k, x=e["nome"], p=e["pede"][k]))
     if (d := b.get("spirit", 0) - a.get("spirit", 0)) > 0 and uso["spirit"]:
@@ -825,7 +828,7 @@ def gastar(lista, nome):
     for i in reversed(range(len(lista))):
         it = ler_item(lista[i])
         if it["nome"] == nome:
-            menos = [re.sub(r"(Stack Size: )[\d.,\u00a0]+", rf"\g<1>{it['pilha'] - 1}", lista[i], count=1)] if it["pilha"] > 1 else []
+            menos = [re.sub(r"(Stack Size: )[^/\n]+", rf"\g<1>{it['pilha'] - 1}", lista[i], count=1)] if it["pilha"] > 1 else []
             return lista[:i] + menos + lista[i + 1:]
     return lista
 
@@ -1138,6 +1141,7 @@ def ler_build(f, gems, nos, bases):
     if Path(f).stat().st_size > MAX_BUILD:
         raise BuildInvalida(tr("ficheiro demasiado grande"))
     b = json.loads(Path(f).read_text(encoding="utf-8-sig"))
+    b = json.loads(json.dumps(b, ensure_ascii=False).encode("utf-8", "replace"))
     if not isinstance(b, dict) or not (b.get("passives") or b.get("skills")):
         raise BuildInvalida(tr("não é uma build do Path of Exile 2"))
     if any(len(b.get(k) or []) > m for k, m in (("passives", MAX_PASSOS), ("skills", MAX_SKILLS), ("inventory_slots", MAX_PECAS))) or \
